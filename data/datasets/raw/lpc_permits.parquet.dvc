@@ -1,0 +1,5 @@
+outs:
+- md5: 540f417ba73e4601c5bab004e91c9bd4
+  size: 33501983
+  hash: md5
+  path: lpc_permits.parquet

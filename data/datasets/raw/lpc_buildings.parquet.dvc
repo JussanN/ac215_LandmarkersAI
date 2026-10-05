@@ -1,0 +1,5 @@
+outs:
+- md5: a8a82408ed49187e6e20865eb6b8aee8
+  size: 9804967
+  hash: md5
+  path: lpc_buildings.parquet
