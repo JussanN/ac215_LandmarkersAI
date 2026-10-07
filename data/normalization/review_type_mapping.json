@@ -1,0 +1,181 @@
+{
+  "version": "1.0.0-draft",
+  "state": "draft",
+  "source_snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+  "entries": [
+    {
+      "source_value": "Certificate of No Effect",
+      "proposed_review_type": "STAFF",
+      "category": "PERMIT",
+      "rationale": "LPC lists CNE as a staff-level permit. This proposes review path, not the identity of the permit issuer.",
+      "observed_count": 138514,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/permit-types.page"
+      ]
+    },
+    {
+      "source_value": "Permit for Minor Work",
+      "proposed_review_type": "STAFF",
+      "category": "PERMIT",
+      "rationale": "LPC lists PMW as a staff-level permit.",
+      "observed_count": 52999,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/permit-types.page"
+      ]
+    },
+    {
+      "source_value": "Withdrawn at Staff Level",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "Withdrawal is an administrative outcome, not a completed substantive review decision; do not infer a binary target from staff involvement.",
+      "observed_count": 40261,
+      "source_urls": []
+    },
+    {
+      "source_value": "Expedited Certificate of No Effect",
+      "proposed_review_type": "STAFF",
+      "category": "PERMIT",
+      "rationale": "LPC describes expedited CNE as staff review for eligible work.",
+      "observed_count": 34019,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/expedited-reviews.page"
+      ]
+    },
+    {
+      "source_value": "Miscellaneous - Amendment",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "An amendment changes previously approved work; this category alone does not establish the original review path.",
+      "observed_count": 25433,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/applications.page"
+      ]
+    },
+    {
+      "source_value": "Notice of Compliance",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "Compliance/sign-off is a post-approval action; staff issuance does not identify the original review path.",
+      "observed_count": 21115,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/permit-types.page",
+        "https://www.nyc.gov/site/lpc/applications/applications.page"
+      ]
+    },
+    {
+      "source_value": "Certificate of Appropriateness",
+      "proposed_review_type": "COMMISSION",
+      "category": "PERMIT",
+      "rationale": "LPC places CofA under full Commission review. Staff can issue the final permit after the hearing; issuer must not override review path.",
+      "observed_count": 10094,
+      "source_urls": [
+        "https://www.nyc.gov/site/lpc/applications/permit-types.page",
+        "https://www.nyc.gov/site/lpc/applications/certificate-of-appropriateness.page"
+      ]
+    },
+    {
+      "source_value": "Authorization to Proceed",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "An authorization can implement a previous master-plan approval; confirm the workflow and original approval rather than labeling by issuer.",
+      "observed_count": 8658,
+      "source_urls": []
+    },
+    {
+      "source_value": "Status Update Letter",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "A status letter is not itself evidence of a completed staff or Commission review.",
+      "observed_count": 8055,
+      "source_urls": []
+    },
+    {
+      "source_value": "Notice of Review",
+      "proposed_review_type": null,
+      "category": "AMBIGUOUS",
+      "rationale": "The label does not identify who substantively reviewed the proposal; workflow confirmation is required.",
+      "observed_count": 3863,
+      "source_urls": []
+    },
+    {
+      "source_value": "Staff Binding Report",
+      "proposed_review_type": "STAFF",
+      "category": "REPORT",
+      "rationale": "Proposed from the explicit Staff report category. Confirm the report workflow and later modeling eligibility before approval; do not generalize to all reports.",
+      "observed_count": 3137,
+      "source_urls": []
+    },
+    {
+      "source_value": "Sample",
+      "proposed_review_type": null,
+      "category": "AMBIGUOUS",
+      "rationale": "A sample-related record does not establish an independent substantive review path.",
+      "observed_count": 1343,
+      "source_urls": []
+    },
+    {
+      "source_value": "Commission Denial",
+      "proposed_review_type": "COMMISSION",
+      "category": "REPORT",
+      "rationale": "The source explicitly identifies a Commission denial. This proposes Commission review regardless of approval versus denial; confirm outcome-row eligibility separately.",
+      "observed_count": 1289,
+      "source_urls": []
+    },
+    {
+      "source_value": "Deactivation",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "Deactivation is an administrative status and does not establish a review decision.",
+      "observed_count": 1216,
+      "source_urls": []
+    },
+    {
+      "source_value": "Staff Advisory Report",
+      "proposed_review_type": "STAFF",
+      "category": "REPORT",
+      "rationale": "Proposed from the explicit Staff report category. Confirm advisory-report applicability to the intended target before approval.",
+      "observed_count": 1195,
+      "source_urls": []
+    },
+    {
+      "source_value": "Commission Binding Report",
+      "proposed_review_type": "COMMISSION",
+      "category": "REPORT",
+      "rationale": "Proposed from the explicit Commission report category. Confirm the underlying review workflow; a report is not necessarily an ordinary permit.",
+      "observed_count": 410,
+      "source_urls": []
+    },
+    {
+      "source_value": "Modification of Use",
+      "proposed_review_type": null,
+      "category": "AMBIGUOUS",
+      "rationale": "May involve a special zoning approval, but this category alone is insufficient to assign the intended binary review path.",
+      "observed_count": 208,
+      "source_urls": []
+    },
+    {
+      "source_value": "Commission Advisory Report",
+      "proposed_review_type": "COMMISSION",
+      "category": "REPORT",
+      "rationale": "Proposed from the explicit Commission report category; confirm advisory-report workflow and eligibility before approval.",
+      "observed_count": 179,
+      "source_urls": []
+    },
+    {
+      "source_value": "Transfer of Development Rights",
+      "proposed_review_type": null,
+      "category": "AMBIGUOUS",
+      "rationale": "A special development-rights process needs separate workflow confirmation; no default STAFF assignment.",
+      "observed_count": 7,
+      "source_urls": []
+    },
+    {
+      "source_value": "Final Decision of Revocation",
+      "proposed_review_type": null,
+      "category": "ADMINISTRATIVE",
+      "rationale": "Revocation is a later action on an existing approval, not the initial review-path target.",
+      "observed_count": 1,
+      "source_urls": []
+    }
+  ]
+}

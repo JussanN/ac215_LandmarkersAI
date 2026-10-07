@@ -1,0 +1,6 @@
+[project]
+name = "lpc-preparation"
+version = "0.1.0"
+description = "Shared LPC data normalization and CSV preparation"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.3.3", "pydantic>=2,<3"]

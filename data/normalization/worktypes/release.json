@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "sha256": {
+    "__init__.py": "f190b0f31b3c84ca307bc8845742d1024d2703bc105b5b01fca2d97dc483a332",
+    "configuration.py": "2624b5c59fd68f688ac4076c1cec854f3d49b9d61285ace0ea7452fa824af496",
+    "features.py": "73e0490102951d24c30cbc144b2a253818a6f1a5914370f5fa98b90676feb215",
+    "formatting.py": "bff834a1dbe3b6b5e2bcb306635ed4757695318daa73ec4ae08d5571778c3fd9",
+    "mapper.py": "797a3b597e23ddc32318d58d790b0e008f9a7df7c08b758b9b3426670160ea46",
+    "models.py": "0f4d55e5da51f0bd0a3a99b3054a4c7369fde36318fb79e10e26b33ede830ac1",
+    "modifiers.json": "3c0124b3b5141cd7066b9b2849917eb03e6dca02ee988b52a7c8066ea76c9a39",
+    "modifiers.py": "ab3ef159262ae92ebdd234f4ff2c61786e811f816cede3e4e2ece380e435c03a",
+    "normalizer.py": "68af92d3aaeb57aeb0fa26fea0fac93247a3d4f6f9a07a6ea6c5ba3bc0bc76da",
+    "parser.py": "e5ba9b82769a9b5524b84ec4703a0fe59ccadb13650739c4b1ee060bb406528c",
+    "taxonomy.json": "b3c5cbfd0a96aa526d192b3a41d335c14af67bc89ddcd1e23aadd0bc80020095"
+  }
+}

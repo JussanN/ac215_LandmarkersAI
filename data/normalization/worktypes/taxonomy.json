@@ -1,0 +1,386 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    "ADDITION_NEW_CONSTRUCTION",
+    "AWNING",
+    "ACCESSIBILITY",
+    "EXCAVATION_STRUCTURAL",
+    "FIRE_ESCAPE",
+    "FLOOD_PROTECTION",
+    "HVAC",
+    "INTERIOR",
+    "LIGHTING",
+    "FACADE_RESTORATION",
+    "SECURITY",
+    "SIDEWALK",
+    "SIGNAGE",
+    "SITEWORK",
+    "SOLAR",
+    "STOREFRONT",
+    "TELECOMMUNICATIONS",
+    "TEMPORARY_INSTALLATION",
+    "WINDOWS_DOORS",
+    "OTHER",
+    "UNKNOWN"
+  ],
+  "seed": {
+    "source_snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+    "development_start": "2019-01-01",
+    "development_end_exclusive": "2025-01-01",
+    "development_row_count": 67771,
+    "holdout_inspected": false,
+    "basis": "Observed development-period phrases and explicit acceptance examples in the supplied prompt. OTHER has no approved aliases; unknown catch-all wording remains UNKNOWN."
+  },
+  "exact_aliases": {
+    "INTERIOR ALTERATIONS": [
+      "INTERIOR"
+    ],
+    "INTERIOR DEMO ONLY": [
+      "INTERIOR"
+    ],
+    "INTERIOR STRUCTURAL": [
+      "INTERIOR",
+      "EXCAVATION_STRUCTURAL"
+    ],
+    "WINDOW REPLACEMENT": [
+      "WINDOWS_DOORS"
+    ],
+    "HISTORIC WINDOW REPAIR": [
+      "WINDOWS_DOORS"
+    ],
+    "NON-HISTORIC WINDOW REPLACEMENT": [
+      "WINDOWS_DOORS"
+    ],
+    "NEW WINDOWS: SUBJECT TO A MASTER PLAN": [
+      "WINDOWS_DOORS"
+    ],
+    "A/C, LOUVERS, GRILLES": [
+      "HVAC"
+    ],
+    "HVAC EQUIPMENT AND OTHER MECHANICAL EQUIPMENT ON ROOFTOPS OR TERRACES OVER PRIMARY FACADES": [
+      "HVAC"
+    ],
+    "HVAC EQUIPMENT WITHIN WINDOW OPENINGS ON PRIMARY FACADES": [
+      "HVAC"
+    ],
+    "THROUGH-WALL HVAC EQUIPMENT ON PRIMARY FACADES": [
+      "HVAC"
+    ],
+    "HVAC EQUIPMENT AND OTHER MECHANICAL EQUIPMENT ON ROOFTOPS OR TERRACES OVER SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "HVAC EQUIPMENT WITHIN WINDOW OPENINGS ON SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "THROUGH-WALL HVAC EQUIPMENT ON SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "WALL MOUNTED HVAC EQUIPMENT ON SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "THROUGH-WALL HVAC EQUIPMENT ON NON-VISIBLE SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "THROUGH-WALL HVAC EQUIPMENT ON VISIBLE SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "HVAC EQUIPMENT IN YARDS AND AREAWAYS FRONTING SECONDARY FACADES": [
+      "HVAC"
+    ],
+    "THROUGH-WALL HVAC EQUIPMENT: SUBJECT TO A MASTER PLAN": [
+      "HVAC"
+    ],
+    "OTHER HVAC: SUBJECT TO A MASTER PLAN": [
+      "HVAC"
+    ],
+    "PRIMARY FACADES: EXISTING ORIGINAL/HISTORIC OPENINGS AT SMALL RESIDENTIAL AND COMMERCIAL BUILDINGS": [
+      "WINDOWS_DOORS"
+    ],
+    "PRIMARY FACADES: EXISTING ORIGINAL/HISTORIC OPENINGS AT LARGE RESIDENTIAL AND COMMERCIAL BUILDINGS": [
+      "WINDOWS_DOORS"
+    ],
+    "PRIMARY FACADES: EXISTING ORIGINAL/HISTORIC OPENINGS AT INDIVIDUAL LANDMARKS": [
+      "WINDOWS_DOORS"
+    ],
+    "PRIMARY FACADES: EXISTING NON-ORIGINAL/NON-HISTORIC OPENINGS AT SMALL RESIDENTIAL AND COMMERCIAL BUILDINGS": [
+      "WINDOWS_DOORS"
+    ],
+    "EXISTING OPENINGS AT NONVISIBLE OR MINIMALLY VISIBLE SECONDARY FACADES": [
+      "WINDOWS_DOORS"
+    ],
+    "EXISTING OPENINGS AT VISIBLE SECONDARY FACADES": [
+      "WINDOWS_DOORS"
+    ],
+    "NEW OR MODIFIED OPENINGS AT NONVISIBLE OR MINIMALLY VISIBLE SECONDARY FACADES": [
+      "WINDOWS_DOORS"
+    ],
+    "NEW OR MODIFIED OPENINGS AT VISIBLE SECONDARY FACADES": [
+      "WINDOWS_DOORS"
+    ],
+    "REPLACEMENT OF AN EXISTING NON-BLUESTONE SIDEWALK": [
+      "SIDEWALK"
+    ],
+    "NEW BLUESTONE SIDEWALKS": [
+      "SIDEWALK"
+    ],
+    "RESETTING AND REPAIRING EXISTING BLUESTONE PAVERS": [
+      "SIDEWALK"
+    ],
+    "REPAIR, RESET, REPLACE IN-KIND SIDEWALKS OF OTHER MATERIALS/DESIGN": [
+      "SIDEWALK"
+    ],
+    "REPAIR OF NATURAL AND CAST STONE": [
+      "FACADE_RESTORATION"
+    ],
+    "REPLACEMENT OF DETERIORATED ARCHITECTURAL FEATURES: BRICK AND STUCCO": [
+      "FACADE_RESTORATION"
+    ],
+    "REPLACEMENT OF DETERIORATED ARCHITECTURAL FEATURES: BROWNSTONE": [
+      "FACADE_RESTORATION"
+    ],
+    "REPLACEMENT OF DETERIORATED ARCHITECTURAL FEATURES: ROOFING MATERIAL (NO ORIGINAL/HISTORIC MATERIAL PRESENT)": [
+      "FACADE_RESTORATION"
+    ],
+    "REPLACEMENT OF DETERIORATED ARCHITECTURAL FEATURES: ROOFING MATERIAL (ORIGINAL/HISTORIC ROOFING IS PRESENT)": [
+      "FACADE_RESTORATION"
+    ],
+    "PAINTING FACADES WITH ORIGINAL/HISTORIC CONDITIONS": [
+      "FACADE_RESTORATION"
+    ],
+    "REPOINTING MORTAR JOINTS": [
+      "FACADE_RESTORATION"
+    ],
+    "DIMENSIONAL, PAINTED, AND PIN-MOUNTED LETTERS AND LOGOS AT SIGN-BANDS": [
+      "SIGNAGE"
+    ],
+    "BRACKET AND BANNER SIGNS": [
+      "SIGNAGE"
+    ],
+    "PAINTED WALL SIGN-MASTER PLAN": [
+      "SIGNAGE"
+    ],
+    "MISCELLANEOUS COMMERCIAL SIGNAGE: PLAQUES": [
+      "SIGNAGE"
+    ],
+    "LIGHTING FIXTURES AND INTERCOM PANELS": [
+      "LIGHTING",
+      "SECURITY"
+    ],
+    "AREAWAY PAVING, STEPS, OR PLANTED AREAS": [
+      "SITEWORK"
+    ],
+    "AREAWAY IRONWORK": [
+      "SITEWORK"
+    ],
+    "SUBSURFACE UTILITIES": [
+      "SITEWORK"
+    ],
+    "NON-OCCUPIABLE SPACE: BUILDINGS IN A HISTORIC DISTRICT": [
+      "ADDITION_NEW_CONSTRUCTION"
+    ],
+    "OCCUPIABLE ROOFTOP ADDITION: BUILDINGS IN A HISTORIC DISTRICT": [
+      "ADDITION_NEW_CONSTRUCTION"
+    ],
+    "OCCUPIABLE SPACE REAR YARD ADDITIONS": [
+      "ADDITION_NEW_CONSTRUCTION"
+    ],
+    "NEW BUILDING": [
+      "ADDITION_NEW_CONSTRUCTION"
+    ],
+    "NEW AWNINGS-STOREFRONTS": [
+      "AWNING",
+      "STOREFRONT"
+    ],
+    "TELECOMMUNICATIONS EQUIPMENT": [
+      "TELECOMMUNICATIONS"
+    ],
+    "SOLAR: FLAT ROOF": [
+      "SOLAR"
+    ],
+    "SECURITY CAMERA": [
+      "SECURITY"
+    ],
+    "UNDERPINNING": [
+      "EXCAVATION_STRUCTURAL"
+    ],
+    "NO UNDERPINNING": [
+      "EXCAVATION_STRUCTURAL"
+    ],
+    "FILING ANY WORK": [],
+    "SIGN-OFF / NOTICE OF COMPLIANCE REQUEST": [],
+    "SIGN-OFF REQUEST": [],
+    "AMENDMENT TO PREVIOUSLY ISSUED PERMIT": [],
+    "COFA FILING DRAWINGS": [],
+    "LEGALIZE OR CORRECT LPC VIOLATION": [],
+    "RENEWAL OF PERMITS": [],
+    "SAMPLE": [],
+    "CERTIFICATE OF OCCUPANCY, PLACE OF ASSEMBLY, 'NO WORK' PROPOSED": [],
+    "OTHER AS DESCRIBED BY APPLICANT": [
+      "UNKNOWN"
+    ],
+    "CONSTRUCTION RELATED": [
+      "UNKNOWN"
+    ],
+    "WINDOW SECURITY BARS": [
+      "SECURITY"
+    ]
+  },
+  "category_rules": [
+    {
+      "id": "addition_new_construction",
+      "category": "ADDITION_NEW_CONSTRUCTION",
+      "pattern": "\\b(?:ADDITIONS?|NEW (?:BUILDINGS?|CONSTRUCTION))\\b"
+    },
+    {
+      "id": "awning",
+      "category": "AWNING",
+      "pattern": "\\bAWNINGS?\\b"
+    },
+    {
+      "id": "accessibility",
+      "category": "ACCESSIBILITY",
+      "pattern": "\\b(?:ACCESSIBILITY|ACCESSIBLE RAMPS?|WHEELCHAIR (?:RAMPS?|LIFTS?)|PLATFORM LIFTS?)\\b"
+    },
+    {
+      "id": "excavation_structural",
+      "category": "EXCAVATION_STRUCTURAL",
+      "pattern": "\\b(?:EXCAVATION|EXCAVATING|UNDERPINNING|STRUCTURAL|FOUNDATIONS?)\\b"
+    },
+    {
+      "id": "fire_escape",
+      "category": "FIRE_ESCAPE",
+      "pattern": "\\bFIRE ESCAPES?\\b"
+    },
+    {
+      "id": "flood_protection",
+      "category": "FLOOD_PROTECTION",
+      "pattern": "\\b(?:FLOOD (?:PROTECTION|BARRIERS?|PROOFING)|FLOODPROOFING)\\b"
+    },
+    {
+      "id": "hvac",
+      "category": "HVAC",
+      "pattern": "\\b(?:HVAC(?: EQUIPMENT)?|A/C|AIR CONDITIONING|MECHANICAL EQUIPMENT|HEAT PUMPS?|CONDENSERS?|LOUVERS?|GRILLES?)\\b"
+    },
+    {
+      "id": "interior",
+      "category": "INTERIOR",
+      "pattern": "\\bINTERIORS?\\b"
+    },
+    {
+      "id": "lighting",
+      "category": "LIGHTING",
+      "pattern": "\\b(?:LIGHTING(?: FIXTURES?)?|LIGHT FIXTURES?)\\b"
+    },
+    {
+      "id": "facade_restoration",
+      "category": "FACADE_RESTORATION",
+      "pattern": "\\b(?:FACADE RESTORATION|REPOINTING(?: MORTAR JOINTS)?|MASONRY|BROWNSTONE|BRICK|STUCCO|NATURAL AND CAST STONE|CORNICES?|ROOFING MATERIAL)\\b"
+    },
+    {
+      "id": "security",
+      "category": "SECURITY",
+      "pattern": "\\b(?:SECURITY (?:CAMERAS?|GATES?)|WINDOW SECURITY BARS?|INTERCOM PANELS?)\\b"
+    },
+    {
+      "id": "sidewalk",
+      "category": "SIDEWALK",
+      "pattern": "\\b(?:SIDEWALKS?|BLUESTONE PAVERS?)\\b"
+    },
+    {
+      "id": "signage",
+      "category": "SIGNAGE",
+      "pattern": "\\b(?:BUSINESS SIGNS?|SIGNAGE|SIGNS?(?!-OFF)|SIGN-BANDS?|BANNER SIGNS?)\\b"
+    },
+    {
+      "id": "sitework",
+      "category": "SITEWORK",
+      "pattern": "\\b(?:SITEWORK|SITE WORK|AREAWAY (?:PAVING|IRONWORK)|LANDSCAPING|SUBSURFACE UTILITIES)\\b"
+    },
+    {
+      "id": "solar",
+      "category": "SOLAR",
+      "pattern": "\\bSOLAR(?: PANELS?)?\\b"
+    },
+    {
+      "id": "storefront",
+      "category": "STOREFRONT",
+      "pattern": "\\bSTOREFRONTS?\\b"
+    },
+    {
+      "id": "telecommunications",
+      "category": "TELECOMMUNICATIONS",
+      "pattern": "\\b(?:TELECOMMUNICATIONS(?: EQUIPMENT)?|ANTENNAS?)\\b"
+    },
+    {
+      "id": "temporary_installation",
+      "category": "TEMPORARY_INSTALLATION",
+      "pattern": "\\bTEMPORARY INSTALLATIONS?\\b"
+    },
+    {
+      "id": "windows_doors",
+      "category": "WINDOWS_DOORS",
+      "pattern": "(?<!WITHIN )\\b(?:WINDOWS?(?! OPENINGS\\b)|DOORS?)\\b"
+    }
+  ],
+  "administrative_rules": [
+    {
+      "flag": "FILING",
+      "pattern": "\\bFILING ANY WORK\\b"
+    },
+    {
+      "flag": "COFA_FILING",
+      "pattern": "\\bCOFA FILING DRAWINGS\\b"
+    },
+    {
+      "flag": "COMPLIANCE_SIGNOFF",
+      "pattern": "\\b(?:SIGN-OFF|SIGN OFF|NOTICE OF COMPLIANCE)(?: / NOTICE OF COMPLIANCE)?(?: REQUEST)?\\b"
+    },
+    {
+      "flag": "AMENDMENT",
+      "pattern": "\\bAMENDMENT TO (?:PREVIOUSLY ISSUED )?PERMIT\\b"
+    },
+    {
+      "flag": "MASTER_PLAN",
+      "pattern": "\\b(?:SUBJECT TO (?:A )?)?MASTER PLAN\\b"
+    },
+    {
+      "flag": "LEGALIZATION_VIOLATION",
+      "pattern": "\\b(?:LEGALIZE OR CORRECT LPC VIOLATION|LEGALIZATION|LEGALIZE|VIOLATIONS?)\\b"
+    },
+    {
+      "flag": "POST_APPROVAL",
+      "pattern": "\\b(?:POST-APPROVAL(?: FILINGS?| ACTIONS?)?|RENEWAL OF PERMITS)\\b"
+    },
+    {
+      "flag": "SAMPLE_REQUEST",
+      "pattern": "^SAMPLE$",
+      "administrative_only": true
+    },
+    {
+      "flag": "NO_WORK_FILING",
+      "pattern": "^CERTIFICATE OF OCCUPANCY, PLACE OF ASSEMBLY, 'NO WORK' PROPOSED$",
+      "administrative_only": true
+    },
+    {
+      "flag": "COFA_FILING",
+      "pattern": "^COFA FILING DRAWINGS(?: FOR .*)?$",
+      "administrative_only": true
+    },
+    {
+      "flag": "COMPLIANCE_SIGNOFF",
+      "pattern": "^(?:SIGN-OFF|NOTICE OF COMPLIANCE)(?: / NOTICE OF COMPLIANCE)?(?: REQUEST)?(?: FOR .*)?$",
+      "administrative_only": true
+    },
+    {
+      "flag": "MASTER_PLAN",
+      "pattern": "^MASTER PLAN(?: FOR .*)?$",
+      "administrative_only": true
+    },
+    {
+      "flag": "AMENDMENT",
+      "pattern": "^AMENDMENT TO (?:PREVIOUSLY ISSUED )?PERMIT(?: FOR .*)?$",
+      "administrative_only": true
+    }
+  ],
+  "coverage_connectors": "\\b(?:AND|OR|OF|AN|A|THE|ON|IN|AT|TO|WITH|SUBJECT)\\b"
+}

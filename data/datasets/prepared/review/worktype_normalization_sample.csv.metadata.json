@@ -1,0 +1,2788 @@
+{
+  "format_version": 1,
+  "snapshot_id": "sha256:1e5cd0ed35b999feb6b7b296266344dbf29abb2a45a64084cfd7b257dbae768a",
+  "sha256": "1e5cd0ed35b999feb6b7b296266344dbf29abb2a45a64084cfd7b257dbae768a",
+  "retrieved_at_utc": "2026-10-07T13:47:58.983307+00:00",
+  "source": {
+    "artifact": "Phase 3 development review; not training data or a holdout evaluation",
+    "source_snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+    "development_start": "2019-01-01",
+    "development_end_exclusive": "2025-01-01",
+    "development_rows": 67771,
+    "holdout_inspected": false,
+    "release": {
+      "version": "1.0.0",
+      "sha256": {
+        "__init__.py": "f190b0f31b3c84ca307bc8845742d1024d2703bc105b5b01fca2d97dc483a332",
+        "configuration.py": "2624b5c59fd68f688ac4076c1cec854f3d49b9d61285ace0ea7452fa824af496",
+        "features.py": "73e0490102951d24c30cbc144b2a253818a6f1a5914370f5fa98b90676feb215",
+        "formatting.py": "bff834a1dbe3b6b5e2bcb306635ed4757695318daa73ec4ae08d5571778c3fd9",
+        "mapper.py": "797a3b597e23ddc32318d58d790b0e008f9a7df7c08b758b9b3426670160ea46",
+        "models.py": "0f4d55e5da51f0bd0a3a99b3054a4c7369fde36318fb79e10e26b33ede830ac1",
+        "modifiers.json": "3c0124b3b5141cd7066b9b2849917eb03e6dca02ee988b52a7c8066ea76c9a39",
+        "modifiers.py": "ab3ef159262ae92ebdd234f4ff2c61786e811f816cede3e4e2ece380e435c03a",
+        "normalizer.py": "68af92d3aaeb57aeb0fa26fea0fac93247a3d4f6f9a07a6ea6c5ba3bc0bc76da",
+        "parser.py": "e5ba9b82769a9b5524b84ec4703a0fe59ccadb13650739c4b1ee060bb406528c",
+        "taxonomy.json": "b3c5cbfd0a96aa526d192b3a41d335c14af67bc89ddcd1e23aadd0bc80020095"
+      }
+    },
+    "selection": "50 most frequent and 30 least frequent raw values from development only"
+  },
+  "row_count": 80,
+  "columns": [
+    "worktypes_raw",
+    "development_frequency",
+    "worktypes_normalized",
+    "canonical_categories",
+    "unknown_phrases",
+    "administrative_flags",
+    "ambiguous",
+    "structured_result",
+    "worktype_taxonomy_version",
+    "work_addition_new_construction",
+    "work_awning",
+    "work_accessibility",
+    "work_excavation_structural",
+    "work_fire_escape",
+    "work_flood_protection",
+    "work_hvac",
+    "work_interior",
+    "work_lighting",
+    "work_facade_restoration",
+    "work_security",
+    "work_sidewalk",
+    "work_signage",
+    "work_sitework",
+    "work_solar",
+    "work_storefront",
+    "work_telecommunications",
+    "work_temporary_installation",
+    "work_windows_doors",
+    "work_other",
+    "work_unknown",
+    "actions_known",
+    "actions_conflict",
+    "actions_new",
+    "actions_install",
+    "actions_replace",
+    "actions_repair",
+    "actions_restore",
+    "actions_remove",
+    "actions_modify",
+    "actions_alter",
+    "actions_recreate",
+    "actions_legalize",
+    "visibility_known",
+    "visibility_conflict",
+    "visibility_non_visible",
+    "visibility_visible",
+    "visibility_minimally_visible",
+    "work_addition_new_construction__visibility_non_visible",
+    "work_addition_new_construction__visibility_visible",
+    "work_addition_new_construction__visibility_minimally_visible",
+    "work_awning__visibility_non_visible",
+    "work_awning__visibility_visible",
+    "work_awning__visibility_minimally_visible",
+    "work_accessibility__visibility_non_visible",
+    "work_accessibility__visibility_visible",
+    "work_accessibility__visibility_minimally_visible",
+    "work_excavation_structural__visibility_non_visible",
+    "work_excavation_structural__visibility_visible",
+    "work_excavation_structural__visibility_minimally_visible",
+    "work_fire_escape__visibility_non_visible",
+    "work_fire_escape__visibility_visible",
+    "work_fire_escape__visibility_minimally_visible",
+    "work_flood_protection__visibility_non_visible",
+    "work_flood_protection__visibility_visible",
+    "work_flood_protection__visibility_minimally_visible",
+    "work_hvac__visibility_non_visible",
+    "work_hvac__visibility_visible",
+    "work_hvac__visibility_minimally_visible",
+    "work_interior__visibility_non_visible",
+    "work_interior__visibility_visible",
+    "work_interior__visibility_minimally_visible",
+    "work_lighting__visibility_non_visible",
+    "work_lighting__visibility_visible",
+    "work_lighting__visibility_minimally_visible",
+    "work_facade_restoration__visibility_non_visible",
+    "work_facade_restoration__visibility_visible",
+    "work_facade_restoration__visibility_minimally_visible",
+    "work_security__visibility_non_visible",
+    "work_security__visibility_visible",
+    "work_security__visibility_minimally_visible",
+    "work_sidewalk__visibility_non_visible",
+    "work_sidewalk__visibility_visible",
+    "work_sidewalk__visibility_minimally_visible",
+    "work_signage__visibility_non_visible",
+    "work_signage__visibility_visible",
+    "work_signage__visibility_minimally_visible",
+    "work_sitework__visibility_non_visible",
+    "work_sitework__visibility_visible",
+    "work_sitework__visibility_minimally_visible",
+    "work_solar__visibility_non_visible",
+    "work_solar__visibility_visible",
+    "work_solar__visibility_minimally_visible",
+    "work_storefront__visibility_non_visible",
+    "work_storefront__visibility_visible",
+    "work_storefront__visibility_minimally_visible",
+    "work_telecommunications__visibility_non_visible",
+    "work_telecommunications__visibility_visible",
+    "work_telecommunications__visibility_minimally_visible",
+    "work_temporary_installation__visibility_non_visible",
+    "work_temporary_installation__visibility_visible",
+    "work_temporary_installation__visibility_minimally_visible",
+    "work_windows_doors__visibility_non_visible",
+    "work_windows_doors__visibility_visible",
+    "work_windows_doors__visibility_minimally_visible",
+    "work_other__visibility_non_visible",
+    "work_other__visibility_visible",
+    "work_other__visibility_minimally_visible",
+    "facade_locations_known",
+    "facade_locations_conflict",
+    "facade_locations_primary_facade",
+    "facade_locations_secondary_facade",
+    "facade_locations_front_facade",
+    "facade_locations_rear_facade",
+    "facade_locations_roof",
+    "facade_locations_rooftop",
+    "facade_locations_rear_yard",
+    "facade_locations_areaway",
+    "facade_locations_interior",
+    "historic_status_known",
+    "historic_status_conflict",
+    "historic_status_non_historic",
+    "historic_status_non_original",
+    "historic_status_historic",
+    "historic_status_original",
+    "work_addition_new_construction__historic_status_non_historic",
+    "work_addition_new_construction__historic_status_non_original",
+    "work_addition_new_construction__historic_status_historic",
+    "work_addition_new_construction__historic_status_original",
+    "work_awning__historic_status_non_historic",
+    "work_awning__historic_status_non_original",
+    "work_awning__historic_status_historic",
+    "work_awning__historic_status_original",
+    "work_accessibility__historic_status_non_historic",
+    "work_accessibility__historic_status_non_original",
+    "work_accessibility__historic_status_historic",
+    "work_accessibility__historic_status_original",
+    "work_excavation_structural__historic_status_non_historic",
+    "work_excavation_structural__historic_status_non_original",
+    "work_excavation_structural__historic_status_historic",
+    "work_excavation_structural__historic_status_original",
+    "work_fire_escape__historic_status_non_historic",
+    "work_fire_escape__historic_status_non_original",
+    "work_fire_escape__historic_status_historic",
+    "work_fire_escape__historic_status_original",
+    "work_flood_protection__historic_status_non_historic",
+    "work_flood_protection__historic_status_non_original",
+    "work_flood_protection__historic_status_historic",
+    "work_flood_protection__historic_status_original",
+    "work_hvac__historic_status_non_historic",
+    "work_hvac__historic_status_non_original",
+    "work_hvac__historic_status_historic",
+    "work_hvac__historic_status_original",
+    "work_interior__historic_status_non_historic",
+    "work_interior__historic_status_non_original",
+    "work_interior__historic_status_historic",
+    "work_interior__historic_status_original",
+    "work_lighting__historic_status_non_historic",
+    "work_lighting__historic_status_non_original",
+    "work_lighting__historic_status_historic",
+    "work_lighting__historic_status_original",
+    "work_facade_restoration__historic_status_non_historic",
+    "work_facade_restoration__historic_status_non_original",
+    "work_facade_restoration__historic_status_historic",
+    "work_facade_restoration__historic_status_original",
+    "work_security__historic_status_non_historic",
+    "work_security__historic_status_non_original",
+    "work_security__historic_status_historic",
+    "work_security__historic_status_original",
+    "work_sidewalk__historic_status_non_historic",
+    "work_sidewalk__historic_status_non_original",
+    "work_sidewalk__historic_status_historic",
+    "work_sidewalk__historic_status_original",
+    "work_signage__historic_status_non_historic",
+    "work_signage__historic_status_non_original",
+    "work_signage__historic_status_historic",
+    "work_signage__historic_status_original",
+    "work_sitework__historic_status_non_historic",
+    "work_sitework__historic_status_non_original",
+    "work_sitework__historic_status_historic",
+    "work_sitework__historic_status_original",
+    "work_solar__historic_status_non_historic",
+    "work_solar__historic_status_non_original",
+    "work_solar__historic_status_historic",
+    "work_solar__historic_status_original",
+    "work_storefront__historic_status_non_historic",
+    "work_storefront__historic_status_non_original",
+    "work_storefront__historic_status_historic",
+    "work_storefront__historic_status_original",
+    "work_telecommunications__historic_status_non_historic",
+    "work_telecommunications__historic_status_non_original",
+    "work_telecommunications__historic_status_historic",
+    "work_telecommunications__historic_status_original",
+    "work_temporary_installation__historic_status_non_historic",
+    "work_temporary_installation__historic_status_non_original",
+    "work_temporary_installation__historic_status_historic",
+    "work_temporary_installation__historic_status_original",
+    "work_windows_doors__historic_status_non_historic",
+    "work_windows_doors__historic_status_non_original",
+    "work_windows_doors__historic_status_historic",
+    "work_windows_doors__historic_status_original",
+    "work_other__historic_status_non_historic",
+    "work_other__historic_status_non_original",
+    "work_other__historic_status_historic",
+    "work_other__historic_status_original",
+    "existing_status_known",
+    "existing_status_conflict",
+    "existing_status_existing",
+    "existing_status_new",
+    "illumination_status_known",
+    "illumination_status_conflict",
+    "illumination_status_non_illuminated",
+    "illumination_status_illuminated",
+    "work_addition_new_construction__illumination_status_non_illuminated",
+    "work_addition_new_construction__illumination_status_illuminated",
+    "work_awning__illumination_status_non_illuminated",
+    "work_awning__illumination_status_illuminated",
+    "work_accessibility__illumination_status_non_illuminated",
+    "work_accessibility__illumination_status_illuminated",
+    "work_excavation_structural__illumination_status_non_illuminated",
+    "work_excavation_structural__illumination_status_illuminated",
+    "work_fire_escape__illumination_status_non_illuminated",
+    "work_fire_escape__illumination_status_illuminated",
+    "work_flood_protection__illumination_status_non_illuminated",
+    "work_flood_protection__illumination_status_illuminated",
+    "work_hvac__illumination_status_non_illuminated",
+    "work_hvac__illumination_status_illuminated",
+    "work_interior__illumination_status_non_illuminated",
+    "work_interior__illumination_status_illuminated",
+    "work_lighting__illumination_status_non_illuminated",
+    "work_lighting__illumination_status_illuminated",
+    "work_facade_restoration__illumination_status_non_illuminated",
+    "work_facade_restoration__illumination_status_illuminated",
+    "work_security__illumination_status_non_illuminated",
+    "work_security__illumination_status_illuminated",
+    "work_sidewalk__illumination_status_non_illuminated",
+    "work_sidewalk__illumination_status_illuminated",
+    "work_signage__illumination_status_non_illuminated",
+    "work_signage__illumination_status_illuminated",
+    "work_sitework__illumination_status_non_illuminated",
+    "work_sitework__illumination_status_illuminated",
+    "work_solar__illumination_status_non_illuminated",
+    "work_solar__illumination_status_illuminated",
+    "work_storefront__illumination_status_non_illuminated",
+    "work_storefront__illumination_status_illuminated",
+    "work_telecommunications__illumination_status_non_illuminated",
+    "work_telecommunications__illumination_status_illuminated",
+    "work_temporary_installation__illumination_status_non_illuminated",
+    "work_temporary_installation__illumination_status_illuminated",
+    "work_windows_doors__illumination_status_non_illuminated",
+    "work_windows_doors__illumination_status_illuminated",
+    "work_other__illumination_status_non_illuminated",
+    "work_other__illumination_status_illuminated",
+    "underpinning_status_known",
+    "underpinning_status_conflict",
+    "underpinning_status_absent",
+    "underpinning_status_present",
+    "work_addition_new_construction__underpinning_status_absent",
+    "work_addition_new_construction__underpinning_status_present",
+    "work_awning__underpinning_status_absent",
+    "work_awning__underpinning_status_present",
+    "work_accessibility__underpinning_status_absent",
+    "work_accessibility__underpinning_status_present",
+    "work_excavation_structural__underpinning_status_absent",
+    "work_excavation_structural__underpinning_status_present",
+    "work_fire_escape__underpinning_status_absent",
+    "work_fire_escape__underpinning_status_present",
+    "work_flood_protection__underpinning_status_absent",
+    "work_flood_protection__underpinning_status_present",
+    "work_hvac__underpinning_status_absent",
+    "work_hvac__underpinning_status_present",
+    "work_interior__underpinning_status_absent",
+    "work_interior__underpinning_status_present",
+    "work_lighting__underpinning_status_absent",
+    "work_lighting__underpinning_status_present",
+    "work_facade_restoration__underpinning_status_absent",
+    "work_facade_restoration__underpinning_status_present",
+    "work_security__underpinning_status_absent",
+    "work_security__underpinning_status_present",
+    "work_sidewalk__underpinning_status_absent",
+    "work_sidewalk__underpinning_status_present",
+    "work_signage__underpinning_status_absent",
+    "work_signage__underpinning_status_present",
+    "work_sitework__underpinning_status_absent",
+    "work_sitework__underpinning_status_present",
+    "work_solar__underpinning_status_absent",
+    "work_solar__underpinning_status_present",
+    "work_storefront__underpinning_status_absent",
+    "work_storefront__underpinning_status_present",
+    "work_telecommunications__underpinning_status_absent",
+    "work_telecommunications__underpinning_status_present",
+    "work_temporary_installation__underpinning_status_absent",
+    "work_temporary_installation__underpinning_status_present",
+    "work_windows_doors__underpinning_status_absent",
+    "work_windows_doors__underpinning_status_present",
+    "work_other__underpinning_status_absent",
+    "work_other__underpinning_status_present",
+    "occupiable_status_known",
+    "occupiable_status_conflict",
+    "occupiable_status_non_occupiable",
+    "occupiable_status_occupiable",
+    "work_addition_new_construction__occupiable_status_non_occupiable",
+    "work_addition_new_construction__occupiable_status_occupiable",
+    "work_awning__occupiable_status_non_occupiable",
+    "work_awning__occupiable_status_occupiable",
+    "work_accessibility__occupiable_status_non_occupiable",
+    "work_accessibility__occupiable_status_occupiable",
+    "work_excavation_structural__occupiable_status_non_occupiable",
+    "work_excavation_structural__occupiable_status_occupiable",
+    "work_fire_escape__occupiable_status_non_occupiable",
+    "work_fire_escape__occupiable_status_occupiable",
+    "work_flood_protection__occupiable_status_non_occupiable",
+    "work_flood_protection__occupiable_status_occupiable",
+    "work_hvac__occupiable_status_non_occupiable",
+    "work_hvac__occupiable_status_occupiable",
+    "work_interior__occupiable_status_non_occupiable",
+    "work_interior__occupiable_status_occupiable",
+    "work_lighting__occupiable_status_non_occupiable",
+    "work_lighting__occupiable_status_occupiable",
+    "work_facade_restoration__occupiable_status_non_occupiable",
+    "work_facade_restoration__occupiable_status_occupiable",
+    "work_security__occupiable_status_non_occupiable",
+    "work_security__occupiable_status_occupiable",
+    "work_sidewalk__occupiable_status_non_occupiable",
+    "work_sidewalk__occupiable_status_occupiable",
+    "work_signage__occupiable_status_non_occupiable",
+    "work_signage__occupiable_status_occupiable",
+    "work_sitework__occupiable_status_non_occupiable",
+    "work_sitework__occupiable_status_occupiable",
+    "work_solar__occupiable_status_non_occupiable",
+    "work_solar__occupiable_status_occupiable",
+    "work_storefront__occupiable_status_non_occupiable",
+    "work_storefront__occupiable_status_occupiable",
+    "work_telecommunications__occupiable_status_non_occupiable",
+    "work_telecommunications__occupiable_status_occupiable",
+    "work_temporary_installation__occupiable_status_non_occupiable",
+    "work_temporary_installation__occupiable_status_occupiable",
+    "work_windows_doors__occupiable_status_non_occupiable",
+    "work_windows_doors__occupiable_status_occupiable",
+    "work_other__occupiable_status_non_occupiable",
+    "work_other__occupiable_status_occupiable",
+    "duration_status_known",
+    "duration_status_conflict",
+    "duration_status_temporary",
+    "duration_status_permanent",
+    "work_addition_new_construction__duration_status_temporary",
+    "work_addition_new_construction__duration_status_permanent",
+    "work_awning__duration_status_temporary",
+    "work_awning__duration_status_permanent",
+    "work_accessibility__duration_status_temporary",
+    "work_accessibility__duration_status_permanent",
+    "work_excavation_structural__duration_status_temporary",
+    "work_excavation_structural__duration_status_permanent",
+    "work_fire_escape__duration_status_temporary",
+    "work_fire_escape__duration_status_permanent",
+    "work_flood_protection__duration_status_temporary",
+    "work_flood_protection__duration_status_permanent",
+    "work_hvac__duration_status_temporary",
+    "work_hvac__duration_status_permanent",
+    "work_interior__duration_status_temporary",
+    "work_interior__duration_status_permanent",
+    "work_lighting__duration_status_temporary",
+    "work_lighting__duration_status_permanent",
+    "work_facade_restoration__duration_status_temporary",
+    "work_facade_restoration__duration_status_permanent",
+    "work_security__duration_status_temporary",
+    "work_security__duration_status_permanent",
+    "work_sidewalk__duration_status_temporary",
+    "work_sidewalk__duration_status_permanent",
+    "work_signage__duration_status_temporary",
+    "work_signage__duration_status_permanent",
+    "work_sitework__duration_status_temporary",
+    "work_sitework__duration_status_permanent",
+    "work_solar__duration_status_temporary",
+    "work_solar__duration_status_permanent",
+    "work_storefront__duration_status_temporary",
+    "work_storefront__duration_status_permanent",
+    "work_telecommunications__duration_status_temporary",
+    "work_telecommunications__duration_status_permanent",
+    "work_temporary_installation__duration_status_temporary",
+    "work_temporary_installation__duration_status_permanent",
+    "work_windows_doors__duration_status_temporary",
+    "work_windows_doors__duration_status_permanent",
+    "work_other__duration_status_temporary",
+    "work_other__duration_status_permanent",
+    "work_category_count",
+    "atomic_worktype_count",
+    "modifier_count",
+    "unknown_worktype_present",
+    "unknown_worktype_count",
+    "worktypes_missing",
+    "modifier_scope_ambiguous",
+    "work_mapping_ambiguous"
+  ],
+  "fields": {
+    "worktypes_raw": {
+      "encoding": "string",
+      "source_types": [
+        "NoneType",
+        "str"
+      ]
+    },
+    "development_frequency": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "worktypes_normalized": {
+      "encoding": "string",
+      "source_types": [
+        "NoneType",
+        "str"
+      ]
+    },
+    "canonical_categories": {
+      "encoding": "json",
+      "source_types": [
+        "list"
+      ]
+    },
+    "unknown_phrases": {
+      "encoding": "json",
+      "source_types": [
+        "list"
+      ]
+    },
+    "administrative_flags": {
+      "encoding": "json",
+      "source_types": [
+        "list"
+      ]
+    },
+    "ambiguous": {
+      "encoding": "json",
+      "source_types": [
+        "bool"
+      ]
+    },
+    "structured_result": {
+      "encoding": "json",
+      "source_types": [
+        "dict"
+      ]
+    },
+    "worktype_taxonomy_version": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "work_addition_new_construction": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_unknown": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_new": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_install": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_replace": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_repair": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_restore": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_remove": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_modify": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_alter": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_recreate": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "actions_legalize": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "visibility_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "visibility_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__visibility_non_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__visibility_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__visibility_minimally_visible": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_primary_facade": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_secondary_facade": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_front_facade": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_rear_facade": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_roof": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_rooftop": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_rear_yard": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_areaway": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "facade_locations_interior": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__historic_status_non_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__historic_status_non_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__historic_status_historic": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__historic_status_original": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "existing_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "existing_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "existing_status_existing": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "existing_status_new": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "illumination_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "illumination_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__illumination_status_non_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__illumination_status_illuminated": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "underpinning_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "underpinning_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__underpinning_status_absent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__underpinning_status_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "occupiable_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "occupiable_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__occupiable_status_non_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__occupiable_status_occupiable": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "duration_status_known": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "duration_status_conflict": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_addition_new_construction__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_awning__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_accessibility__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_excavation_structural__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_fire_escape__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_flood_protection__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_hvac__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_interior__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_lighting__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_facade_restoration__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_security__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sidewalk__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_signage__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_sitework__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_solar__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_storefront__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_telecommunications__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_temporary_installation__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_windows_doors__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__duration_status_temporary": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_other__duration_status_permanent": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_category_count": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "atomic_worktype_count": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "modifier_count": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "unknown_worktype_present": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "unknown_worktype_count": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "worktypes_missing": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "modifier_scope_ambiguous": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    },
+    "work_mapping_ambiguous": {
+      "encoding": "json",
+      "source_types": [
+        "int"
+      ]
+    }
+  },
+  "filters_applied": [],
+  "csv": {
+    "encoding": "utf-8",
+    "null_marker": "\\N",
+    "escape_prefix": "\\"
+  }
+}
