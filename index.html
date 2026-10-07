@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A simple preview of a New York City Landmarks Preservation Commission project review."
+    />
+    <title>NYC LPC AI Agent App</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <strong>NYC LPC AI Agent App</strong>
+    </header>
+
+    <main class="page">
+      <section class="project-heading" id="overview" aria-labelledby="project-address">
+        <a class="back-link" href="#overview">← Back to projects</a>
+        <h1 id="project-address">123 Main Street</h1>
+        <p><span id="project-district-heading">Greenwich Village Historic District</span> · Manhattan, NY</p>
+      </section>
+
+      <nav class="navigation" aria-label="Project sections">
+        <a class="active" href="#overview" aria-current="page">Overview</a>
+        <a href="#details">Details</a>
+        <a href="#cases">Similar Cases</a>
+        <a href="#rules">LPC Rules</a>
+        <a href="#chatbot">Ask Chatbot</a>
+      </nav>
+
+      <section class="tab-page" id="overview-page" data-page="overview" aria-label="Project overview">
+      <div class="dashboard">
+        <section class="card" id="proposal" aria-labelledby="proposal-title">
+          <h2 id="proposal-title">Renovation proposal</h2>
+          <div class="proposal-copy">
+            <p><strong>Proposed work:</strong> <span data-project="workType">Window Replacement</span></p>
+            <p data-project="description">Replace 6 existing windows with double-pane windows, matching historic configuration.</p>
+            <p>Visibility: <span data-project="visibility">Street-facing / primary facade</span></p>
+            <p>Building type: <span data-project="buildingType">Residential / Townhouse</span></p>
+            <p>Year built: <span data-project="yearBuilt">1895</span></p>
+            <p>Historic district: <span data-project="district">Greenwich Village Historic District</span></p>
+          </div>
+          <a class="button button-primary" href="#details">Edit project</a>
+        </section>
+
+        <section class="card" aria-labelledby="review-title">
+          <h2 id="review-title">Review path estimate</h2>
+          <div class="review-outcomes">
+            <div class="metric">
+              <div class="metric-label"><span>Staff review</span><strong>72%</strong></div>
+              <progress value="72" max="100" aria-label="Staff review estimate: 72%">72%</progress>
+            </div>
+            <div class="metric">
+              <div class="metric-label"><span>Commission review</span><strong>28%</strong></div>
+              <progress value="28" max="100" aria-label="Commission review estimate: 28%">28%</progress>
+            </div>
+          </div>
+          <div class="confidence">
+            <p>Model confidence <strong>High (82%)</strong></p>
+            <progress value="82" max="100" aria-label="Model confidence: 82%">82%</progress>
+            <p>Based on 1,247 historical cases from the LPC database.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="factors-title">
+          <h2 id="factors-title">Key factors</h2>
+          <ul class="factor-list">
+            <li><span>Work type (window replacement)</span><progress value="32" max="40">32%</progress><strong>32%</strong></li>
+            <li><span>Historic district</span><progress value="21" max="40">21%</progress><strong>21%</strong></li>
+            <li><span>Building characteristics (age, type)</span><progress value="16" max="40">16%</progress><strong>16%</strong></li>
+            <li><span>Visibility (street-facing)</span><progress value="12" max="40">12%</progress><strong>12%</strong></li>
+            <li><span>Window configuration (matches existing)</span><progress value="9" max="40">9%</progress><strong>9%</strong></li>
+            <li><span>Other factors</span><progress value="10" max="40">10%</progress><strong>10%</strong></li>
+          </ul>
+        </section>
+
+        <section class="card" id="why-result" aria-labelledby="why-title">
+          <h2 id="why-title">Why this result?</h2>
+          <p class="explanation">
+            The model predicts a higher likelihood of staff-level review based on similarities to historic
+            window replacement cases and the building's characteristics within a historic district.
+          </p>
+          <ul class="reason-list">
+            <li>Similar window replacements have frequently received staff-level approval.</li>
+            <li>Your building is a contributing property within the historic district.</li>
+            <li>The proposed change affects a visible facade.</li>
+            <li>The existing window configuration appears historically significant.</li>
+          </ul>
+        </section>
+
+        <section class="card" id="cases" aria-labelledby="cases-title">
+          <h2 id="cases-title">Similar precedent cases</h2>
+          <p class="case-header">Case # <span>Year</span><span>Outcome</span><span>Similarity</span></p>
+          <ul class="case-list">
+            <li><strong>LPC-2024-0187</strong><span>2024</span><span>Staff</span><span>91%</span></li>
+            <li><strong>LPC-2023-0124</strong><span>2023</span><span>Commission</span><span>87%</span></li>
+            <li><strong>LPC-2022-0063</strong><span>2022</span><span>Staff</span><span>84%</span></li>
+          </ul>
+          <a class="text-link" href="#cases">View all 14 similar cases →</a>
+        </section>
+
+        <section class="card" id="assistant" aria-labelledby="assistant-title">
+          <h2 id="assistant-title">Ask the agent</h2>
+          <p>Get answers about your project, the process, or the rules.</p>
+          <label class="sr-only" for="question">Ask a question</label>
+          <input id="question" type="text" placeholder="e.g. Why is staff review more likely in this case?" />
+          <button class="suggestion" type="button" data-question="What are the most relevant LPC rules for this project?">What are the most relevant LPC rules for this project?</button>
+          <button class="suggestion" type="button" data-question="How does this compare to similar cases?">How does this compare to similar cases?</button>
+          <button class="suggestion" type="button" data-question="What are the next steps after submission?">What are the next steps after submission?</button>
+        </section>
+      </div>
+      </section>
+
+      <section class="tab-page" id="details-page" data-page="details" aria-label="Project details" hidden>
+        <div class="dashboard">
+          <form class="card edit-form" data-form="building">
+            <h2>Edit building context</h2>
+            <label>Address<input name="address" value="123 Main Street" required /></label>
+            <label>Historic district<input name="district" value="Greenwich Village Historic District" required /></label>
+            <label>Building type<input name="buildingType" value="Residential / Townhouse" required /></label>
+            <div class="field-row">
+              <label>Year built<input name="yearBuilt" value="1895" inputmode="numeric" /></label>
+              <label>Contributing building<select name="contributing"><option selected>Yes</option><option>No</option></select></label>
+            </div>
+            <button class="button button-primary" type="submit">Save Changes</button>
+            <p class="form-status" aria-live="polite"></p>
+          </form>
+
+          <form class="card edit-form" data-form="work">
+            <h2>Edit proposed work</h2>
+            <label>Work type<input name="workType" value="Window Replacement" required /></label>
+            <label>Description<textarea name="description" rows="3">Replace 6 existing windows with double-pane windows, matching historic configuration.</textarea></label>
+            <label>Visibility<input name="visibility" value="Street-facing / primary facade" /></label>
+            <button class="button button-primary" type="submit">Save Changes</button>
+            <p class="form-status" aria-live="polite"></p>
+          </form>
+
+          <form class="card edit-form" data-form="additional">
+            <h2>Edit additional project details</h2>
+            <div class="field-row">
+              <label>Facade affected<input name="facade" value="Front / primary facade" /></label>
+              <label>Existing material<input name="existingMaterial" value="Wood" /></label>
+            </div>
+            <div class="field-row">
+              <label>Proposed material<input name="proposedMaterial" value="Wood / historically compatible" /></label>
+              <label>Number of elements<input name="elements" value="6 windows" /></label>
+            </div>
+            <label>Applicant notes<textarea name="notes" rows="2">Preserve existing proportions and configuration.</textarea></label>
+            <button class="button button-primary" type="submit">Save Changes</button>
+            <p class="form-status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="tab-page" id="cases-page" data-page="cases" aria-label="Precedent cases" hidden>
+        <section class="card full-card">
+          <h2>Precedent cases</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Case #</th><th>Year</th><th>Work type</th><th>District</th><th>Outcome</th><th>Similarity</th></tr></thead>
+              <tbody>
+                <tr><td>LPC-2024-0187</td><td>2024</td><td>Window replacement</td><td>Greenwich</td><td>Staff</td><td>91%</td></tr>
+                <tr><td>LPC-2023-0124</td><td>2023</td><td>Window replacement</td><td>Greenwich</td><td>Commission</td><td>87%</td></tr>
+                <tr><td>LPC-2022-0063</td><td>2022</td><td>Window replacement</td><td>West Village</td><td>Staff</td><td>84%</td></tr>
+                <tr><td>LPC-2021-0345</td><td>2021</td><td>Window alteration</td><td>Greenwich</td><td>Staff</td><td>78%</td></tr>
+                <tr><td>LPC-2020-0198</td><td>2020</td><td>Window replacement</td><td>SoHo</td><td>Commission</td><td>72%</td></tr>
+                <tr><td>LPC-2019-0111</td><td>2019</td><td>Facade / windows</td><td>Greenwich</td><td>Staff</td><td>70%</td></tr>
+                <tr><td>LPC-2018-0094</td><td>2018</td><td>Window replacement</td><td>NoHo</td><td>Staff</td><td>69%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-page" id="rules-page" data-page="rules" aria-label="LPC rules" hidden>
+        <section class="card full-card">
+          <h2>Relevant LPC rules</h2>
+          <p class="assistant-note">General guidance for this project preview. Confirm requirements with the LPC before filing.</p>
+          <article class="rule">
+            <h3>Windows and historic character</h3>
+            <p>Window work is reviewed for its effect on the building's historic features, including opening size, configuration, material, and visible details.</p>
+          </article>
+          <article class="rule">
+            <h3>Visible facades</h3>
+            <p>Changes visible from a public thoroughfare may require LPC review. Matching existing conditions can help preserve the character of a historic property.</p>
+          </article>
+          <article class="rule">
+            <h3>Staff-level review</h3>
+            <p>Some work may be approved by LPC staff; other projects may require a public hearing and Commission review. This estimate is not a determination.</p>
+          </article>
+        </section>
+      </section>
+
+      <section class="tab-page" id="chatbot-page" data-page="chatbot" aria-label="Chatbot" hidden>
+        <section class="card chatbot-card">
+          <h2>Chatbot</h2>
+          <p>Get answers about your project, the process, or the rules.</p>
+          <form id="chat-form">
+            <label class="sr-only" for="chat-question">Ask a question</label>
+            <textarea id="chat-question" rows="4" placeholder="e.g. Why is staff review more likely in this case? →" required></textarea>
+            <button class="button send-button" type="submit">Send</button>
+          </form>
+          <p id="chat-reply" class="chat-reply" aria-live="polite" hidden></p>
+          <div class="recommended">
+            <h3>Recommended Questions:</h3>
+            <button class="suggestion" type="button" data-chat-question="What are the most relevant LPC rules for this project?">What are the most relevant LPC rules for this project?</button>
+            <button class="suggestion" type="button" data-chat-question="How does this compare to similar cases?">How does this compare to similar cases?</button>
+            <button class="suggestion" type="button" data-chat-question="What are the next steps after submission?">What are the next steps after submission?</button>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
