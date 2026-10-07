@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from . import geoclient
+from . import geosearch
 from .schemas import PropertyResolution, ResolveAddressRequest
 
 app = FastAPI(title="LandmarkersAI Property Resolver", version="0.1.0")
@@ -21,8 +21,8 @@ def health() -> dict[str, str]:
 )
 def resolve(request: ResolveAddressRequest) -> PropertyResolution | JSONResponse:
     try:
-        return geoclient.resolve_address(request.address)
-    except geoclient.ResolverError as error:
+        return geosearch.resolve_address(request.address)
+    except geosearch.ResolverError as error:
         result = PropertyResolution(
             input_address=request.address, status=error.status, message=error.message
         )

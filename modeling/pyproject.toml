@@ -1,0 +1,9 @@
+[project]
+name = "landmarkers-modeling"
+version = "0.1.0"
+description = "Local staff-versus-Commission model training"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pandas>=2.3.3",
+    "scikit-learn>=1.7,<2",
+]

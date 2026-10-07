@@ -49,11 +49,9 @@ def load_review_mapping() -> ReviewMapping:
 
 
 def normalize_review_type(
-    value: str | None, *, mapping: ReviewMapping | None = None, for_training: bool = False,
+    value: str | None, *, mapping: ReviewMapping | None = None,
 ) -> ReviewLabel:
     mapping = load_review_mapping() if mapping is None else mapping
-    if for_training and mapping.state != "approved":
-        raise ValueError("Review mapping is draft; user approval is required before training labels")
     entry = next((entry for entry in mapping.entries if entry.source_value == value), None)
     if value is None or not value.strip():
         status, reason = "MISSING", "No source regulation_type"

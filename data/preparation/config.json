@@ -1,7 +1,8 @@
 {
   "modeling_start": "2019-01-01",
-  "retrieval_start": "1994-01-01",
-  "retrieval_end": null,
+  "validation_start": "2024-01-01",
+  "test_start": "2025-01-01",
+  "test_end": "2026-01-01",
   "normalization_development_start": "2019-01-01",
   "normalization_holdout_start": "2025-01-01",
   "normalization_holdout_end": "2026-01-01"

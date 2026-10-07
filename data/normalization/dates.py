@@ -9,7 +9,6 @@ from pydantic import BaseModel
 class ParsedDate(BaseModel):
     raw: str | None
     parsed_date: date | None = None
-    parsed_datetime: datetime | None = None
     parse_status: Literal["VALID", "MISSING", "INVALID"]
 
 
@@ -20,6 +19,4 @@ def normalize_date(value: str | None) -> ParsedDate:
         parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError:
         return ParsedDate(raw=value, parse_status="INVALID")
-    return ParsedDate(
-        raw=value, parsed_date=parsed.date(), parsed_datetime=parsed, parse_status="VALID",
-    )
+    return ParsedDate(raw=value, parsed_date=parsed.date(), parse_status="VALID")

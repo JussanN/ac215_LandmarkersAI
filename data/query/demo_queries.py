@@ -1,13 +1,13 @@
 """Run from the repository root: python -m data.query.demo_queries."""
 
 from .buildings import get_buildings_by_bbl, get_buildings_by_property
-from .csv_store import load_buildings, load_permits
+from .csv_store import load_permits, load_prepared_buildings
 from .permits import get_permits_by_borough_and_block
 
 
 def main() -> None:
     permits = load_permits()
-    buildings = load_buildings()
+    buildings = load_prepared_buildings()
     print(f"lpc_permit_applications: {len(permits):,} rows")
     print(f"lpc_buildings: {len(buildings):,} rows")
     print("\nSample permits:\n" + permits[
@@ -24,10 +24,12 @@ def main() -> None:
     result = get_buildings_by_bbl(building["bbl"], data=buildings)
     print(f"Buildings (BBL {building['bbl']}): {len(result)} rows")
     result = get_buildings_by_property(
-        building["borough"], building["block"], building["lot"], data=buildings,
+        building["borough_normalized"], building["block_normalized"],
+        building["lot_normalized"], data=buildings,
     )
-    print(f"Buildings ({building['borough']}, block {building['block']}, "
-          f"lot {building['lot']}): {len(result)} rows")
+    print(f"Buildings ({building['borough_normalized']}, "
+          f"block {building['block_normalized']}, "
+          f"lot {building['lot_normalized']}): {len(result)} rows")
 
 
 if __name__ == "__main__":

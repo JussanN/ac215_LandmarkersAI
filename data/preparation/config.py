@@ -1,10 +1,9 @@
-"""Independent modeling/retrieval windows and a fixed normalization holdout."""
+"""Default modeling split dates and the fixed normalization holdout."""
 
 from datetime import date
 from pathlib import Path
 from typing import Literal
 
-import pandas as pd
 from pydantic import BaseModel, ConfigDict, model_validator
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -16,8 +15,9 @@ class PreparationConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     modeling_start: date
-    retrieval_start: date
-    retrieval_end: date | None = None
+    validation_start: date
+    test_start: date
+    test_end: date
     normalization_development_start: date
     normalization_holdout_start: date
     normalization_holdout_end: date
@@ -26,13 +26,13 @@ class PreparationConfig(BaseModel):
     def valid_windows(self):
         if self.modeling_start < ABSOLUTE_MODELING_FLOOR:
             raise ValueError("Modeling cannot include dates before 1994-01-01")
+        if not self.modeling_start < self.validation_start < self.test_start < self.test_end:
+            raise ValueError("Modeling split dates must be chronological and disjoint")
         if not ABSOLUTE_MODELING_FLOOR <= self.normalization_development_start < self.normalization_holdout_start < self.normalization_holdout_end:
             raise ValueError("Normalization windows must be chronological and disjoint")
         start, end = self.normalization_holdout_start, self.normalization_holdout_end
         if (start.month, start.day, end.month, end.day) != (1, 1, 1, 1) or end.year != start.year + 1:
             raise ValueError("Normalization holdout must cover one complete calendar year")
-        if self.retrieval_end is not None and self.retrieval_end <= self.retrieval_start:
-            raise ValueError("Retrieval end must be after retrieval start")
         return self
 
 

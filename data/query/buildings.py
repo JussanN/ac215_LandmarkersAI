@@ -1,28 +1,33 @@
-"""Exact-value property/designation lookups, preserving overlapping records."""
+"""Exact lookups over the prepared LPC building dataset."""
 
 import pandas as pd
 
-from .csv_store import load_buildings
+from .csv_store import load_prepared_buildings
 
 
 def get_buildings_by_borough_and_block(
     borough: str, block: str, *, data: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    frame = load_buildings() if data is None else data
-    return frame.loc[frame["borough"].eq(borough) & frame["block"].eq(block)].copy()
+    frame = load_prepared_buildings() if data is None else data
+    return frame.loc[
+        frame["borough_normalized"].eq(borough)
+        & frame["block_normalized"].eq(block)
+    ].copy()
 
 
 def get_buildings_by_bbl(bbl: str, *, data: pd.DataFrame | None = None) -> pd.DataFrame:
-    frame = load_buildings() if data is None else data
-    return frame.loc[frame["bbl"].eq(bbl)].copy()
+    frame = load_prepared_buildings() if data is None else data
+    return frame.loc[frame["bbl_normalized"].eq(bbl)].copy()
 
 
 def get_buildings_by_property(
-    borough: str, block: str, lot: str | None = None,
+    borough: str, block: str, lot: str,
     *, data: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    frame = load_buildings() if data is None else data
-    mask = frame["borough"].eq(borough) & frame["block"].eq(block)
-    if lot is not None:
-        mask &= frame["lot"].eq(lot)
+    frame = load_prepared_buildings() if data is None else data
+    mask = (
+        frame["borough_normalized"].eq(borough)
+        & frame["block_normalized"].eq(block)
+        & frame["lot_normalized"].eq(lot)
+    )
     return frame.loc[mask].copy()

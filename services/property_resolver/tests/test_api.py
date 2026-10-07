@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from .. import geoclient
+from .. import geosearch
 from ..app import app
 from ..schemas import PropertyResolution
 
@@ -14,7 +14,7 @@ SECRET_SENTINEL = "mock-secret-that-must-not-leak"
 @pytest.fixture
 def resolver(monkeypatch):
     resolve = Mock()
-    monkeypatch.setattr(geoclient, "resolve_address", resolve)
+    monkeypatch.setattr(geosearch, "resolve_address", resolve)
     return resolve
 
 
@@ -24,7 +24,7 @@ def client():
         yield client
 
 
-def test_health_needs_no_key_or_geoclient(client, resolver):
+def test_health(client, resolver):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -56,12 +56,11 @@ def test_invalid_input_is_rejected(client, resolver, body):
 @pytest.mark.parametrize("code,status,message", [
     (400, "invalid_address", "The address is ambiguous."),
     (404, "not_found", "No NYC property matched this address."),
-    (500, "error", "GEOCLIENT_API_KEY is not configured."),
-    (502, "error", "Geoclient is unavailable."),
-    (504, "error", "Geoclient timed out."),
+    (502, "error", "GeoSearch is unavailable."),
+    (504, "error", "GeoSearch timed out."),
 ])
 def test_resolver_errors_use_stable_safe_schema(client, resolver, code, status, message):
-    resolver.side_effect = geoclient.ResolverError(code, message, status)
+    resolver.side_effect = geosearch.ResolverError(code, message, status)
     response = client.post("/resolve", json={"address": ADDRESS})
     assert response.status_code == code
     result = PropertyResolution.model_validate(response.json())
@@ -78,12 +77,6 @@ def test_unexpected_error_never_returns_exception_or_key(client, resolver):
     assert response.status_code == 500
     assert response.json()["message"] == "An unexpected property resolver error occurred."
     assert SECRET_SENTINEL not in response.text
-
-
-def test_real_client_missing_key_is_safe(client):
-    response = client.post("/resolve", json={"address": ADDRESS})
-    assert response.status_code == 500
-    assert "GEOCLIENT_API_KEY is not configured" in response.json()["message"]
 
 
 def test_docs_are_available_without_key(client):

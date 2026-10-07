@@ -2,6 +2,12 @@
 
 from .configuration import load_configuration
 from .models import NormalizedWorktypes
+from .normalizer import normalize_worktypes
+
+COUNT_FEATURES = {
+    "work_category_count", "atomic_worktype_count", "modifier_count",
+    "unknown_worktype_count",
+}
 
 
 def to_prediction_features(
@@ -44,3 +50,11 @@ def to_prediction_features(
         features["administrative_worktype_present"] = int(bool(result.administrative_flags))
         features["administrative_worktype_count"] = sum(bool(phrase.administrative_flags) for phrase in result.phrases)
     return features
+
+
+def work_feature_tokens(value: str | None) -> str:
+    """Convert work text into the compact feature value used by the model."""
+    features = to_prediction_features(normalize_worktypes(value))
+    tokens = [name for name, enabled in features.items()
+              if name not in COUNT_FEATURES and enabled == 1]
+    return "; ".join(tokens)

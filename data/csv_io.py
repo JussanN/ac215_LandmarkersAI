@@ -44,7 +44,8 @@ def write_csv(data, path: Path) -> int:
 
 def read_csv(path: Path) -> pd.DataFrame:
     """Keep identifiers as text and decode building geometry for existing consumers."""
-    frame = pd.read_csv(path, dtype=str, keep_default_na=False).replace("", None)
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False).astype(object)
+    frame = frame.where(frame.notna(), None).replace("", None)
     if "the_geom" in frame:
         frame["the_geom"] = frame["the_geom"].map(
             lambda value: json.loads(value) if value is not None else None

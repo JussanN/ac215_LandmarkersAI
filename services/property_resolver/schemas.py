@@ -1,4 +1,4 @@
-"""The stable application contract, independent of Geoclient's raw JSON."""
+"""The stable application contract, independent of GeoSearch's raw JSON."""
 
 from typing import Annotated, Literal
 
@@ -24,6 +24,6 @@ class PropertyResolution(BaseModel):
     bbl: str | None = None
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
-    source: Literal["NYC Geoclient V2"] = "NYC Geoclient V2"
+    source: Literal["NYC GeoSearch"] = "NYC GeoSearch"
     status: ResolutionStatus
     message: str | None = None
