@@ -7,10 +7,7 @@ from typing import Literal
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from data.normalization.dates import normalize_date
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = REPO_ROOT / "data/datasets/prepared/review"
 ABSOLUTE_MODELING_FLOOR = date(1994, 1, 1)
 Cohort = Literal["DEVELOPMENT", "NORMALIZATION_HOLDOUT", "BEFORE_DEVELOPMENT", "AFTER_HOLDOUT", "INVALID_DATE"]
 
@@ -53,15 +50,3 @@ def normalization_cohort(value: date | None, config: PreparationConfig) -> Cohor
     if value < config.normalization_holdout_end:
         return "NORMALIZATION_HOLDOUT"
     return "AFTER_HOLDOUT"
-
-
-def select_normalization_development(
-    permits: pd.DataFrame, config: PreparationConfig | None = None,
-) -> pd.DataFrame:
-    """Phase 3 must seed work-type rules only from this earlier-date subset."""
-    config = load_config() if config is None else config
-    cohorts = {
-        value: normalization_cohort(normalize_date(value).parsed_date, config)
-        for value in permits["received_date"].unique()
-    }
-    return permits.loc[permits["received_date"].map(cohorts).eq("DEVELOPMENT")].copy()

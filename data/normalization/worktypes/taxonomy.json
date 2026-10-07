@@ -23,14 +23,6 @@
     "OTHER",
     "UNKNOWN"
   ],
-  "seed": {
-    "source_snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
-    "development_start": "2019-01-01",
-    "development_end_exclusive": "2025-01-01",
-    "development_row_count": 67771,
-    "holdout_inspected": false,
-    "basis": "Observed development-period phrases and explicit acceptance examples in the supplied prompt. OTHER has no approved aliases; unknown catch-all wording remains UNKNOWN."
-  },
   "exact_aliases": {
     "INTERIOR ALTERATIONS": [
       "INTERIOR"

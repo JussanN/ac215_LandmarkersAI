@@ -17,13 +17,6 @@ ModifierFamily = Literal[
 ]
 
 
-class MappingProvenance(BaseModel):
-    source_phrase: str
-    canonical_category: Category | None
-    mapping_method: Literal["EXACT", "RULE", "UNKNOWN"]
-    rule_id: str | None = None
-
-
 class WorkPhrase(BaseModel):
     source_phrase: str
     canonical_categories: list[Category]
@@ -34,7 +27,6 @@ class WorkPhrase(BaseModel):
     administrative_only: bool = False
     unknown_content: str | None = None
     ambiguous: bool = False
-    mapping_provenance: list[MappingProvenance]
 
 
 class NormalizedWorktypes(BaseModel):

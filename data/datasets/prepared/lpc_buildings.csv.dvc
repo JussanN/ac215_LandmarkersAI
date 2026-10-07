@@ -1,0 +1,5 @@
+outs:
+- md5: f06626c0e1ec3e550366ca6a7fe39258
+  size: 39271871
+  hash: md5
+  path: lpc_buildings.csv

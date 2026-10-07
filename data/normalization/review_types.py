@@ -21,7 +21,6 @@ class ReviewMappingEntry(BaseModel):
 class ReviewMapping(BaseModel):
     version: str
     state: Literal["draft", "approved"]
-    source_snapshot_id: str
     entries: list[ReviewMappingEntry]
 
     @model_validator(mode="after")
