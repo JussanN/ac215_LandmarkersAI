@@ -5,9 +5,7 @@ requires-python = ">=3.10"
 dependencies = [
     "requests",
     "pandas>=2.3.3",
-    "pyarrow",
     "dvc",
-    "duckdb>=1.5.6",
 ]
 
 [dependency-groups]

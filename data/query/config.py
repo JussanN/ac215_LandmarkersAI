@@ -2,5 +2,5 @@
 
 from pathlib import Path
 
-PERMITS_PARQUET_PATH = Path("data/datasets/raw/lpc_permits.parquet")
-BUILDINGS_PARQUET_PATH = Path("data/datasets/raw/lpc_buildings.parquet")
+PERMITS_CSV_PATH = Path("data/datasets/raw/lpc_permits.csv")
+BUILDINGS_CSV_PATH = Path("data/datasets/raw/lpc_buildings.csv")

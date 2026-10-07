@@ -1,15 +1,18 @@
-"""Preserve permit source columns and apply only the received-date cutoff."""
+"""Save every permit source row and column without date filtering."""
 
 from pathlib import Path
 
 import pandas as pd
 
-from .config import PERMIT_API_URL, PERMIT_CUTOFF_DATE, PERMIT_OUTPUT_PATH
+from data.csv_io import write_csv_snapshot
+
+from .config import PERMIT_API_URL, PERMIT_DATASET_ID, PERMIT_OUTPUT_PATH
 from .socrata_client import fetch_dataset
 
 
 def ingest_permits(output_path: Path = PERMIT_OUTPUT_PATH) -> pd.DataFrame:
-    df = pd.DataFrame(fetch_dataset(PERMIT_API_URL))
+    records = fetch_dataset(PERMIT_API_URL)
+    df = pd.DataFrame(records, dtype=object)
     if df.empty:
         raise ValueError("Permit dataset is empty")
     required = {"received_date", "address", "block", "lot", "borough"}
@@ -17,19 +20,6 @@ def ingest_permits(output_path: Path = PERMIT_OUTPUT_PATH) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Permit dataset missing required fields: {', '.join(sorted(missing))}")
 
-    source_count = len(df)
-    df["received_date"] = pd.to_datetime(df["received_date"], errors="coerce")
-    missing_dates = int(df["received_date"].isna().sum())
-    df = df[df["received_date"] < PERMIT_CUTOFF_DATE].copy()
-    if df.empty:
-        raise ValueError("Permit dataset is empty after the received_date cutoff")
-    if df["received_date"].isna().any() or (df["received_date"] >= PERMIT_CUTOFF_DATE).any():
-        raise ValueError("Retained permits must have received_date before 2024-08-01")
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(output_path, engine="pyarrow", index=False)
-    if not output_path.is_file():
-        raise RuntimeError(f"Permit Parquet output was not created: {output_path}")
-    print(f"Permits: source rows={source_count}, filtered rows={len(df)}, "
-          f"missing/unparseable received_date={missing_dates}, output={output_path}")
+    write_csv_snapshot(records, output_path, source={"dataset_id": PERMIT_DATASET_ID, "url": PERMIT_API_URL})
+    print(f"Permits: rows={len(df)}, columns={len(df.columns)}, output={output_path}")
     return df

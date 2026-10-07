@@ -5,6 +5,8 @@ services/rag_service/chroma_db/
 
 # LPC data and planning documents
 data/datasets/raw/*.parquet
+data/datasets/raw/*.csv
+data/datasets/raw/.*.tmp
 __pycache__/
 .pytest_cache/
 .venv/

@@ -1,1 +1,1 @@
-"""Local queries over the DVC-versioned LPC Parquet files."""
+"""Local queries over the DVC-versioned LPC CSV snapshots."""

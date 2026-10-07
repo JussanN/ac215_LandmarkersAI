@@ -2,11 +2,10 @@
 
 import json
 
-import duckdb
 import pandas as pd
 
 from data.query import buildings
-from data.query.connection import get_connection
+from data.query.csv_store import load_buildings
 from services.property_resolver import geoclient
 
 from .schemas import PropertyContext
@@ -52,17 +51,17 @@ def _summary(records: list[dict]) -> dict:
     }
 
 
-def _lookup(property_info, connection, borough_code):
+def _lookup(property_info, data, borough_code):
     if property_info.bbl:
-        result = buildings.get_buildings_by_bbl(property_info.bbl, connection=connection)
+        result = buildings.get_buildings_by_bbl(property_info.bbl, data=data)
         if not result.empty:
             return result, "BBL"
     if borough_code and property_info.block and property_info.lot:
         # Exact Phase 1C queries are retained. The source has both BK and bk;
-        # include both case variants without rewriting storage or query SQL.
+        # include both case variants without rewriting storage or query filters.
         results = [
             buildings.get_buildings_by_property(
-                variant, property_info.block, property_info.lot, connection=connection
+                variant, property_info.block, property_info.lot, data=data
             )
             for variant in (borough_code, borough_code.lower())
         ]
@@ -73,12 +72,12 @@ def _lookup(property_info, connection, borough_code):
 
 
 def get_property_context(
-    address: str, *, connection: duckdb.DuckDBPyConnection | None = None,
+    address: str, *, data: pd.DataFrame | None = None,
 ) -> PropertyContext:
     """Preserve all matching source rows; a successful resolution may have no LPC match.
 
-    Caller-provided connections remain open. Missing/unreadable data raises the
-    existing query-layer error rather than pretending the property was not found.
+    Caller-provided DataFrames are reused without modification. Missing/unreadable
+    data raises an error rather than pretending the property was not found.
     """
     try:
         property_info = geoclient.resolve_address(address)
@@ -110,16 +109,10 @@ def get_property_context(
             message="The resolved identity lacks complete property identifiers for an LPC lookup.",
         )
 
-    owned = connection is None
-    if owned:
-        connection = get_connection()
-    try:
-        frame, method = _lookup(property_info, connection, borough_code)
-    finally:
-        if owned:
-            connection.close()
-    # Pandas converts DuckDB's nested geometry arrays and missing values to
-    # JSON-compatible lists/dicts/nulls while retaining every source column.
+    frame, method = _lookup(
+        property_info, load_buildings() if data is None else data, borough_code,
+    )
+    # Keep nested geometry and missing values JSON-compatible for the response.
     records = json.loads(frame.to_json(orient="records", double_precision=15))
     return PropertyContext(
         **identity,

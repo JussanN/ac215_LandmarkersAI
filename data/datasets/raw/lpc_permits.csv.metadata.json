@@ -1,0 +1,245 @@
+{
+  "format_version": 1,
+  "snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+  "sha256": "98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+  "retrieved_at_utc": "2026-10-07T12:40:10.194629+00:00",
+  "source": {
+    "dataset_id": "dpm2-m9mq",
+    "url": "https://data.cityofnewyork.us/resource/dpm2-m9mq.json"
+  },
+  "row_count": 351996,
+  "columns": [
+    "docket",
+    "address",
+    "received_date",
+    "borough",
+    "block",
+    "lot",
+    "lmnametype",
+    "applicant_name",
+    "applicant_address2",
+    "applicant_zip",
+    "applicant_city",
+    "applicant_state",
+    "owner_name",
+    "owner_address1",
+    "owner_zip",
+    "owner_city",
+    "owner_state",
+    "communityboard",
+    "worktypes",
+    "regulation_type",
+    "issue_date",
+    "xcoordinate",
+    "ycoordinate",
+    "latitude",
+    "longitude",
+    "regulation_number",
+    "expiration_date",
+    "community_board",
+    "applicant_co",
+    "applicant_address1",
+    "owner_co",
+    "owner_address2"
+  ],
+  "fields": {
+    "docket": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "address": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "received_date": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "borough": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "block": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "lot": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "lmnametype": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_name": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_address2": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_zip": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_city": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_state": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_name": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_address1": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_zip": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_city": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_state": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "communityboard": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "worktypes": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "regulation_type": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "issue_date": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "xcoordinate": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "ycoordinate": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "latitude": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "longitude": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "regulation_number": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "expiration_date": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "community_board": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_co": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "applicant_address1": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_co": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    },
+    "owner_address2": {
+      "encoding": "string",
+      "source_types": [
+        "str"
+      ]
+    }
+  },
+  "filters_applied": [],
+  "csv": {
+    "encoding": "utf-8",
+    "null_marker": "\\N",
+    "escape_prefix": "\\"
+  }
+}
