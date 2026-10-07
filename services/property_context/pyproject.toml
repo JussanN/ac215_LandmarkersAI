@@ -1,0 +1,19 @@
+[project]
+name = "property-context"
+version = "0.1.0"
+description = "Local application bridge from NYC property identity to LPC designation data"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb",
+    "pandas",
+    "pydantic>=2,<3",
+    "requests",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["pytest", "pyarrow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]

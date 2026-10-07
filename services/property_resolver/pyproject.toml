@@ -1,0 +1,19 @@
+[project]
+name = "property-resolver"
+version = "0.1.0"
+description = "Local NYC property resolution with Geoclient V2"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "requests",
+    "pydantic>=2,<3",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]

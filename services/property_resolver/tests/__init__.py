@@ -1,0 +1,1 @@
+"""Offline Property Resolver tests."""

@@ -11,7 +11,9 @@ __pycache__/
 data/docs
 
 # temporary tests for data pipeline building phase
-data/tests 
+data/tests/*
+!data/tests/__init__.py
+!data/tests/test_query_layer.py
 
 # Secrets
 .env
