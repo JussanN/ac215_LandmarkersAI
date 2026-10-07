@@ -1,0 +1,11 @@
+services:
+  llm-rag-service:
+    build: .
+    image: llm-rag-service
+    container_name: llm-rag-service
+    volumes:
+      - ../../../secrets:/secrets
+      - .:/app
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS}
+      GCP_PROJECT: ${GCP_PROJECT}
