@@ -10,9 +10,11 @@ from .transforms import prepared_permit
 
 
 def main() -> None:
+    """Add readable normalized columns to every permit row."""
     permits = load_permits()
 
     def chunks():
+        """Yield prepared permit rows in manageable CSV batches."""
         for start in range(0, len(permits), 5000):
             records = permits.iloc[start:start + 5000].to_dict("records")
             yield pd.DataFrame([prepared_permit(record) for record in records], dtype=object)

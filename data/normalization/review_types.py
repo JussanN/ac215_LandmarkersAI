@@ -25,6 +25,7 @@ class ReviewMapping(BaseModel):
 
     @model_validator(mode="after")
     def unique_sources(self):
+        """Reject review mappings with duplicate source values."""
         values = [entry.source_value for entry in self.entries]
         if len(values) != len(set(values)):
             raise ValueError("Review mapping has duplicate source categories")
@@ -43,6 +44,7 @@ class ReviewLabel(BaseModel):
 
 @lru_cache(maxsize=1)
 def load_review_mapping() -> ReviewMapping:
+    """Load the approved or draft regulation-to-review mapping."""
     return ReviewMapping.model_validate_json(
         Path(__file__).with_name("review_type_mapping.json").read_text()
     )
@@ -51,6 +53,7 @@ def load_review_mapping() -> ReviewMapping:
 def normalize_review_type(
     value: str | None, *, mapping: ReviewMapping | None = None,
 ) -> ReviewLabel:
+    """Map a source regulation type to a review label and mapping status."""
     mapping = load_review_mapping() if mapping is None else mapping
     entry = next((entry for entry in mapping.entries if entry.source_value == value), None)
     if value is None or not value.strip():

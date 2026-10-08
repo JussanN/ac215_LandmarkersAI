@@ -14,7 +14,6 @@ data/datasets/modeling/*.tmp
 __pycache__/
 .pytest_cache/
 .venv/
-data/docs
 
 # temporary tests for data pipeline building phase
 data/tests/*

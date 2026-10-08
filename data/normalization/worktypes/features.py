@@ -13,6 +13,7 @@ COUNT_FEATURES = {
 def to_prediction_features(
     result: NormalizedWorktypes, *, include_administrative: bool = False,
 ) -> dict[str, int]:
+    """Turn normalized work phrases into numeric prediction indicators."""
     taxonomy, config = load_configuration()
     if result.worktype_taxonomy_version != taxonomy["version"]:
         raise ValueError("Work-type result does not match the current feature schema version")

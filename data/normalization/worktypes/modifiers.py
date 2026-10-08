@@ -6,6 +6,7 @@ from .configuration import load_configuration
 
 
 def extract_modifiers(text: str) -> tuple[dict, list[str], list[tuple[int, int]]]:
+    """Find modifier values, conflicts, and their positions in a phrase."""
     _, config = load_configuration()
     values, conflicts, all_spans = {}, [], []
     for family, definition in config["families"].items():

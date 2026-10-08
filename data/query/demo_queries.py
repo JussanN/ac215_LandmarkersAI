@@ -6,6 +6,7 @@ from .permits import get_permits_by_borough_and_block
 
 
 def main() -> None:
+    """Print small examples of permit and building CSV lookups."""
     permits = load_permits()
     buildings = load_prepared_buildings()
     print(f"lpc_permit_applications: {len(permits):,} rows")

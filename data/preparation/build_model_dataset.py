@@ -22,6 +22,7 @@ OUTPUTS = {
 
 
 def iso_date(value: str) -> date:
+    """Parse a command-line date in YYYY-MM-DD format."""
     try:
         return date.fromisoformat(value)
     except ValueError:
@@ -29,6 +30,7 @@ def iso_date(value: str) -> date:
 
 
 def arguments() -> argparse.Namespace:
+    """Read the requested train, validation, and test date boundaries."""
     defaults = default_split_dates()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train-start", type=iso_date, default=defaults.train_start)
@@ -60,6 +62,7 @@ def model_row(record: dict) -> dict:
 
 
 def main() -> None:
+    """Filter prepared permits and write the three modeling CSVs."""
     args = arguments()
     splits = SplitDates(
         train_start=args.train_start,

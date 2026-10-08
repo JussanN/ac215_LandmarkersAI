@@ -5,6 +5,7 @@ from .ingest_permits import ingest_permits
 
 
 def main() -> None:
+    """Download the permit and building source datasets."""
     ingest_permits()
     ingest_buildings()
 

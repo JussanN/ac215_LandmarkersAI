@@ -16,6 +16,7 @@ DESIGNATION_FEATURES = {
 
 
 def _lookup_buildings(property_info, buildings: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """Match the exact property; use borough/block/lot if BBL is unavailable."""
     if property_info.bbl:
         matches = get_buildings_by_bbl(property_info.bbl, data=buildings)
         if not matches.empty:
@@ -31,6 +32,7 @@ def _lookup_buildings(property_info, buildings: pd.DataFrame) -> tuple[pd.DataFr
 
 
 def _flag_value(matches: pd.DataFrame, column: str) -> str:
+    """Combine matched building flags, leaving disagreement as unknown."""
     values = {str(value).upper() for value in matches[column].dropna()}
     if "TRUE" in values:
         return "True"
@@ -40,6 +42,7 @@ def _flag_value(matches: pd.DataFrame, column: str) -> str:
 
 
 def _list_values(matches: pd.DataFrame, column: str) -> list[str]:
+    """Collect unique semicolon-separated values from building matches."""
     values = set()
     for cell in matches[column].dropna():
         values.update(value.strip() for value in str(cell).split(";") if value.strip())
@@ -47,7 +50,7 @@ def _list_values(matches: pd.DataFrame, column: str) -> list[str]:
 
 
 def prepare_proposal(address: str, proposed_work: str) -> dict:
-    """Resolve one proposal without writing any files."""
+    """Resolve an address, match LPC buildings, and create model inputs in memory."""
     property_info = geosearch.resolve_address(address)
 
     can_lookup = bool(

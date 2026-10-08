@@ -8,6 +8,7 @@ from .modifiers import extract_modifiers
 
 
 def _mask(text: str, spans: list[tuple[int, int]]) -> str:
+    """Replace matched text spans with spaces for residual-word checks."""
     characters = list(text)
     for start, end in spans:
         characters[start:end] = " " * (end - start)
@@ -15,6 +16,7 @@ def _mask(text: str, spans: list[tuple[int, int]]) -> str:
 
 
 def map_phrase(text: str) -> WorkPhrase:
+    """Map one work phrase while preserving words the rules cannot explain."""
     taxonomy, _ = load_configuration()
     flags, admin_spans, admin_only = set(), [], False
     for rule in taxonomy["administrative_rules"]:
@@ -34,6 +36,7 @@ def map_phrase(text: str) -> WorkPhrase:
         if "UNKNOWN" in categories:
             unknown = text
     elif admin_only:
+        # A paperwork-only phrase must not become physical work via a shared word.
         categories = set()
     else:
         for rule in taxonomy["category_rules"]:

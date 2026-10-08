@@ -1,9 +1,7 @@
 """Fetch all source rows using Socrata limit/offset pagination."""
 
 import time
-
 import requests
-
 from .config import PAGE_SIZE
 
 

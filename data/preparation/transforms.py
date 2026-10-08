@@ -15,12 +15,14 @@ CONFIG = load_config()
 
 
 def add_derived(record: dict, derived: dict) -> dict:
+    """Append normalized columns without overwriting source columns."""
     if set(record) & set(derived):
         raise ValueError("Derived columns must not overwrite source columns")
     return {**record, **derived}
 
 
 def identifier_columns(record: dict) -> dict:
+    """Create normalized borough, block, lot, and BBL columns."""
     result = normalize_identifiers(record.get("borough"), record.get("block"),
                                    record.get("lot"), record.get("bbl"))
     columns = {"borough_normalized": result.borough, "block_normalized": result.block,
@@ -33,6 +35,7 @@ def identifier_columns(record: dict) -> dict:
 
 
 def designation_columns(result) -> dict:
+    """Flatten parsed designations into readable CSV columns."""
     columns = {"designation_types": "; ".join(result.designation_types),
                "designation_names": "; ".join(result.designation_names),
                "designation_parse_status": result.designation_parse_status,
@@ -45,11 +48,13 @@ def designation_columns(result) -> dict:
 
 @lru_cache(maxsize=8192)
 def permit_designation_columns(value: str | None) -> dict:
+    """Parse a permit designation into prepared CSV columns."""
     return designation_columns(normalize_permit_designations(value))
 
 
 @lru_cache(maxsize=8192)
 def work_columns(value: str | None) -> dict:
+    """Parse work text into readable labels and review columns."""
     result = normalize_worktypes(value)
     # Lists use semicolon-separated cells so they can be read directly in a table.
     columns = {
@@ -80,6 +85,7 @@ def work_columns(value: str | None) -> dict:
 
 @lru_cache(maxsize=32768)
 def date_columns(value: str | None) -> dict:
+    """Return a parsed date and its validity status."""
     result = normalize_date(value)
     return {"parsed_date": result.parsed_date.isoformat() if result.parsed_date else None,
             "parse_status": result.parse_status}
@@ -87,6 +93,7 @@ def date_columns(value: str | None) -> dict:
 
 @lru_cache(maxsize=64)
 def review_columns(value: str | None) -> dict:
+    """Return the proposed, approved, and mapping-status review fields."""
     result = normalize_review_type(value)
     return {"proposed_review_type": result.proposed_review_type,
             "review_type": result.review_type,
@@ -94,6 +101,7 @@ def review_columns(value: str | None) -> dict:
 
 
 def prepared_permit(record: dict) -> dict:
+    """Keep a source permit row and append all derived fields."""
     derived = {**identifier_columns(record), **permit_designation_columns(record.get("lmnametype")),
                **work_columns(record.get("worktypes")), **review_columns(record.get("regulation_type"))}
     for field in ("received_date", "issue_date", "expiration_date"):

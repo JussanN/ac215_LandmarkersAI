@@ -24,6 +24,7 @@ class PreparationConfig(BaseModel):
 
     @model_validator(mode="after")
     def valid_windows(self):
+        """Check that modeling and normalization date windows are valid."""
         if self.modeling_start < ABSOLUTE_MODELING_FLOOR:
             raise ValueError("Modeling cannot include dates before 1994-01-01")
         if not self.modeling_start < self.validation_start < self.test_start < self.test_end:
@@ -37,10 +38,12 @@ class PreparationConfig(BaseModel):
 
 
 def load_config() -> PreparationConfig:
+    """Load the preparation dates from the local JSON file."""
     return PreparationConfig.model_validate_json(Path(__file__).with_name("config.json").read_text())
 
 
 def normalization_cohort(value: date | None, config: PreparationConfig) -> Cohort:
+    """Assign a received date to the normalization review period."""
     if value is None:
         return "INVALID_DATE"
     if value < config.normalization_development_start:

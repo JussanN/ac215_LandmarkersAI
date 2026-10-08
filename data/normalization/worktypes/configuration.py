@@ -9,6 +9,7 @@ PACKAGE_DIR = Path(__file__).parent
 
 @lru_cache(maxsize=1)
 def load_configuration() -> tuple[dict, dict]:
+    """Load the matching taxonomy and modifier rules."""
     taxonomy = json.loads((PACKAGE_DIR / "taxonomy.json").read_text())
     modifiers = json.loads((PACKAGE_DIR / "modifiers.json").read_text())
     if taxonomy["version"] != modifiers["version"]:

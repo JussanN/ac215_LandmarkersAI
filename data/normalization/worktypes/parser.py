@@ -9,6 +9,7 @@ SEPARATOR = re.compile(r",\s*|;\s*|\s+AND\s+")
 
 
 def parse_worktypes(text: str) -> tuple[list[str], bool]:
+    """Split recognized work clauses and flag uncertain splits."""
     taxonomy, _ = load_configuration()
     aliases = taxonomy["exact_aliases"]
     if text in aliases:

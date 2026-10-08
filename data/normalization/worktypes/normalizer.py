@@ -8,6 +8,7 @@ from .parser import parse_worktypes
 
 
 def normalize_worktypes(value: str | None) -> NormalizedWorktypes:
+    """Parse work text into categories, modifiers, and review flags."""
     taxonomy, modifiers_config = load_configuration()
     text = normalize_text(value)
     atomic, parse_ambiguous = parse_worktypes(text) if text else ([], False)

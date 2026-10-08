@@ -31,6 +31,7 @@ class PropertyIdentifiers(BaseModel):
 
 
 def normalize_borough(value: object) -> tuple[Borough | None, IdentifierStatus]:
+    """Map a source borough value to a standard borough name and status."""
     if value is None or isinstance(value, str) and not value.strip():
         return None, "MISSING"
     if isinstance(value, bool) or not isinstance(value, (str, int)):
@@ -41,6 +42,7 @@ def normalize_borough(value: object) -> tuple[Borough | None, IdentifierStatus]:
 
 
 def normalize_digits(value: object) -> tuple[str | None, IdentifierStatus]:
+    """Strip leading zeros from a numeric identifier and report invalid values."""
     if value is None or isinstance(value, str) and not value.strip():
         return None, "MISSING"
     if isinstance(value, bool) or not isinstance(value, (str, int)):
@@ -55,6 +57,7 @@ def normalize_digits(value: object) -> tuple[str | None, IdentifierStatus]:
 def normalize_identifiers(
     borough: object, block: object, lot: object = None, bbl: object = None,
 ) -> PropertyIdentifiers:
+    """Normalize property identifiers while retaining the original values."""
     canonical_borough, borough_status = normalize_borough(borough)
     canonical_block, block_status = normalize_digits(block)
     canonical_lot, lot_status = normalize_digits(lot)

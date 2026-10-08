@@ -4,6 +4,7 @@ import re
 
 
 def normalize_text(value: str | None) -> str | None:
+    """Standardize spacing, case, and punctuation in work text."""
     if value is None:
         return None
     text = value.translate(str.maketrans({"–": "-", "—": "-", "−": "-", "‑": "-"})).upper()

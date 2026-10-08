@@ -1,16 +1,14 @@
 """Save every permit source row and column without date filtering."""
 
 from pathlib import Path
-
 import pandas as pd
-
 from data.csv_io import write_csv
-
 from .config import PERMIT_API_URL, PERMIT_OUTPUT_PATH
 from .socrata_client import fetch_dataset
 
 
 def ingest_permits(output_path: Path = PERMIT_OUTPUT_PATH) -> pd.DataFrame:
+    """Download and save every LPC permit row as a raw CSV."""
     records = fetch_dataset(PERMIT_API_URL)
     df = pd.DataFrame(records, dtype=object)
     if df.empty:

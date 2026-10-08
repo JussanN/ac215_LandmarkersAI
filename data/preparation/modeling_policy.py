@@ -21,11 +21,13 @@ class SplitDates:
     test_end: date
 
     def __post_init__(self) -> None:
+        """Require chronological, nonoverlapping modeling splits."""
         if not self.train_start < self.validation_start < self.test_start < self.test_end:
             raise ValueError("Split dates must satisfy train < validation < test < test end")
 
 
 def default_split_dates() -> SplitDates:
+    """Read the default modeling split boundaries."""
     config = load_config()
     return SplitDates(
         train_start=config.modeling_start,
@@ -36,6 +38,7 @@ def default_split_dates() -> SplitDates:
 
 
 def cohort(received: date, splits: SplitDates) -> tuple[str, date | None]:
+    """Find the modeling split and its decision-date cutoff."""
     if received < splits.train_start:
         return "EXCLUDED", None
     if received < splits.validation_start:
@@ -75,6 +78,7 @@ def eligibility(
     if issued < received:
         return "EXCLUDED", "DECISION_BEFORE_RECEIPT"
     if issued >= cutoff:
+        # A decision after the next period began was not knowable at this split.
         return "EXCLUDED", "DECISION_AFTER_SPLIT_CUTOFF"
     if not record.get("assigned_labels"):
         return "EXCLUDED", "NO_PHYSICAL_WORK_LABEL"

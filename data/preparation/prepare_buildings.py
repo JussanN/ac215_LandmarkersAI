@@ -11,6 +11,7 @@ from .transforms import add_derived, designation_columns, identifier_columns
 
 
 def main() -> None:
+    """Add normalized identifiers and designations to every building row."""
     buildings = load_buildings()
     summaries = {
         bbl: designation_columns(normalize_building_designations(group.to_dict("records")))
@@ -18,6 +19,7 @@ def main() -> None:
     }
 
     def chunks():
+        """Yield prepared building rows in manageable CSV batches."""
         for start in range(0, len(buildings), 5000):
             rows = []
             for record in buildings.iloc[start:start + 5000].to_dict("records"):

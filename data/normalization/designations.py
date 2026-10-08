@@ -40,10 +40,12 @@ class Designations(BaseModel):
 
 @lru_cache(maxsize=1)
 def designation_config() -> dict:
+    """Load the reviewed designation labels and corrections."""
     return json.loads(Path(__file__).with_name("designation_mapping.json").read_text())
 
 
 def _result(names, status, unknown, corrections, count, *, interior_supported=True):
+    """Build designation names and flags from the parsed source records."""
     complete = status in {"PARSED", "CORRECTED", "NO_DESIGNATION"}
     flags = {}
     for field, kind in FLAG_TYPES.items():
@@ -66,6 +68,7 @@ def _result(names, status, unknown, corrections, count, *, interior_supported=Tr
 
 
 def normalize_permit_designations(value: str | None) -> Designations:
+    """Split each 'name: type' segment, retaining any segment we cannot map."""
     if value is None or not value.strip():
         return _result({}, "MISSING", [], [], 1)
     config = designation_config()
@@ -103,6 +106,7 @@ def normalize_permit_designations(value: str | None) -> Designations:
 
 
 def _building_name(value: object) -> str | None:
+    """Return a usable building name, ignoring blanks and zero placeholders."""
     if value is None:
         return None
     text = str(value).strip()

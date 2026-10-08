@@ -23,6 +23,7 @@ STREET_ENDINGS = {
 
 class ResolverError(RuntimeError):
     def __init__(self, status_code: int, message: str, status: ResolutionStatus = "error"):
+        """Store the HTTP code, public status, and safe error message."""
         super().__init__(message)
         self.status_code = status_code
         self.status = status
@@ -30,10 +31,12 @@ class ResolverError(RuntimeError):
 
 
 def _malformed() -> ResolverError:
+    """Create the error used for an invalid GeoSearch response."""
     return ResolverError(502, "GeoSearch returned a malformed location response.")
 
 
 def _street(value: str) -> str:
+    """Standardize street names before comparing address matches."""
     text = re.sub(r"(?<=\d)(?:ST|ND|RD|TH)\b", "", value.upper().strip())
     words = text.split()
     if words:
@@ -43,6 +46,7 @@ def _street(value: str) -> str:
 
 
 def _input_parts(address: str) -> tuple[str, str, str | None, str | None]:
+    """Parse the house number, street, borough, and ZIP from an address."""
     parts = [part.strip() for part in address.split(",")]
     street_part = parts[0].upper()
     city = None
@@ -71,6 +75,7 @@ def _input_parts(address: str) -> tuple[str, str, str | None, str | None]:
 
 
 def _property(address: str, feature: dict) -> PropertyResolution:
+    """Convert one GeoSearch feature into validated property fields."""
     props = feature["properties"]
     addendum = props.get("addendum") or {}
     if not isinstance(addendum, dict) or not isinstance(addendum.get("pad", {}), dict):
@@ -113,6 +118,7 @@ def _property(address: str, feature: dict) -> PropertyResolution:
 
 
 def _parse_search(address: str, payload: object) -> PropertyResolution:
+    """Keep exact address matches and reject results for multiple properties."""
     if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
         raise _malformed()
     number, street, borough, postal = _input_parts(address)
@@ -140,6 +146,7 @@ def _parse_search(address: str, payload: object) -> PropertyResolution:
 
 
 def resolve_address(address: str) -> PropertyResolution:
+    """Call GeoSearch and return one matching NYC property."""
     try:
         address = ResolveAddressRequest(address=address).address
     except ValidationError:

@@ -13,6 +13,7 @@ class ParsedDate(BaseModel):
 
 
 def normalize_date(value: str | None) -> ParsedDate:
+    """Parse a source date and report whether it is valid, missing, or invalid."""
     if value is None or not value.strip():
         return ParsedDate(raw=value, parse_status="MISSING")
     try:

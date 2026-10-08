@@ -1,0 +1,67 @@
+{
+  "data_directory": "data/datasets/modeling",
+  "feature_recommendations": "artifacts/feature_selection/final_feature_recommendations.csv",
+  "evaluation_directory": "artifacts/model_evaluation",
+  "model_directory": "artifacts/models/lpc_pathway/prototype-2025-v1",
+  "model_name": "lpc_review_pathway",
+  "model_version": "prototype-2025-v1",
+  "feature_schema_version": "1.0.0",
+  "target": "review_type",
+  "positive_label": "COMMISSION",
+  "date_column": "audit_received_date",
+  "periods": {
+    "train": ["2019-01-01", "2024-01-01"],
+    "validation": ["2024-01-01", "2025-01-01"],
+    "development_test": ["2025-01-01", "2026-01-01"]
+  },
+  "categorical_features": [
+    "feature_borough",
+    "feature_borough_block",
+    "feature_is_individual_landmark",
+    "feature_is_historic_district",
+    "feature_is_scenic_landmark"
+  ],
+  "work_token_column": "feature_work_tokens",
+  "excluded_leakage_features": [
+    "review_type",
+    "audit_docket",
+    "audit_decision_date",
+    "audit_regulation_type",
+    "regulation_number"
+  ],
+  "random_seed": 42,
+  "class_weights": null,
+  "early_stopping_rounds": 40,
+  "catboost_search": [
+    {"iterations": 250, "depth": 6, "learning_rate": 0.05, "l2_leaf_reg": 3},
+    {"iterations": 400, "depth": 6, "learning_rate": 0.03, "l2_leaf_reg": 5},
+    {"iterations": 300, "depth": 5, "learning_rate": 0.05, "l2_leaf_reg": 5},
+    {"iterations": 250, "depth": 7, "learning_rate": 0.05, "l2_leaf_reg": 10}
+  ],
+  "calibration_methods": ["raw", "sigmoid", "isotonic"],
+  "calibration_folds": 5,
+  "calibration_bins": 10,
+  "calibration_pr_auc_tolerance": 0.005,
+  "compact_pr_auc_tolerance": 0.01,
+  "threshold_grid": {"minimum": 0.0, "maximum": 1.0, "steps": 201},
+  "operating_modes": {
+    "HIGH_RECALL": {
+      "target_commission_recall": 0.8,
+      "definition": "Validation-selected policy intended to capture more Commission cases, with a larger review workload and more false-positive flags.",
+      "selection_rationale": "Use when missing a potential Commission case is considered more costly than reviewing additional flags."
+    },
+    "BALANCED": {
+      "target_commission_recall": 0.65,
+      "definition": "Validation-selected policy balancing Commission detection with the share of applications flagged for additional attention.",
+      "selection_rationale": "Default course-project policy balancing Commission recall with a manageable prototype review workload."
+    },
+    "HIGH_PRECISION": {
+      "target_commission_recall": 0.3,
+      "definition": "Validation-selected policy that flags fewer applications and requires stronger model evidence before assigning Commission risk.",
+      "selection_rationale": "Use when unnecessary Commission-risk flags are considered more costly than lower Commission recall."
+    }
+  },
+  "default_operating_mode": "BALANCED",
+  "regulatory_change_date": null,
+  "minimum_subgroup_positives": 10
+}
