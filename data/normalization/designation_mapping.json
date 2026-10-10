@@ -1,0 +1,88 @@
+{
+  "version": "1.0.0",
+  "type_labels": {
+    "Individual Landmark": "INDIVIDUAL_LANDMARK",
+    "Historic District": "HISTORIC_DISTRICT",
+    "Interior Landmark": "INTERIOR_LANDMARK",
+    "Scenic Landmark": "SCENIC_LANDMARK"
+  },
+  "correction_policy": "Only exact, audited labels marked approved may be corrected. Draft corrections remain unknown; approving corrections requires a version change.",
+  "source_snapshot_id": "sha256:98aa3cacc95808151f086393c632d0777ec1cbe83222347091f45b70037450c2",
+  "audited_corrections": [
+    {
+      "source_label": "Historic D",
+      "proposed_type": "HISTORIC_DISTRICT",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Historic Di",
+      "proposed_type": "HISTORIC_DISTRICT",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Historic Distric",
+      "proposed_type": "HISTORIC_DISTRICT",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Hi",
+      "proposed_type": "HISTORIC_DISTRICT",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Individual",
+      "proposed_type": "INDIVIDUAL_LANDMARK",
+      "status": "draft",
+      "observed_count": 3,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Individua",
+      "proposed_type": "INDIVIDUAL_LANDMARK",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Ind",
+      "proposed_type": "INDIVIDUAL_LANDMARK",
+      "status": "draft",
+      "observed_count": 1,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    },
+    {
+      "source_label": "Interior",
+      "proposed_type": "INTERIOR_LANDMARK",
+      "status": "draft",
+      "observed_count": 4,
+      "rationale": "Observed incomplete type label after a colon; proposal only, not a rule for names or arbitrary prefixes."
+    }
+  ],
+  "building_coverage": {
+    "source_snapshot_id": "sha256:0d6fbcf3a444a1d937ebccc3822cd2d0479bd29dda3d7c491962c90bf9f340c3",
+    "source_url": "https://data.cityofnewyork.us/Housing-Development/Individual-Landmark-and-Historic-District-Building/gpmc-yuvp",
+    "row_count": 38105,
+    "designation_fields": [
+      "lm_orig",
+      "lm_new",
+      "hist_dist"
+    ],
+    "explicit_interior_field": false,
+    "interior_labels_in_designation_fields": 0,
+    "interior_mentions_in_notes": 21,
+    "interior_policy": "Unknown for this building dataset; narrative mentions are not authoritative interior-designation coverage.",
+    "name_absence_marker": "0",
+    "non_district_labels": [
+      "Individual Landmark",
+      "Scenic Landmark"
+    ]
+  }
+}

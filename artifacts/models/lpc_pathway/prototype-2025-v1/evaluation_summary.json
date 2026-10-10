@@ -1,0 +1,23 @@
+{
+  "model": "catboost_compact",
+  "feature_set": "compact",
+  "feature_count": 34,
+  "calibration_method": "sigmoid",
+  "selected_threshold": 0.031401348693088534,
+  "validation_pr_auc": 0.3665254668801351,
+  "development_test_pr_auc": 0.35859184531064975,
+  "temporal_pr_auc_delta": -0.00793362156948535,
+  "validation_roc_auc": 0.8994410283385633,
+  "development_test_roc_auc": 0.8835323136737088,
+  "validation_brier": 0.011904717718967955,
+  "development_test_brier": 0.01563238620217928,
+  "validation_ece": 0.0027281858318705028,
+  "development_test_ece": 0.0038684250275981507,
+  "validation_commission_precision": 0.12786259541984732,
+  "validation_commission_recall": 0.6568627450980392,
+  "validation_flag_rate": 0.07953855494839102,
+  "development_test_commission_precision": 0.16356877323420074,
+  "development_test_commission_recall": 0.6197183098591549,
+  "development_test_flag_rate": 0.07626878366884038,
+  "parameters": "{\"class_weights\": null, \"depth\": 5, \"iterations\": 300, \"l2_leaf_reg\": 5, \"learning_rate\": 0.05}"
+}

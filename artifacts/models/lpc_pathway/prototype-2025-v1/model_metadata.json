@@ -1,0 +1,46 @@
+{
+  "model_name": "lpc_review_pathway",
+  "model_version": "prototype-2025-v1",
+  "algorithm": "CatBoostClassifier",
+  "target": "P(Commission review | prediction-time application information)",
+  "positive_class": "COMMISSION",
+  "feature_set": "compact",
+  "feature_count": 34,
+  "feature_schema_version": "1.0.0",
+  "worktype_normalization_version": "1.0.0",
+  "calibration_method": "sigmoid",
+  "operating_threshold": 0.031401348693088534,
+  "training_period": [
+    "2019-01-01",
+    "2024-01-01"
+  ],
+  "validation_period": [
+    "2024-01-01",
+    "2025-01-01"
+  ],
+  "development_test_period": [
+    "2025-01-01",
+    "2026-01-01"
+  ],
+  "preprocessing": "ModelFeatureTransformer",
+  "preprocessing_version": "1.0.0",
+  "categorical_handling": "CatBoost native string categories",
+  "parameters": {
+    "iterations": 300,
+    "depth": 5,
+    "learning_rate": 0.05,
+    "l2_leaf_reg": 5,
+    "class_weights": null
+  },
+  "model_status": "PROTOTYPE",
+  "default_operating_mode": "BALANCED",
+  "future_holdout_validated": false,
+  "prototype_limitations": [
+    "The 2025 data are a development test, not an untouched final holdout.",
+    "The model has not been validated on a future unseen year.",
+    "Some borough, geography, and worktype subgroups contain too few Commission cases for stable conclusions.",
+    "Unknown and ambiguous worktype normalization cases remain unresolved.",
+    "Regulatory-drift analysis is pending an authoritative July 2024 rule effective date."
+  ],
+  "model_version_scope": "Identifies the complete prediction bundle: trained model, feature set, worktype transformation, calibration, operating modes, and feature schema."
+}

@@ -1,0 +1,16 @@
+[project]
+name = "landmarkers-modeling"
+version = "0.1.0"
+description = "Local staff-versus-Commission model training"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "catboost>=1.2.10",
+    "pandas>=2.3.3",
+    "scikit-learn>=1.7,<2",
+    "scipy>=1.18.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
