@@ -1,0 +1,122 @@
+{
+  "data_directory": "data/datasets/modeling",
+  "output_directory": "artifacts/feature_selection",
+  "target": "review_type",
+  "positive_label": "COMMISSION",
+  "random_seed": 42,
+  "cv_folds": 5,
+  "permutation_repeats": 3,
+  "shap_sample_size": 2000,
+  "catboost": {
+    "iterations": 250,
+    "depth": 6,
+    "learning_rate": 0.05
+  },
+  "categorical_features": [
+    "feature_borough",
+    "feature_borough_block",
+    "feature_is_individual_landmark",
+    "feature_is_historic_district",
+    "feature_is_scenic_landmark"
+  ],
+  "work_token_column": "feature_work_tokens",
+  "investigate_even_if_predictive": [
+    "work_unknown",
+    "unknown_worktype_present",
+    "work_mapping_ambiguous",
+    "modifier_scope_ambiguous"
+  ],
+  "source_features": {
+    "feature_work_tokens": {
+      "family": "proposed_work",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Normalized from the proposed work text by the same code used for inference."
+    },
+    "feature_borough": {
+      "family": "property_location",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Returned by GeoSearch before review."
+    },
+    "feature_borough_block": {
+      "family": "property_location",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Derived from GeoSearch borough and block before review; monitor rare blocks."
+    },
+    "feature_is_individual_landmark": {
+      "family": "historic_designation",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Derived from the LPC building dataset before review."
+    },
+    "feature_is_historic_district": {
+      "family": "historic_designation",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Derived from the LPC building dataset before review."
+    },
+    "feature_is_scenic_landmark": {
+      "family": "historic_designation",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INCLUDE",
+      "explanation": "Derived from the LPC building dataset before review, but extremely rare."
+    },
+    "audit_docket": {
+      "family": "identifier",
+      "available_at_prediction": false,
+      "leakage_risk": "high",
+      "recommendation": "EXCLUDE",
+      "explanation": "Application identifier that can memorize individual cases and is not a reusable predictor."
+    },
+    "audit_received_date": {
+      "family": "date",
+      "available_at_prediction": true,
+      "leakage_risk": "medium",
+      "recommendation": "INVESTIGATE",
+      "explanation": "Available at filing, but can learn time and policy changes rather than proposal characteristics."
+    },
+    "audit_decision_date": {
+      "family": "date",
+      "available_at_prediction": false,
+      "leakage_risk": "high",
+      "recommendation": "EXCLUDE",
+      "explanation": "Generated after review and unavailable when the prediction is made."
+    },
+    "audit_regulation_type": {
+      "family": "review_outcome",
+      "available_at_prediction": false,
+      "leakage_risk": "high",
+      "recommendation": "EXCLUDE",
+      "explanation": "This field is mapped directly to the review_type target."
+    },
+    "audit_worktypes": {
+      "family": "proposed_work",
+      "available_at_prediction": true,
+      "leakage_risk": "low",
+      "recommendation": "INVESTIGATE",
+      "explanation": "Raw proposed work is available, but the primary experiment uses its repeatable normalized tokens."
+    },
+    "audit_designation": {
+      "family": "historic_designation",
+      "available_at_prediction": "uncertain",
+      "leakage_risk": "medium",
+      "recommendation": "INVESTIGATE",
+      "explanation": "Historical permit text may not match the live LPC building lookup used during inference."
+    },
+    "audit_lot": {
+      "family": "property_location",
+      "available_at_prediction": true,
+      "leakage_risk": "medium",
+      "recommendation": "INVESTIGATE",
+      "explanation": "Available from GeoSearch, but a lot-level category can memorize properties and is not in the current model contract."
+    }
+  }
+}

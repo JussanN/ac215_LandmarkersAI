@@ -1,0 +1,11 @@
+{
+  "files": {
+    "taxonomy.json": {
+      "sha256": "74775d6e91b3cc4b966c4b466fedc6551fffc5cdbd89d85e6506b0f9c2d7320d"
+    },
+    "modifiers.json": {
+      "sha256": "3c0124b3b5141cd7066b9b2849917eb03e6dca02ee988b52a7c8066ea76c9a39"
+    }
+  },
+  "version": "1.0.0"
+}

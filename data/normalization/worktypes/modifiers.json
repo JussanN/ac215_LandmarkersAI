@@ -1,0 +1,266 @@
+{
+  "version": "1.0.0",
+  "families": {
+    "actions": {
+      "values": [
+        "NEW",
+        "INSTALL",
+        "REPLACE",
+        "REPAIR",
+        "RESTORE",
+        "REMOVE",
+        "MODIFY",
+        "ALTER",
+        "RECREATE",
+        "LEGALIZE"
+      ],
+      "exclusive": false,
+      "rules": [
+        {
+          "value": "NEW",
+          "pattern": "\\bNEW\\b"
+        },
+        {
+          "value": "INSTALL",
+          "pattern": "\\bINSTALL(?:ATION|ING|ED)?\\b"
+        },
+        {
+          "value": "REPLACE",
+          "pattern": "\\bREPLAC(?:E|EMENT|ING)\\b"
+        },
+        {
+          "value": "REPAIR",
+          "pattern": "\\bREPAIR(?:S|ING|ED)?\\b"
+        },
+        {
+          "value": "RESTORE",
+          "pattern": "\\bRESTOR(?:E|ATION|ING)\\b"
+        },
+        {
+          "value": "REMOVE",
+          "pattern": "\\bREMOV(?:E|AL|ING)\\b"
+        },
+        {
+          "value": "MODIFY",
+          "pattern": "\\bMODIF(?:Y|IED|ICATION)\\b"
+        },
+        {
+          "value": "ALTER",
+          "pattern": "\\bALTER(?:ATION|ATIONS|ING)?\\b"
+        },
+        {
+          "value": "RECREATE",
+          "pattern": "\\bRECREAT(?:E|ION|ING)\\b"
+        },
+        {
+          "value": "LEGALIZE",
+          "pattern": "\\bLEGALI[ZS](?:E|ATION)\\b"
+        }
+      ]
+    },
+    "visibility": {
+      "values": [
+        "NON_VISIBLE",
+        "VISIBLE",
+        "MINIMALLY_VISIBLE"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "NON_VISIBLE",
+          "pattern": "\\b(?:NON[- ]?VISIBLE|NOT VISIBLE)\\b"
+        },
+        {
+          "value": "MINIMALLY_VISIBLE",
+          "pattern": "\\bMINIMALLY VISIBLE\\b"
+        },
+        {
+          "value": "VISIBLE",
+          "pattern": "\\bVISIBLE\\b"
+        }
+      ]
+    },
+    "facade_locations": {
+      "values": [
+        "PRIMARY_FACADE",
+        "SECONDARY_FACADE",
+        "FRONT_FACADE",
+        "REAR_FACADE",
+        "ROOF",
+        "ROOFTOP",
+        "REAR_YARD",
+        "AREAWAY",
+        "INTERIOR"
+      ],
+      "exclusive": false,
+      "rules": [
+        {
+          "value": "PRIMARY_FACADE",
+          "pattern": "\\bPRIMARY FACADES?\\b"
+        },
+        {
+          "value": "SECONDARY_FACADE",
+          "pattern": "\\bSECONDARY FACADES?\\b"
+        },
+        {
+          "value": "FRONT_FACADE",
+          "pattern": "\\bFRONT FACADES?\\b"
+        },
+        {
+          "value": "REAR_FACADE",
+          "pattern": "\\bREAR FACADES?\\b"
+        },
+        {
+          "value": "ROOFTOP",
+          "pattern": "\\bROOFTOPS?\\b"
+        },
+        {
+          "value": "ROOF",
+          "pattern": "\\bROOFS?\\b"
+        },
+        {
+          "value": "REAR_YARD",
+          "pattern": "\\bREAR YARDS?\\b"
+        },
+        {
+          "value": "AREAWAY",
+          "pattern": "\\bAREAWAYS?\\b"
+        },
+        {
+          "value": "INTERIOR",
+          "pattern": "\\bINTERIORS?\\b"
+        }
+      ]
+    },
+    "historic_status": {
+      "values": [
+        "NON_HISTORIC",
+        "NON_ORIGINAL",
+        "HISTORIC",
+        "ORIGINAL"
+      ],
+      "exclusive": false,
+      "rules": [
+        {
+          "value": "NON_HISTORIC",
+          "pattern": "\\b(?:NON[- ]?HISTORIC|NO ORIGINAL/HISTORIC(?: MATERIAL)?(?: PRESENT)?)\\b"
+        },
+        {
+          "value": "NON_ORIGINAL",
+          "pattern": "\\bNON[- ]?ORIGINAL\\b"
+        },
+        {
+          "value": "HISTORIC",
+          "pattern": "\\bHISTORIC\\b(?!\\s+DISTRICT\\b)"
+        },
+        {
+          "value": "ORIGINAL",
+          "pattern": "\\bORIGINAL\\b"
+        }
+      ],
+      "conflict_pairs": [
+        [
+          "HISTORIC",
+          "NON_HISTORIC"
+        ],
+        [
+          "ORIGINAL",
+          "NON_ORIGINAL"
+        ]
+      ]
+    },
+    "existing_status": {
+      "values": [
+        "EXISTING",
+        "NEW"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "EXISTING",
+          "pattern": "\\bEXISTING\\b"
+        },
+        {
+          "value": "NEW",
+          "pattern": "\\bNEW\\b"
+        }
+      ]
+    },
+    "illumination_status": {
+      "values": [
+        "NON_ILLUMINATED",
+        "ILLUMINATED"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "NON_ILLUMINATED",
+          "pattern": "\\b(?:NON[- ]?ILLUMINATED|NOT ILLUMINATED|UNILLUMINATED)\\b"
+        },
+        {
+          "value": "ILLUMINATED",
+          "pattern": "\\bILLUMINATED\\b"
+        }
+      ]
+    },
+    "underpinning_status": {
+      "values": [
+        "ABSENT",
+        "PRESENT"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "ABSENT",
+          "pattern": "\\b(?:NO|WITHOUT) UNDERPINNING\\b"
+        },
+        {
+          "value": "PRESENT",
+          "pattern": "\\bUNDERPINNING\\b"
+        }
+      ]
+    },
+    "occupiable_status": {
+      "values": [
+        "NON_OCCUPIABLE",
+        "OCCUPIABLE"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "NON_OCCUPIABLE",
+          "pattern": "\\bNON[- ]?OCCUPIABLE\\b"
+        },
+        {
+          "value": "OCCUPIABLE",
+          "pattern": "\\bOCCUPIABLE\\b"
+        }
+      ]
+    },
+    "duration_status": {
+      "values": [
+        "TEMPORARY",
+        "PERMANENT"
+      ],
+      "exclusive": true,
+      "rules": [
+        {
+          "value": "TEMPORARY",
+          "pattern": "\\bTEMPORARY\\b"
+        },
+        {
+          "value": "PERMANENT",
+          "pattern": "\\bPERMANENT\\b"
+        }
+      ]
+    }
+  },
+  "scoped_feature_families": [
+    "visibility",
+    "historic_status",
+    "illumination_status",
+    "underpinning_status",
+    "occupiable_status",
+    "duration_status"
+  ]
+}

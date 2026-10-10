@@ -1,0 +1,182 @@
+[
+  {
+    "id": "q1",
+    "split": "train",
+    "category": "Windows & Rear Facade",
+    "query": "I want to install new windows and alter the rear facade on an individual landmark in Brooklyn.",
+    "ground_truth": {
+      "expected_rule_section": "2-14",
+      "expected_rule_keywords": ["masonry", "top floor", "18 inches", "outer piers"],
+      "expected_borough": "Brooklyn",
+      "expected_work_type": "WINDOWS"
+    }
+  },
+  {
+    "id": "q2",
+    "split": "train",
+    "category": "HVAC & Mechanicals",
+    "query": "Can I install rooftop A/C equipment, louvers, and grilles on a commercial building in Manhattan?",
+    "ground_truth": {
+      "expected_rule_section": "2-21",
+      "expected_rule_keywords": ["visibility", "setback", "rooftop", "hvac"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "A/C, LOUVERS, GRILLES"
+    }
+  },
+  {
+    "id": "q3",
+    "split": "train",
+    "category": "Masonry Restoration",
+    "query": "What are the rules for restorative masonry work and brownstone resurfacing in historic districts?",
+    "ground_truth": {
+      "expected_rule_section": "2-11",
+      "expected_rule_keywords": ["restoration", "pointing", "cleaning", "brownstone"],
+      "expected_borough": "Brooklyn",
+      "expected_work_type": "RESTORATIVE WORK"
+    }
+  },
+  {
+    "id": "q4",
+    "split": "train",
+    "category": "Storefronts & Signage",
+    "query": "I need to replace a commercial storefront and install new awnings and signage in Greenwich Village.",
+    "ground_truth": {
+      "expected_rule_section": "2-12",
+      "expected_rule_keywords": ["storefront", "display window", "signage", "awning"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "Interior Alterations"
+    }
+  },
+  {
+    "id": "q5",
+    "split": "train",
+    "category": "Barrier-Free Access",
+    "query": "What are the requirements for constructing an ADA ramp or barrier-free access on a primary facade?",
+      "ground_truth": {
+      "expected_rule_section": "2-18",
+      "expected_rule_keywords": ["ramp", "barrier-free", "access", "handrail"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "SIDEWALKS"
+    }
+  },
+  {
+    "id": "q6",
+    "split": "train",
+    "category": "Rear Yard Extensions",
+    "query": "Can I build a multi-story rear yard extension on a residential rowhouse in Queens?",
+    "ground_truth": {
+      "expected_rule_section": "2-15",
+      "expected_rule_keywords": ["rear yard", "addition", "extension", "visibility"],
+      "expected_borough": "Queens",
+      "expected_work_type": "Filing any work, Interior Alterations"
+    }
+  },
+  {
+    "id": "q7",
+    "split": "train",
+    "category": "Rooftop Additions",
+    "query": "What is the maximum allowed height and setback for a rooftop bulk head or addition?",
+    "ground_truth": {
+      "expected_rule_section": "2-15",
+      "expected_rule_keywords": ["rooftop", "addition", "sightline", "mock-up"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "Filing any work, Interior Alterations"
+    }
+  },
+  {
+    "id": "q8",
+    "split": "train",
+    "category": "Window Material Prohibitions",
+    "query": "Are vinyl replacement windows allowed on primary facades of individual landmarks?",
+    "ground_truth": {
+      "expected_rule_section": "2-14",
+      "expected_rule_keywords": ["vinyl", "prohibited", "wood", "profile"],
+      "expected_borough": "Brooklyn",
+      "expected_work_type": "WINDOWS"
+    }
+  },
+  {
+    "id": "q9",
+    "split": "train",
+    "category": "Sidewalk & Vault Repairs",
+    "query": "What regulations govern bluestone replacement and vault lights repair on historic sidewalks?",
+    "ground_truth": {
+      "expected_rule_section": "2-19",
+      "expected_rule_keywords": ["sidewalk", "bluestone", "granite", "vault"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "SIDEWALKS"
+    }
+  },
+  {
+    "id": "q10",
+    "split": "test",
+    "category": "Secondary Facade Windows",
+    "query": "Can I enlarge window openings on a non-visible side facade of a landmark carriage house?",
+    "ground_truth": {
+      "expected_rule_section": "2-14",
+      "expected_rule_keywords": ["secondary facade", "non-visible", "masonry", "openings"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "WINDOWS"
+    }
+  },
+  {
+    "id": "q11",
+    "split": "test",
+    "category": "Solar Panels",
+    "query": "What are the visibility rules for installing rooftop solar panels on a historic brownstone?",
+    "ground_truth": {
+      "expected_rule_section": "2-21",
+      "expected_rule_keywords": ["solar", "photovoltaic", "visibility", "pitched roof"],
+      "expected_borough": "Brooklyn",
+      "expected_work_type": "A/C, LOUVERS, GRILLES"
+    }
+  },
+  {
+    "id": "q12",
+    "split": "test",
+    "category": "Interior Work Affecting Exterior",
+    "query": "Does interior work that alters window openings require a Certificate of Appropriateness?",
+    "ground_truth": {
+      "expected_rule_section": "2-14",
+      "expected_rule_keywords": ["interior", "window", "certificate of appropriateness", "cne"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "Interior Alterations"
+    }
+  },
+  {
+    "id": "q13",
+    "split": "test",
+    "category": "Stoop & Handrail Repair",
+    "query": "What materials are mandated when restoring brownstone stoops and iron handrails?",
+    "ground_truth": {
+      "expected_rule_section": "2-11",
+      "expected_rule_keywords": ["stoop", "ironwork", "restoration", "brownstone"],
+      "expected_borough": "Brooklyn",
+      "expected_work_type": "RESTORATIVE WORK"
+    }
+  },
+  {
+    "id": "q14",
+    "split": "test",
+    "category": "Light Fixtures & Cameras",
+    "query": "What are the mounting restrictions for installing security cameras and light fixtures on historic facades?",
+    "ground_truth": {
+      "expected_rule_section": "2-20",
+      "expected_rule_keywords": ["fixtures", "conduit", "mortar joints", "cameras"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "Filing any work, Interior Alterations"
+    }
+  },
+  {
+    "id": "q15",
+    "split": "test",
+    "category": "Excavation & Foundations",
+    "query": "What engineering reports are required for cellar excavation work near adjacent landmarks?",
+    "ground_truth": {
+      "expected_rule_section": "2-16",
+      "expected_rule_keywords": ["excavation", "underpinning", "structural", "monitoring"],
+      "expected_borough": "Manhattan",
+      "expected_work_type": "Filing any work, Interior Alterations"
+    }
+  }
+]

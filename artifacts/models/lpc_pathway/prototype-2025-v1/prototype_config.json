@@ -1,0 +1,35 @@
+{
+  "model_status": "PROTOTYPE",
+  "model_name": "lpc_review_pathway",
+  "selected_candidate": "catboost_compact",
+  "selected_model_family": "CatBoostClassifier",
+  "selected_feature_set": "compact",
+  "feature_count": 34,
+  "calibration_method": "sigmoid",
+  "default_operating_mode": "BALANCED",
+  "default_operating_threshold": 0.031401348693088534,
+  "training_period": [
+    "2019-01-01",
+    "2024-01-01"
+  ],
+  "validation_period": [
+    "2024-01-01",
+    "2025-01-01"
+  ],
+  "development_test_period": [
+    "2025-01-01",
+    "2026-01-01"
+  ],
+  "positive_class": "COMMISSION",
+  "model_bundle_version": "prototype-2025-v1",
+  "feature_schema_version": "1.0.0",
+  "worktype_rules_version": "1.0.0",
+  "future_holdout_validated": false,
+  "limitations": [
+    "The 2025 data are a development test, not an untouched final holdout.",
+    "The model has not been validated on a future unseen year.",
+    "Some borough, geography, and worktype subgroups contain too few Commission cases for stable conclusions.",
+    "Unknown and ambiguous worktype normalization cases remain unresolved.",
+    "Regulatory-drift analysis is pending an authoritative July 2024 rule effective date."
+  ]
+}
