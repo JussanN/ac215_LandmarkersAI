@@ -1,0 +1,1 @@
+{"id":"q001","query":"REPLACE_WITH_A_QUESTION_REVIEWED_FROM_THE_SOURCE_PDF","reviewed":false,"reviewer":"","expected_chunk_ids":["REPLACE_WITH_REVIEWED_CHUNK_ID_FROM_THIS_CORPUS"],"top_k_rules":5,"top_k_permits":0}

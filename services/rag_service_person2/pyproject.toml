@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "landmarkers-person2-rag"
+version = "0.2.4"
+description = "Person 2 Milestone 2: versioned LPC retrieval and grounded Gemini synthesis"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "chromadb>=1.0,<2",
+  "google-genai>=1.30,<3",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "pydantic>=2.10,<3",
+  "pypdf>=6,<7",
+  "httpx>=0.28,<1",
+]
+
+[project.optional-dependencies]
+modeling = ["catboost>=1.2,<2", "pandas>=2.2,<3", "scikit-learn>=1.5,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8,<9", "ruff>=0.12,<1", "reportlab>=4,<5"]
+
+[project.scripts]
+landmarkers-rag = "landmarkers_rag.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/landmarkers_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

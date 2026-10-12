@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "kind": "rule",
+      "path": "input-datasets/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "source_id": "lpc-title63",
+      "source_url": "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "retrieved_at": "REPLACE_WITH_ACTUAL_DOWNLOAD_TIMESTAMP_UTC",
+      "effective_date": null
+    }
+  ]
+}

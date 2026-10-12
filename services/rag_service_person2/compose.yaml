@@ -1,0 +1,65 @@
+name: landmarkers-person2
+
+services:
+  chroma:
+    # Build independently: a fresh checkout must not need a pre-existing RAG tag.
+    # The locked environment supplies the Chroma CLI as well as its HTTP client.
+    build:
+      context: .
+    entrypoint: ["/app/.venv/bin/chroma"]
+    command: ["run", "--host", "0.0.0.0", "--port", "8000", "--path", "/data"]
+    init: true
+    ports:
+      - "127.0.0.1:8003:8000"
+    volumes:
+      - chroma_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat', timeout=3).read()"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  rag:
+    build:
+      context: .
+    init: true
+    env_file:
+      - .env
+    environment:
+      RAG_DATA_DIR: /app/var
+      CHROMA_SERVER_HOST: chroma
+      CHROMA_SERVER_PORT: "8000"
+      CHROMA_SSL: "false"
+    ports:
+      - "127.0.0.1:8002:8000"
+    volumes:
+      - rag_data:/app/var
+      - type: bind
+        source: ./input-datasets
+        target: /app/input-datasets
+        read_only: true
+    depends_on:
+      chroma:
+        condition: service_healthy
+    healthcheck:
+      # Liveness only; /ready separately checks the active index after indexing.
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  rag_data:
