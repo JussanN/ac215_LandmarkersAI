@@ -1,0 +1,256 @@
+{
+  "fixture_scope": "Saved live reviewer output for deterministic offline protocol regression; no semantic correctness label.",
+  "source_trace_id": "9bc0aafd8f83411e9fecba936c937b35",
+  "source_service_version": "0.2.4",
+  "request": {
+    "query": "Replace existing windows with double-pane windows, matching historic configuration. Retrieve Title 63 excerpts and historical permit records involving similar work.",
+    "property_context": {},
+    "prediction": null,
+    "top_k_rules": 5,
+    "top_k_permits": 3
+  },
+  "draft_answer": {
+    "status": "evidence_summary",
+    "claims": [
+      {
+        "text": "New windows must generally match the original or historic windows in terms of details, materials, operation, configuration, and finish.",
+        "citations": [
+          "rule_f98ec5a5afc9eb42ab441ad25635dd70",
+          "rule_4184d413ca219bb5fd1a2022792559f5"
+        ],
+        "kind": "rule"
+      },
+      {
+        "text": "Simulated divided light (SDL) muntins are acceptable substitutes for true divided light muntins, provided the exterior muntins are built into the frames of the sashes, are of the same material, and include spacers between multiple layers of glass and interior muntins. At large residential and commercial buildings in historic districts, spacers and interior muntins are not required.",
+        "citations": [
+          "rule_976b560aa2897c68159cfd458e1896bc",
+          "rule_6e667170f6088bf3d4d518c2f32f6fbd"
+        ],
+        "kind": "rule"
+      },
+      {
+        "text": "LPC staff may approve a diminution of glazing area from the historic window not to exceed 10 percent for metal windows and 6 percent for wood windows, provided the proposed window does not call attention to itself or detract from significant architectural features.",
+        "citations": [
+          "rule_976b560aa2897c68159cfd458e1896bc"
+        ],
+        "kind": "rule"
+      },
+      {
+        "text": "At small residential and commercial buildings in historic districts, certain straight- and arch-headed, double-hung wood windows without muntins may be replaced with aluminum or fiberglass (but not vinyl), provided the historic wood brickmolds are retained or replicated and the new windows are installed in the same plane as the historic window.",
+        "citations": [
+          "rule_6e667170f6088bf3d4d518c2f32f6fbd"
+        ],
+        "kind": "rule"
+      },
+      {
+        "text": "Historical permit records for window work include dockets such as LPC-10-1632, LPC-93-3587, and LPC-10-9885. These are nonbinding examples and do not constitute legal authority or a guarantee of approval.",
+        "citations": [
+          "permit_95ce7514d80ece67e78cabdcb45c2a1a",
+          "permit_b230e06da5770d714e3172bcc03c74ea",
+          "permit_19b26e7b5c43af102d4797fe47506fa3"
+        ],
+        "kind": "precedent"
+      }
+    ],
+    "recommendations": [
+      {
+        "text": "Submit a condition assessment prepared by a qualified architect, engineer, or experienced professional if the existing windows are deteriorated beyond reasonable repair, as this may be required for approval of new windows on primary facades or for special windows.",
+        "citations": [
+          "rule_f98ec5a5afc9eb42ab441ad25635dd70",
+          "rule_4184d413ca219bb5fd1a2022792559f5"
+        ],
+        "kind": "rule"
+      }
+    ],
+    "missing_information": [
+      "Is the building an Individual Landmark?",
+      "Is the proposed work on a primary facade?",
+      "Are the existing windows considered 'Special Windows'?",
+      "What is the size and type of the building (e.g., small residential vs. large commercial)?",
+      "What are the specific materials and finish of the existing windows?"
+    ],
+    "limitations": [
+      "Applicability and current requirements need human verification; this prototype does not provide official LPC determinations or legal advice.",
+      "The provided rules may omit definitions, exceptions, or amendments; a fragment does not establish full applicability.",
+      "Historical permits are nonbinding examples and do not represent a guarantee of approval or a prediction of outcome for this application.",
+      "Property context is unverified; designation, visibility, and building type have not been confirmed."
+    ]
+  },
+  "retrieved_evidence": [
+    {
+      "chunk_id": "rule_6e667170f6088bf3d4d518c2f32f6fbd",
+      "kind": "rule",
+      "text": "interior muntins are not required.\n(ii) Materials.\n(A) A historic wood window or door can be replaced with wood of any\nspecies. A historic metal window or door can be replaced with a\ndifferent metal, including replacing metal-clad windows with a non-\nmetal substrate material.  However, Special Windows and Special\nDoors may require matching the original material exactly.\n(B) At small residential and commercial buildings in historic districts,\nstraight- and arch-headed, double-hung wood windows for which the\nhistoric condition had no divided lights (without muntins) may be\nreplaced with windows of a different material, including aluminum\nand fiberglass, but not including vinyl, provided the historic wood\nbrickmolds are retained or replicated in wood, aluminum or\nfiberglass; the new windows are installed in the same plane as the\nhistoric window; and the window and brickmolds have a matching\nfinish that replicates the historic finish;\n(C) If the historic transom window originally or historically had stained\nor leaded glass but did not retain such glass at the time of\ndesignation, the replacement window does not have to match the\nstained glass but can be either clear glass or recall the stained or\nleaded glass window.\n(iii) Operation.\n(A) The upper sash of a double-hung window, or of a transom window,\nmay be fixed, and the direction of the swing (e.g., outward or inward)\nof a casement, awning or hopper window may be changed.\n(B) Except at Individual Landmarks, the historic operation of the lower\nsash of a double-hung window may be changed to a hinged operation\nto meet",
+      "source_id": "lpc-title63",
+      "source_url": "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "source_sha256": "3a406c66f831823d56e08dc4b1e0e37b56934ae44575e37a102cff64b55ebd03",
+      "retrieved_at": "2026-10-11T21:39:43.111238+00:00",
+      "section": "2-14",
+      "section_title": "WINDOWS AND DOORS.",
+      "page_start": 72,
+      "page_end": 73,
+      "effective_date": null,
+      "docket": null,
+      "borough": null,
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 1,
+      "score": 0.755002,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "rule_f98ec5a5afc9eb42ab441ad25635dd70",
+      "kind": "rule",
+      "text": "tinted, the overall installation is limited in scope so as\nto not change the character of the overall fenestration of the building (for\nexample, applied only at bathroom windows).\n(e) Special Windows and Special Doors; Any Facade.\n(1) If existing original or historic special windows or special doors are deteriorated\nbeyond reasonable repair, as described in a condition assessment submitted by\nthe applicant, new windows or doors may be approved if they match the original\nor historic windows and doors in terms of details, materials, operation,\nconfiguration and finish. The assessment should generally be prepared by a\nqualified architect or engineer; however, for more limited scopes of work a\ncontractor or other professional with preservation experience may be deemed\nacceptable.  For purposes of this subdivision, the criteria established for window\nreplacement at Primary Facades of Individual Landmarks will be used, with the\nadditional variations and exceptions as described in paragraph (f)(1).\n(2) A window that is special due only to its glazing can be removed and reinstalled\nin a new window sash that otherwise complies with the relevant criteria for\nreplacement of non-special windows.\n(f) Primary Facades.\n(1) General criteria. New windows or doors may be approved if they match the\noriginal or historic windows and doors in terms of details, materials, operation,\nconfiguration and finish. Historic doors may be replaced only if they are\ndeteriorated beyond reasonable repair, as described in a condition assessment.\nFor purposes of this subdivision, the following variations and",
+      "source_id": "lpc-title63",
+      "source_url": "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "source_sha256": "3a406c66f831823d56e08dc4b1e0e37b56934ae44575e37a102cff64b55ebd03",
+      "retrieved_at": "2026-10-11T21:39:43.111238+00:00",
+      "section": "2-14",
+      "section_title": "WINDOWS AND DOORS.",
+      "page_start": 71,
+      "page_end": 72,
+      "effective_date": null,
+      "docket": null,
+      "borough": null,
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 2,
+      "score": 0.750172,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "rule_976b560aa2897c68159cfd458e1896bc",
+      "kind": "rule",
+      "text": "replaced only if they are\ndeteriorated beyond reasonable repair, as described in a condition assessment.\nFor purposes of this subdivision, the following variations and exceptions apply,\nexcept as noted in each provision.\n(i) Details. Variations in details will be permitted if such variations do not\nsignificantly affect the visual characteristics of the window or door.  LPC\nStaff may approve a diminution of glazing area from the historic window\nnot to exceed ten (10) percent for metal windows and six (6) percent for\nwood windows, except that the diminution percentages may be slightly\nexceeded for specific window types due to their small size or muntin\npattern, or due to building, energy, accessibility or other code requirements\nthat must be met, provided that LPC Staff determines that the proposed\nwindow will not call attention to itself or detract from the significant\narchitectural features of the building.  In addition to the window sashes,\ndoor leafs and frames, the new window’s or door’s muntins, mullions and\nbrickmolds must also match the historic condition.  Simulated divided light\n(“SDL”) muntins are acceptable substitutes for true divided light muntins,\nprovided the exterior muntins are built into the frames of the sashes and are\nof the same material and there are spacers between multiple layers of glass\nand interior muntins.  At large residential and commercial buildings in\nhistoric districts, spacers and interior muntins are not required.\n(ii) Materials.\n(A) A historic wood window or door can be replaced with wood of any\nspecies. A historic metal window or door",
+      "source_id": "lpc-title63",
+      "source_url": "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "source_sha256": "3a406c66f831823d56e08dc4b1e0e37b56934ae44575e37a102cff64b55ebd03",
+      "retrieved_at": "2026-10-11T21:39:43.111238+00:00",
+      "section": "2-14",
+      "section_title": "WINDOWS AND DOORS.",
+      "page_start": 72,
+      "page_end": 72,
+      "effective_date": null,
+      "docket": null,
+      "borough": null,
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 4,
+      "score": 0.745549,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "rule_4184d413ca219bb5fd1a2022792559f5",
+      "kind": "rule",
+      "text": "match the historic windows in terms of\nconfiguration, operation, details, material and finish.  If original or\nhistoric doors are deteriorated beyond reasonable repair due to\nphysical conditions as described in a condition assessment submitted\nby the applicant, new doors replacing historic doors will be approved\nif they match the historic doors in terms of configuration, operation,\ndetails, material and finish, and new doors replacing non-historic\ndoors will be approved if they match the historic doors in terms of\noperation, material and finish, and recall the configuration and details\nof the historic doors. The assessment should generally be prepared by\na qualified architect or engineer, however for more limited scopes of\nwork a contractor or other professional with preservation experience\nmay be deemed acceptable.\n(C) Existing non-original or non-historic window and door openings. If\nthe existing window or door opening is not original or historic, or has\nbeen substantially modified, such as a window opening installed after\nthe removal of a stoop and entrance door, or a door opening installed\nafter the installation of a fire escape, the new window or door will be\napproved if it matches, or otherwise harmonizes with, the\nconfiguration, operation, details, material and finish of the historic\nwindows and doors on the building.  The design may maintain the\nexisting opening or may include the modification of the height and\nwidth of the existing opening, and may introduce new architectural\nfeatures on the area surrounding the opening, provided that:\n(a) The design of the",
+      "source_id": "lpc-title63",
+      "source_url": "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+      "source_sha256": "3a406c66f831823d56e08dc4b1e0e37b56934ae44575e37a102cff64b55ebd03",
+      "retrieved_at": "2026-10-11T21:39:43.111238+00:00",
+      "section": "2-14",
+      "section_title": "WINDOWS AND DOORS.",
+      "page_start": 75,
+      "page_end": 75,
+      "effective_date": null,
+      "docket": null,
+      "borough": null,
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 5,
+      "score": 0.736745,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "permit_95ce7514d80ece67e78cabdcb45c2a1a",
+      "kind": "permit",
+      "text": "Historical LPC permit record (source values; outcome not inferred).\nDocket: LPC-10-1632\nWork types (raw): WINDOWS\nAddress: 378 BEVERLY ROAD\nBorough: Queens\nLandmark / district (source field): Douglaston Historic District: Historic District\nRegulation type (raw): Status Update Letter\nReceived date: 2009-07-31T00:00:00.000\nIssue date: 2009-09-15T00:00:00.000",
+      "source_id": "lpc-permits-20261012-pilot100",
+      "source_url": "https://data.cityofnewyork.us/resource/dpm2-m9mq.json",
+      "source_sha256": "a68c07cee9d03dc3c990745f011fb9b30fae83db3c7af970bedb331da1041a31",
+      "retrieved_at": "2026-10-12T22:07:25Z",
+      "section": null,
+      "section_title": null,
+      "page_start": null,
+      "page_end": null,
+      "effective_date": null,
+      "docket": "LPC-10-1632",
+      "borough": "Queens",
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 1,
+      "score": 0.729087,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "permit_b230e06da5770d714e3172bcc03c74ea",
+      "kind": "permit",
+      "text": "Historical LPC permit record (source values; outcome not inferred).\nDocket: LPC-93-3587\nWork types (raw): WINDOWS\nAddress: 115 CENTRAL PARK WEST\nBorough: Manhattan\nLandmark / district (source field): Majestic Apartments: Individual Landmark, Upper West Side/Central Park West Historic District: Historic District\nRegulation type (raw): Authorization to Proceed\nReceived date: 1993-06-04T00:00:00.000\nIssue date: 1993-06-08T00:00:00.000",
+      "source_id": "lpc-permits-20261012-pilot100",
+      "source_url": "https://data.cityofnewyork.us/resource/dpm2-m9mq.json",
+      "source_sha256": "a68c07cee9d03dc3c990745f011fb9b30fae83db3c7af970bedb331da1041a31",
+      "retrieved_at": "2026-10-12T22:07:25Z",
+      "section": null,
+      "section_title": null,
+      "page_start": null,
+      "page_end": null,
+      "effective_date": null,
+      "docket": "LPC-93-3587",
+      "borough": "Manhattan",
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 2,
+      "score": 0.725886,
+      "score_type": "cosine_similarity_not_probability"
+    },
+    {
+      "chunk_id": "permit_19b26e7b5c43af102d4797fe47506fa3",
+      "kind": "permit",
+      "text": "Historical LPC permit record (source values; outcome not inferred).\nDocket: LPC-10-9885\nWork types (raw): WINDOWS\nAddress: 45 EAST 72ND STREET\nBorough: Manhattan\nLandmark / district (source field): Upper East Side Historic District: Historic District\nRegulation type (raw): Certificate of No Effect\nReceived date: 2010-06-18T00:00:00.000\nIssue date: 2010-08-20T00:00:00.000",
+      "source_id": "lpc-permits-20261012-pilot100",
+      "source_url": "https://data.cityofnewyork.us/resource/dpm2-m9mq.json",
+      "source_sha256": "a68c07cee9d03dc3c990745f011fb9b30fae83db3c7af970bedb331da1041a31",
+      "retrieved_at": "2026-10-12T22:07:25Z",
+      "section": null,
+      "section_title": null,
+      "page_start": null,
+      "page_end": null,
+      "effective_date": null,
+      "docket": "LPC-10-9885",
+      "borough": "Manhattan",
+      "district": null,
+      "decision_date": null,
+      "is_fixture": false,
+      "rank": 3,
+      "score": 0.722342,
+      "score_type": "cosine_similarity_not_probability"
+    }
+  ],
+  "raw_review": "{\n  \"items\": [\n    {\n      \"array\": \"claims\",\n      \"index\": 0,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"rule_f98ec5a5afc9eb42ab441ad25635dd70\",\n          \"text\": \"new windows or doors may be approved if they match the original or historic windows and doors in terms of details, materials, operation, configuration and finish.\"\n        },\n        {\n          \"chunk_id\": \"rule_4184d413ca219bb5fd1a2022792559f5\",\n          \"text\": \"match the historic windows in terms of configuration, operation, details, material and finish.\"\n        }\n      ]\n    },\n    {\n      \"array\": \"claims\",\n      \"index\": 1,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"rule_976b560aa2897c68159cfd458e1896bc\",\n          \"text\": \"Simulated divided light (“SDL”) muntins are acceptable substitutes for true divided light muntins, provided the exterior muntins are built into the frames of the sashes and are of the same material and there are spacers between multiple layers of glass and interior muntins.  At large residential and commercial buildings in historic districts, spacers and interior muntins are not required.\"\n        }\n      ]\n    },\n    {\n      \"array\": \"claims\",\n      \"index\": 2,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"rule_976b560aa2897c68159cfd458e1896bc\",\n          \"text\": \"LPC Staff may approve a diminution of glazing area from the historic window not to exceed ten (10) percent for metal windows and six (6) percent for wood windows, except that the diminution percentages may be slightly exceeded for specific window types due to their small size or muntin pattern, or due to building, energy, accessibility or other code requirements that must be met, provided that LPC Staff determines that the proposed window will not call attention to itself or detract from the significant architectural features of the building.\"\n        }\n      ]\n    },\n    {\n      \"array\": \"claims\",\n      \"index\": 3,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"rule_6e667170f6088bf3d4d518c2f32f6fbd\",\n          \"text\": \"At small residential and commercial buildings in historic districts, straight- and arch-headed, double-hung wood windows for which the historic condition had no divided lights (without muntins) may be replaced with windows of a different material, including aluminum and fiberglass, but not including vinyl, provided the historic wood brickmolds are retained or replicated in wood, aluminum or fiberglass; the new windows are installed in the same plane as the historic window\"\n        }\n      ]\n    },\n    {\n      \"array\": \"claims\",\n      \"index\": 4,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"permit_95ce7514d80ece67e78cabdcb45c2a1a\",\n          \"text\": \"Historical LPC permit record (source values; outcome not inferred).\"\n        },\n        {\n          \"chunk_id\": \"permit_b230e06da5770d714e3172bcc03c74ea\",\n          \"text\": \"Historical LPC permit record (source values; outcome not inferred).\"\n        },\n        {\n          \"chunk_id\": \"permit_19b26e7b5c43af102d4797fe47506fa3\",\n          \"text\": \"Historical LPC permit record (source values; outcome not inferred).\"\n        }\n      ]\n    },\n    {\n      \"array\": \"recommendations\",\n      \"index\": 0,\n      \"verdict\": \"supported\",\n      \"reason_code\": \"supported\",\n      \"quotes\": [\n        {\n          \"chunk_id\": \"rule_f98ec5a5afc9eb42ab441ad25635dd70\",\n          \"text\": \"If existing original or historic special windows or special doors are deteriorated beyond reasonable repair, as described in a condition assessment submitted by the applicant, new windows or doors may be approved if they match the original or historic windows and doors in terms of details, materials, operation, configuration and finish. The assessment should generally be prepared by a qualified architect or engineer; however, for more limited scopes of work a contractor or other professional with preservation experience may be deemed acceptable.\"\n        },\n        {\n          \"chunk_id\": \"rule_4184d413ca219bb5fd1a2022792559f5\",\n          \"text\": \"If original or historic doors are deteriorated beyond reasonable repair due to physical conditions as described in a condition assessment submitted by the applicant, new doors replacing historic doors will be approved if they match the historic doors in terms of configuration, operation, details, material and finish. The assessment should generally be prepared by a qualified architect or engineer, however for more limited scopes of work a contractor or other professional with preservation experience may be deemed acceptable.\"\n        }\n      ]\n    }\n  ],\n  \"ancillary_supported\": true\n}",
+  "review_usage": {
+    "prompt_token_count": 8645,
+    "candidates_token_count": 1355,
+    "total_token_count": 10000
+  },
+  "generation_usage": {
+    "prompt_token_count": 7180,
+    "candidates_token_count": 1085,
+    "total_token_count": 8265
+  },
+  "expected_closed_answer": {
+    "status": "insufficient_context",
+    "claims": [],
+    "recommendations": [],
+    "missing_information": [],
+    "limitations": [
+      "Draft content without adequate checked support was withheld; consult the cited evidence.",
+      "Automated checks do not establish semantic correctness, rule currency, or project applicability. Human review of the original sources and project facts is required."
+    ]
+  }
+}

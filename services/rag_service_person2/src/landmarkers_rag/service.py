@@ -156,6 +156,8 @@ class RAGService:
                         "filtered": "automated_grounding_review_filtered_human_review_required",
                         "not_run_empty": "grounding_review_skipped_no_generated_claims",
                     }.get(review_status, "automated_grounding_review_unavailable_claims_withheld")
+                    if grounding_report.get("failure", {}).get("category") in {"protocol_invalid", "response_invalid"}:
+                        validation = "automated_grounding_review_invalid_claims_withheld"
                     warnings.append("Automated grounding review can miss errors; retained claims still need human review.")
             trace["grounding_review"] = grounding_report
             trace["usage_by_stage"] = usage_by_stage

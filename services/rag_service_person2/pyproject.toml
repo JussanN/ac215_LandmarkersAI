@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "landmarkers-person2-rag"
-version = "0.2.4"
+version = "0.2.5"
 description = "Person 2 Milestone 2: versioned LPC retrieval and grounded Gemini synthesis"
 requires-python = ">=3.11,<3.14"
 dependencies = [

@@ -16,6 +16,16 @@ does not merge teammates' branches or change their services.
 
 ## Current local acceptance
 
+Version **0.2.5** adds precise diagnostics for invalid grounding reviews. It
+preserves the same publication checks and does not fix the known semantic
+limitations. The isolated 100-permit pilot retrieved evidence successfully, but
+its returned review omitted one required citation quote and spliced another
+quote. All six draft items were withheld. Offline replay reproduces that result
+with both failure codes; no additional Gemini request is needed to verify it.
+See [PERMIT_PILOT_REVIEW_v025.md](docs/PERMIT_PILOT_REVIEW_v025.md) for the saved
+failure, regression checks, and next quality work. Installing this source update
+does not update an already running v0.2.4 Docker container.
+
 Version **0.2.4** adds an automated review of generated claims and recommendations,
 with exact item/quote checks and withholding of items flagged by those checks. Nonempty drafts use
 one additional Gemini call. An automated pass still requires human review and is
@@ -51,8 +61,9 @@ untracked source/workflow files. Sensitive/local paths were ignored and no files
 were tracked at those paths. Review the final documentation changes and staged
 diff before pushing. New review code/tests/documentation change that historical
 file count. Preserve the original response/trace and freeze this auditable M2
-prototype for branch review with its known limits. This documentation-only
-acceptance update requires no source patch, rebuild or additional paid query.
+prototype for branch review with its known limits. The historical v0.2.4
+acceptance documentation required no source patch or paid query; the current
+v0.2.5 diagnostic source update is described separately above.
 
 ## First run without credentials
 
@@ -83,7 +94,8 @@ Chroma, after configuring `.env`, the source manifest and input files, explicitl
 build both images on a fresh checkout or after changes that require both images.
 Build them sequentially to limit peak disk usage, then run the complete pipeline.
 These are fresh-install reproduction instructions. The user's v0.2.4 installation
-has completed its execution checks; do not rerun them for this documentation update:
+has completed its execution checks; the v0.2.5 diagnostic replay is offline and
+does not require rebuilding, reindexing, or another paid query:
 
 ```bash
 docker compose build chroma

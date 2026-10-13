@@ -188,6 +188,36 @@ def _closed_answer() -> Answer:
     return Answer(status="insufficient_context", limitations=[WITHHELD_LIMITATION, SAFE_LIMITATION])
 
 
+def _protocol_failures(review: _Review, items: dict, evidence: dict[str, Evidence]) -> list[dict]:
+    """Collect bounded diagnostics without accepting or repairing any item.
+
+    These codes describe the review protocol, not the truth of a draft claim.
+    Diagnostic values contain validated item locations and citation IDs only.
+    """
+    keys = [(item.array, item.index) for item in review.items]
+    if len(keys) != len(set(keys)) or set(keys) != set(items):
+        return [{"code": "review_coverage_mismatch"}]
+    failures = []
+    for checked in review.items:
+        original = items[(checked.array, checked.index)]
+        location = {"array": checked.array, "index": checked.index}
+        if (checked.verdict == "supported") != (checked.reason_code == "supported"):
+            failures.append({**location, "code": "verdict_reason_mismatch"})
+        for quote in checked.quotes:
+            if quote.chunk_id not in original.citations:
+                failures.append({**location, "code": "quote_not_in_item_citations"})
+            elif (not _whitespace(quote.text)
+                  or _whitespace(quote.text) not in _whitespace(evidence[quote.chunk_id].text)):
+                failures.append({**location, "code": "quote_not_in_cited_text", "chunk_id": quote.chunk_id})
+        if checked.verdict == "supported":
+            missing = set(original.citations) - {quote.chunk_id for quote in checked.quotes}
+            for citation in sorted(missing):
+                failures.append({**location, "code": "citation_quote_missing", "chunk_id": citation})
+    # Repeated invalid quotes must not inflate the public diagnostic payload.
+    unique = {json.dumps(item, sort_keys=True): item for item in failures}
+    return list(unique.values())
+
+
 def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
                   hits: list[Evidence]) -> tuple[Answer, dict, dict, dict]:
     """Perform at most one review call and retain only unchanged passing items.
@@ -205,6 +235,7 @@ def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
     if not items:
         final = _closed_answer()
         return final, _public(draft, final, "not_run_empty", ["empty_draft"]), audit, usage
+    stage = "draft_validation"
     try:
         validate_answer(draft, hits)
         evidence = {hit.chunk_id: hit for hit in hits}
@@ -226,11 +257,13 @@ def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
         prompt = json.dumps(packet, ensure_ascii=False, allow_nan=False)
         audit.update({"review_system_instruction": REVIEW_INSTRUCTION, "review_prompt": prompt,
                       "reviewer_called": True})
+        stage = "provider_call"
         response = client.models.generate_content(
             model=model, contents=prompt,
             config={"system_instruction": REVIEW_INSTRUCTION, "temperature": 0,
                     "response_mime_type": "application/json", "response_schema": _response_schema()},
         )
+        stage = "review_parse"
         usage = _usage(response)
         raw = getattr(response, "text", None)
         if raw:
@@ -242,9 +275,12 @@ def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
             audit["raw_response"] = review.model_dump_json()
         audit["full_review"] = review.model_dump(mode="json")
 
-        keys = [(item.array, item.index) for item in review.items]
-        if len(keys) != len(set(keys)) or set(keys) != set(items):
-            raise ValueError("Review coverage mismatch")
+        stage = "review_protocol"
+        failures = _protocol_failures(review, items, evidence)
+        if failures:
+            audit["protocol_failures"] = failures
+            raise ValueError("Invalid review protocol")
+        stage = "finalize"
         retained: dict[str, list] = {"claims": [], "recommendations": []}
         approved: dict[str, list] = {"claims": [], "recommendations": []}
         results = []
@@ -252,15 +288,8 @@ def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
         verdicts = {(item.array, item.index): item for item in review.items}
         for key, original in items.items():
             checked = verdicts[key]
-            if (checked.verdict == "supported") != (checked.reason_code == "supported"):
-                raise ValueError("Review verdict and reason disagree")
-            # Even rejected items cannot present fabricated or unrelated quotes.
-            for quote in checked.quotes:
-                if (quote.chunk_id not in original.citations or not _whitespace(quote.text)
-                        or _whitespace(quote.text) not in _whitespace(evidence[quote.chunk_id].text)):
-                    raise ValueError("Invalid supporting quotation")
-            if checked.verdict == "supported" and {quote.chunk_id for quote in checked.quotes} != set(original.citations):
-                raise ValueError("Supported review must account for every citation")
+            # All items, including negative verdicts, passed the same strict
+            # quote and citation checks above before anything can be retained.
             identity_block = key in guarded
             accepted = checked.verdict == "supported" and not identity_block
             reason = "property_identity_not_in_cited_evidence" if identity_block else checked.reason_code
@@ -296,4 +325,21 @@ def review_answer(client: Any, model: str, request: QueryRequest, draft: Answer,
         audit["approved_indexes"] = {"claims": [], "recommendations": []}
         audit["check_results"] = []
         final = _closed_answer()
-        return final, _public(draft, final, "unavailable", ["review_unavailable"]), audit, usage
+        category, code = {
+            "draft_validation": ("draft_invalid", "draft_validation_failed"),
+            "provider_call": ("provider_error", "review_provider_failed"),
+            "review_parse": ("response_invalid", "review_response_invalid"),
+            "review_protocol": ("protocol_invalid", "review_protocol_invalid"),
+            "finalize": ("internal_error", "review_finalize_failed"),
+        }[stage]
+        details = audit.get("protocol_failures", [])
+        failure = {"category": category, "stage": stage,
+                   "codes": sorted({item["code"] for item in details}) if details else [code],
+                   "items": details}
+        audit["failure"] = failure
+        # Preserve the existing status/reasons for API consumers. The additive
+        # failure object distinguishes an invalid returned review from a failed
+        # provider call without copying exception messages or generated quotes.
+        public = _public(draft, final, "unavailable", ["review_unavailable"])
+        public["failure"] = failure
+        return final, public, audit, usage
