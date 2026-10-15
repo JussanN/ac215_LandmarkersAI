@@ -1,0 +1,191 @@
+# Compose builds and connects the LandmarkersAI containers.
+# Services communicate using their Compose service names.
+
+services:
+
+  # Main API orchestrator.
+  # Receives POST /analyze and coordinates the full workflow.
+  orchestrator:
+    build:
+      context: .
+      dockerfile: services/pipeline_runner/Dockerfile
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      PROPERTY_RESOLVER_URL: http://property-resolver:8000
+      RAG_URL: http://rag:8000
+      MODEL_BUNDLE: /app/artifacts/models/lpc_pathway/prototype-2025-v1
+
+    volumes:
+      - ./artifacts/models:/app/artifacts/models:ro
+      - ./data:/app/data:ro
+
+    depends_on:
+      property-resolver:
+        condition: service_healthy
+      rag:
+        condition: service_healthy
+
+
+  # Resolves NYC addresses through the GeoSearch API.
+  property-resolver:
+    build:
+      context: .
+      dockerfile: services/property_resolver/Dockerfile
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # One-time job that downloads the raw LPC datasets.
+  ingestion:
+    profiles: ["jobs"]
+
+    build:
+      context: .
+      dockerfile: data/ingestion/Dockerfile
+
+    working_dir: /app
+
+    volumes:
+      - ./data:/app/data
+
+    command:
+      [
+        "python",
+        "-m",
+        "data.ingestion.run_ingestion"
+      ]
+
+
+  # One-time job that prepares the datasets for modeling.
+  preparation:
+    profiles: ["jobs"]
+
+    build:
+      context: .
+      dockerfile: data/preparation/Dockerfile
+
+    working_dir: /app
+
+    volumes:
+      - ./data:/app/data
+
+    command:
+      [
+        "sh",
+        "-c",
+        "python -m data.preparation.prepare_permits &&
+         python -m data.preparation.prepare_buildings &&
+         python -m data.preparation.build_model_dataset"
+      ]
+
+
+  # One-time job that prepares RAG documents and indexes them in ChromaDB.
+  rag-indexer:
+    profiles: ["jobs"]
+
+    build:
+      context: ./services/rag_service_person2
+      dockerfile: Dockerfile
+
+    entrypoint: ["/bin/sh", "-c"]
+
+    command: >
+      landmarkers-rag prepare
+      --config /app/sources.json
+      &&
+      landmarkers-rag index
+      --corpus /app/var/corpus.jsonl
+
+    environment:
+      RAG_DATA_DIR: /app/var
+      CHROMA_SERVER_HOST: chroma
+      CHROMA_SERVER_PORT: "8000"
+      CHROMA_SSL: "false"
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
+      GCP_PROJECT: ${GCP_PROJECT}
+
+    volumes:
+      - ./services/rag_service_person2/sources.json:/app/sources.json:ro
+      - ./services/rag_service_person2/input-datasets:/app/input-datasets:ro
+      - rag_data:/app/var
+      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
+
+    depends_on:
+      chroma:
+        condition: service_healthy
+
+
+  # RAG API service.
+  # Retrieves evidence and generates the grounded final answer.
+  rag:
+    build:
+      context: ./services/rag_service_person2
+      dockerfile: Dockerfile
+
+    environment:
+      RAG_DATA_DIR: /app/var
+      CHROMA_SERVER_HOST: chroma
+      CHROMA_SERVER_PORT: "8000"
+      CHROMA_SSL: "false"
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
+      GCP_PROJECT: ${GCP_PROJECT}
+
+    volumes:
+      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
+      - rag_data:/app/var
+      - ./services/rag_service_person2/input-datasets:/app/input-datasets:ro
+
+    depends_on:
+      chroma:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+
+  # Vector database used by the RAG service.
+  chroma:
+    image: chromadb/chroma:latest
+
+    volumes:
+      - chroma_data:/chroma/chroma
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v2/heartbeat')"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+
+# Persistent Docker-managed volumes.
+volumes:
+  chroma_data:
+  rag_data:
