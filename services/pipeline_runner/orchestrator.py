@@ -1,7 +1,7 @@
-"""Application-level orchestration for the LandmarkersAI workflow."""
+"""Run the complete pipeline inside one container."""
 
+import json
 import os
-from functools import lru_cache
 from pathlib import Path
 
 import httpx
@@ -10,15 +10,7 @@ from data.preparation.prepare_proposal import prepare_proposal
 from modeling.predictor import PathwayPredictor
 
 
-PROPERTY_RESOLVER_URL = os.getenv(
-    "PROPERTY_RESOLVER_URL",
-    "http://property-resolver:8000",
-).rstrip("/")
-
-RAG_URL = os.getenv(
-    "RAG_URL",
-    "http://rag:8000",
-).rstrip("/")
+RAG_URL = os.getenv("RAG_URL", "http://rag:8000")
 
 MODEL_BUNDLE = Path(
     os.getenv(
@@ -27,119 +19,62 @@ MODEL_BUNDLE = Path(
     )
 )
 
+ADDRESS = os.getenv(
+    "ADDRESS",
+    "350 5th Ave, New York, NY",
+)
 
-class OrchestrationError(RuntimeError):
-    """Raised when a required service or workflow step fails."""
+PROPOSED_WORK = os.getenv(
+    "PROPOSED_WORK",
+    "Replace six existing windows with double-pane windows.",
+)
 
-
-@lru_cache
-def get_predictor() -> PathwayPredictor:
-    """Load the model once and reuse it across requests."""
-    return PathwayPredictor(MODEL_BUNDLE)
-
-
-def resolve_property(address: str) -> dict:
-    """Call the property-resolver container."""
-    try:
-        response = httpx.post(
-            f"{PROPERTY_RESOLVER_URL}/resolve",
-            json={"address": address},
-            timeout=30,
-        )
-        response.raise_for_status()
-        result = response.json()
-
-    except (httpx.HTTPError, ValueError) as error:
-        raise OrchestrationError(
-            "The property-resolver service failed."
-        ) from error
-
-    if result.get("status") != "resolved":
-        raise OrchestrationError(
-            result.get("message", "The address could not be resolved.")
-        )
-
-    return result
+OPERATING_MODE = os.getenv("OPERATING_MODE", "BALANCED")
 
 
-def query_rag(
-    proposed_work: str,
-    proposal: dict,
-    prediction: dict,
-    property_data: dict,
-) -> dict:
-    """Call the RAG container."""
-    try:
-        response = httpx.post(
-            f"{RAG_URL}/query",
-            json={
-                "query": proposed_work,
-                "property_context": {
-                    "source": "property-resolver",
-                    "resolver_result": property_data,
-                    "prepared_proposal": proposal,
-                },
-                "prediction": prediction,
-            },
-            timeout=120,
-        )
-        response.raise_for_status()
-        return response.json()
+def run_pipeline() -> dict:
+    print("Preparing proposal...")
 
-    except (httpx.HTTPError, ValueError) as error:
-        raise OrchestrationError(
-            "The RAG service failed."
-        ) from error
-
-
-def run_landmarkers_ai_workflow(
-    address: str,
-    proposed_work: str,
-    operating_mode: str = "BALANCED",
-) -> dict:
-    """
-    Run the complete LandmarkersAI workflow:
-
-    1. Resolve the property through the property-resolver service.
-    2. Prepare model inputs using the existing preparation code.
-    3. Run the local pathway prediction model.
-    4. Query the RAG service.
-    5. Return the final report.
-    """
-
-    # Step 1: Call property-resolver through Docker Compose networking.
-    property_data = resolve_property(address)
-
-    # Step 2: Use the existing preparation function.
-    #
-    # This function performs its own GeoSearch resolution internally
-    # because data/preparation is intentionally unchanged.
+    # This function already performs address resolution,
+    # property matching, and model-input preparation.
     proposal = prepare_proposal(
-        address,
-        proposed_work,
+        ADDRESS,
+        PROPOSED_WORK,
     )
 
-    # Step 3: Load the model once and run prediction.
-    predictor = get_predictor()
+    print("Running CatBoost prediction...")
+
+    predictor = PathwayPredictor(MODEL_BUNDLE)
 
     prediction = predictor.predict(
         proposal["model_inputs"],
-        operating_mode=operating_mode,
+        operating_mode=OPERATING_MODE,
     )
 
-    # Step 4: Query RAG through Docker Compose networking.
-    rag_result = query_rag(
-        proposed_work=proposed_work,
-        proposal=proposal,
-        prediction=prediction,
-        property_data=property_data,
+    print("Calling RAG service...")
+
+    rag_payload = {
+        "query": f"{ADDRESS}: {PROPOSED_WORK}",
+        "property_context": {
+            "input_address": ADDRESS,
+            "proposed_work": PROPOSED_WORK,
+            "prepared_proposal": proposal,
+        },
+        "prediction": prediction,
+    }
+
+    response = httpx.post(
+        f"{RAG_URL}/query",
+        json=rag_payload,
+        timeout=300,
     )
 
-    # Step 5: Assemble the complete response.
+    response.raise_for_status()
+    rag_result = response.json()
+
     return {
         "property": proposal["property"],
         "lookup": proposal["lookup"],
-        "model_inputs": proposal["model_inputs"],
         "prediction": prediction,
         "retrieved_evidence": rag_result.get("evidence", []),
         "final_report": rag_result.get("answer"),
@@ -151,3 +86,12 @@ def run_landmarkers_ai_workflow(
             "versions": rag_result.get("versions", {}),
         },
     }
+
+
+if __name__ == "__main__":
+    result = run_pipeline()
+
+    print("\n" + "=" * 60)
+    print("FINAL LANDMARKERS AI REPORT")
+    print("=" * 60)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
