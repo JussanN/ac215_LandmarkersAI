@@ -10,8 +10,16 @@ import os
 import chromadb
 from google import genai
 
-CHROMA_PATH = "./chroma_db"
-GCP_PROJECT = os.environ.get("GCP_PROJECT")
+from src.config import (
+    BENCHMARK_PATH,
+    GCP_LOCATION,
+    GCP_PROJECT,
+    GENERATIVE_MODEL,
+    SYSTEM_INSTRUCTION,
+)
+
+CHROMA_PATH = "../chroma_db"
+# GCP_PROJECT = os.environ.get("GCP_PROJECT")
 
 
 def get_or_build_collection():
@@ -70,7 +78,7 @@ class RagHandler(BaseHTTPRequestHandler):
             print(f"[rag_service] ChromaDB warning: {exc}")
 
         # 2. Call Gemini
-        prompt = f"""
+        prompt_full = f"""
         You are an expert NYC Landmarks Preservation Commission (LPC) consultant.
 
         PROPERTY CONTEXT:
@@ -94,11 +102,29 @@ class RagHandler(BaseHTTPRequestHandler):
         """
 
         try:
-            llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location="global")
-            response = llm_client.models.generate_content(
-                model="gemini-3.1-flash-lite",
-                contents=prompt
+
+            # 2. Initialize the LLM Client 
+            llm_client = genai.Client(
+                vertexai=True, 
+                project=GCP_PROJECT, 
+                location=GCP_LOCATION
             )
+            # llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location="global")
+
+            # 7. RUN LLM 
+            response = llm_client.models.generate_content(
+                model=GENERATIVE_MODEL,
+                contents=prompt_full,
+                config=genai.types.GenerateContentConfig(
+                        system_instruction=SYSTEM_INSTRUCTION,
+                        temperature=0.0
+                )
+            )
+
+            # response = llm_client.models.generate_content(
+            #     model="gemini-3.1-flash-lite",
+            #     contents=prompt # todo: Jussan, change embedding and system prompt
+            # )
             report_text = response.text
         except Exception as exc:
             print(f"[rag_service] Gemini warning: {exc}")
