@@ -4,6 +4,8 @@ Listens on internal port (default 8001). Not published to host laptop.
 Receives query + property context from orchestrator over Docker network,
 queries local ChromaDB, calls Gemini LLM, and replies with report.
 """
+from src.config import COLLECTION_NAME
+from src.config import CHROMA_DB_DIR
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -18,15 +20,26 @@ from src.config import (
     SYSTEM_INSTRUCTION,
 )
 
-CHROMA_PATH = "../chroma_db"
+CHROMA_PATH = os.getenv("CHROMA_PERSIST_DIR", "/app/rag_service/chroma_db")
 # GCP_PROJECT = os.environ.get("GCP_PROJECT")
 
 
 def get_or_build_collection():
-    """Return existing collection or automatically build it from raw PDF on fresh startup."""
-    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    """Connects to ChromaDB, checks if the collection is empty, and auto-ingests if needed."""
+    # Use your robust connection logic (supports both local persistent & container modes)
+    chroma_host = os.getenv("CHROMA_SERVER_HOST", None)
+    
+    if chroma_host:
+        client = chromadb.HttpClient(
+            host=chroma_host,
+            port=int(os.getenv("CHROMA_SERVER_PORT", 8000))
+        )
+    else:
+        client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+        
+    # Try to get the collection and check if it has items
     try:
-        col = client.get_collection(name="nyc_landmarks")
+        col = client.get_collection(name=COLLECTION_NAME)
         if col.count() > 0:
             return col
     except Exception:
