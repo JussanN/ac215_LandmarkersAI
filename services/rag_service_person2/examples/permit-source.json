@@ -1,7 +1,0 @@
-{
-  "kind": "permit",
-  "path": "input-datasets/lpc_permits.csv",
-  "source_id": "lpc-permit-snapshot",
-  "source_url": "https://data.cityofnewyork.us/resource/dpm2-m9mq.json",
-  "retrieved_at": "REPLACE_WITH_ACTUAL_DATASET_DOWNLOAD_TIMESTAMP_UTC"
-}
