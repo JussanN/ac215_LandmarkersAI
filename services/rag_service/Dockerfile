@@ -26,4 +26,4 @@ COPY --chown=appuser:appuser services/rag_service/ .
 RUN uv sync --locked
 
 # Default execution command
-CMD ["uv", "run", "--no-sync", "python", "app.py"]
+CMD ["uv", "run", "--no-sync", "python", "src/app.py"]
