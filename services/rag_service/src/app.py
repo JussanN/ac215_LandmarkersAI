@@ -34,7 +34,7 @@ def get_or_build_collection():
 
     print("[rag_service] 'nyc_landmarks' collection missing or empty. Auto-running ingestion...")
     try:
-        from chunker import run_full_ingestion
+        from src.chunker import run_full_ingestion
         run_full_ingestion()
         return client.get_collection(name="nyc_landmarks")
     except Exception as exc:

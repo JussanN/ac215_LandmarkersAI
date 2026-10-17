@@ -9,6 +9,7 @@
 services:
   orchestrator:
     container_name: orchestrator
+    command: echo "Hello from Docker Compose!"
     build:
       context: .
       dockerfile: services/orchestrator/Dockerfile

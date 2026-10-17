@@ -25,5 +25,7 @@ COPY --chown=appuser:appuser services/rag_service/ .
 # Final project sync
 RUN uv sync --locked
 
+RUN echo "Building RAG service container..."
+
 # Default execution command
-CMD ["uv", "run", "--no-sync", "python", "src/app.py"]
+CMD ["uv", "run", "--no-sync", "python", "-m", "src.app"]

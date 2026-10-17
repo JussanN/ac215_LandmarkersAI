@@ -70,6 +70,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         resolved_property = {"input_address": address, "status": "offline_fallback"}
 
     # Step 2: Run local feature preparation & CatBoost prediction
+    print(f"preparing proposal...")
     proposal = prepare_proposal(address, proposed_work)
     pred_instance = get_predictor()
     prediction = pred_instance.predict(proposal["model_inputs"], operating_mode=operating_mode)
