@@ -106,7 +106,7 @@ uv run --directory services/rag_service --locked \
 Build and start the services:
 
 ```bash
-docker compose up -d --build
+docker compose up -d 
 ```
 
 Start the Orchestrator and run it:
