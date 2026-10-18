@@ -125,4 +125,11 @@ if __name__ == "__main__":
     test_work = sys.argv[2] if len(sys.argv) > 2 else "Replace historic windows on primary facade"
     print(f"Running pipeline for: {test_addr} | {test_work}")
     result = execute_pipeline(test_addr, test_work)
-    print(json.dumps(result, indent=2))
+    print("\n" + "=" * 70)
+    print("FINAL REPORT")
+    print("=" * 70)
+
+    # Print the Gemini report as plain Markdown text,
+    print(result.get("report", "No report was generated."))
+
+    print("=" * 70)
