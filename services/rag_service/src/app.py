@@ -20,7 +20,7 @@ from src.config import (
     SYSTEM_INSTRUCTION,
 )
 
-CHROMA_PATH = os.getenv("CHROMA_PERSIST_DIR", "/app/rag_service/chroma_db")
+# CHROMA_PATH = os.getenv("CHROMA_PERSIST_DIR", "/app/rag_service/chroma_db")
 # GCP_PROJECT = os.environ.get("GCP_PROJECT")
 
 
@@ -35,7 +35,7 @@ def get_or_build_collection():
             port=int(os.getenv("CHROMA_SERVER_PORT", 8000))
         )
     else:
-        client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+        client = chromadb.PersistentClient(path=str(CHROMA_DB_DIR))
         
     # Try to get the collection and check if it has items
     try:
@@ -159,7 +159,14 @@ class RagHandler(BaseHTTPRequestHandler):
 
 port = int(os.environ.get("PORT", "8001"))
 server = HTTPServer(("", port), RagHandler)
-print(f"rag_service initializing vector database...")
-get_or_build_collection()
+print(f"rag_service initializing vector database at: {CHROMA_DB_DIR}")
+try:
+    get_or_build_collection()
+    print("rag_service vector database initialization complete.")
+except Exception as e:
+    print(f"CRITICAL ERROR initializing vector database: {e}")
+    import traceback
+    traceback.print_exc()
+    raise e
 print(f"rag_service listening on port {server.server_address[1]} (internal only)")
 server.serve_forever()
