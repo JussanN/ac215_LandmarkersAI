@@ -56,40 +56,34 @@ The Docker Compose file should mount the credentials inside the container at:
 
 ## 2. Prepare the pipeline
 
-### Step A: Download the modeling datasets
+### Step A - Obtain the NYC LPC Title 63 Rules PDF
 
-Install the ingestion environment and download the raw LPC permit and building data:
+Choose one option:
+
+- **Option 1:** Download the [Title 63 rules PDF](https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf) and place it in: services/rag_service/input-datasets/
+
+- **Option 2:** Copy the existing file from data/datasets/raw to services/rag_service/input-datasets/
+
+### Step B: Obtain the Historical Permits/Application CSV
+
+- **Option 1:** Donwload the [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview) and place it in: services/rag_services/input-datasets folder.
+
+- **Option 2:** Run the ingestion pipeline:
 
 ```bash
 uv sync --project data/ingestion --locked
 uv run --project data/ingestion --locked \
   python -m data.ingestion.run_ingestion
 ```
+This downloads the raw permit data to: data/datasets/raw. 
 
-### Step B: Prepare the modeling data
+Copy the resulting CSV file to: services/rag_service/input-datasets/
 
-Prepare the building data used by address lookup and model inference:
+Rename it to: LPC_Permit_Application_Information_YYYYMMDD
 
-```bash
-uv sync --project data/preparation --locked
-uv run --project data/preparation --locked \
-  python -m data.preparation.prepare_buildings
-```
+Use `YYYYMMDD` to represent the date of the downloaded data snapshot.
 
-### Step C: Add and index the RAG sources
-
-Create the RAG input directory if it does not exist:
-
-```bash
-mkdir -p services/rag_service/input-datasets
-```
-
-Download these two files and place them in that directory:
-
-- [Title 63 rules PDF](https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf)
-- [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview)
-
-The filenames must match the files expected by `src/chunker.py`.
+### Step B: Chunk, Embbed and Ingest the RAG sources
 
 Install the RAG environment and build the local ChromaDB index:
 
@@ -98,7 +92,6 @@ uv sync --project services/rag_service --locked
 uv run --directory services/rag_service --locked \
   python -m src.chunker
 ```
-
 This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
 
 Verify the database:
