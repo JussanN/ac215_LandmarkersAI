@@ -1,1 +1,24 @@
+# RAG service data
+services/rag_service/input-datasets/LPC_Permit_Application_Information_20260924.csv
+services/rag_service/input-datasets/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf
+services/rag_service/chroma_db/
+
+# LPC data and planning documents
+data/datasets/raw/*.parquet
+data/datasets/raw/*.csv
+data/datasets/raw/.*.tmp
+data/datasets/prepared/lpc_*.csv
+data/datasets/prepared/.*.tmp
+data/datasets/modeling/*.csv
+data/datasets/modeling/*.tmp
 __pycache__/
+.pytest_cache/
+.venv/
+
+# temporary tests for data pipeline building phase
+data/tests/*
+!data/tests/__init__.py
+!data/tests/test_query_layer.py
+
+# Secrets
+.env

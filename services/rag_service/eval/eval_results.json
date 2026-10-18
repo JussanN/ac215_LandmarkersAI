@@ -8,7 +8,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is strictly grounded in the provided context. It accurately cites the LPC rules and permit dockets provided, correctly identifies that the precedents involve historic districts rather than individual landmarks, and provides recommendations based solely on the provided regulatory text."
+      "explanation": "The response is fully grounded in the provided context. It accurately cites the LPC rules (§2-14) and the specific docket numbers provided in the permit records. The response correctly identifies that the precedents are for Historic Districts and notes the distinction between those and the user's hypothetical Individual Landmark, maintaining high faithfulness and accuracy."
     },
     {
       "id": "q2",
@@ -18,7 +18,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully grounded in the provided context. All cited rules (§2-11(g), §2-11(g)(1)(i), §2-11(f)(6), §2-11(f)(7)) and docket numbers (LPC-26-01226, LPC-25-10147) are present in the source text. The recommendations are logical inferences based on the provided regulatory criteria and precedents."
+      "explanation": "The response is fully grounded in the provided context. All cited rules, docket numbers, and addresses are present in the source text. No external information or parametric knowledge was introduced."
     },
     {
       "id": "q3",
@@ -28,27 +28,27 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is strictly derived from the provided context. It correctly identifies the rules from §2-11 and accurately summarizes the work types found in the provided permit precedents. It correctly notes that specific docket numbers were not provided in the source text."
+      "explanation": "The response is fully supported by the provided context. All cited rules (§2-11) and docket numbers (LPC-24-04862, LPC-25-09857, LPC-25-12251) are present in the source text, and the recommendations are logical inferences based on the provided regulatory and permit data."
     },
     {
       "id": "q4",
       "split": "train",
       "category": "Storefronts & Signage",
       "retrieval_hit": false,
-      "faithfulness": 9,
+      "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is highly faithful to the provided context. It correctly identifies the rules for awning installation and accurately cites the permit docket LPC-25-08845. The minor deduction in faithfulness is due to the response providing general compliance recommendations (e.g., 'Avoid glossy or synthetic-looking materials') which, while logical, are not explicitly stated in the provided text, though they are reasonable inferences from the 'matte finish' requirement."
+      "explanation": "The response is fully grounded in the provided context. It accurately summarizes the awning rules and correctly lists the three provided docket numbers and their associated work types without introducing external information or fabricated details."
     },
     {
       "id": "q5",
       "split": "train",
       "category": "Barrier-Free Access",
-      "retrieval_hit": true,
-      "faithfulness": 10,
-      "citation": 10,
-      "hallucination": false,
-      "explanation": "The response is highly faithful to the provided context. It correctly identifies the rules and citations from the text and accurately notes that the provided permit records do not contain specific precedents for ADA ramp installations, avoiding any attempt to hallucinate details from the provided docket lists."
+      "retrieval_hit": false,
+      "faithfulness": 7,
+      "citation": 5,
+      "hallucination": true,
+      "explanation": "The response hallucinates specific rule section numbers ('§2-11 through §2-21') which are not present in the provided context. While the content of the rules is faithful to the text, the citation of non-existent section numbers constitutes a hallucination."
     },
     {
       "id": "q6",
@@ -58,7 +58,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully grounded in the provided context. It correctly cites §2-21(f) and §2-16 as mentioned in the text, accurately identifies the docket LPC-13-9305, and correctly notes the status of that permit as 'Withdrawn at Staff Level'. No outside information or hallucinations were introduced."
+      "explanation": "The response is fully grounded in the provided context. It correctly cites §2-21(f) and §2-16 as mentioned in the text, and accurately references the three provided docket numbers (LPC-25-08735, LPC-25-10233, and LPC-26-01980) along with their associated addresses and work types. No external information or fabricated rules were introduced."
     },
     {
       "id": "q7",
@@ -68,17 +68,17 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is highly faithful to the provided context. It correctly identifies the height requirements for rooftop additions and storefront bulkheads as stated in the text, accurately lists the provided permit dockets, and correctly identifies that the context does not contain specific setback requirements."
+      "explanation": "The response is fully grounded in the provided context. It accurately synthesizes the conflicting bulkhead height requirements found in the text, correctly identifies the rooftop addition constraints, and accurately cites the provided docket numbers and their associated outcomes."
     },
     {
       "id": "q8",
       "split": "train",
       "category": "Window Material Prohibitions",
       "retrieval_hit": true,
-      "faithfulness": 8,
-      "citation": 9,
+      "faithfulness": 6,
+      "citation": 8,
       "hallucination": true,
-      "explanation": "The response is largely faithful to the provided text, but it introduces external knowledge by explicitly stating that 'vinyl is generally not considered an acceptable material' and that it 'does not meet the requirement to match the original or historic materials.' While this is a logical inference based on the provided text, the text itself does not explicitly mention 'vinyl' or define it as an unacceptable material; this constitutes parametric leakage from the model's internal knowledge base."
+      "explanation": "The response contains parametric leakage by asserting that 'vinyl' is not an original or historic material and therefore prohibited. While the retrieved context requires matching original materials, it does not explicitly mention or define 'vinyl' as a prohibited material. The model used outside knowledge to categorize vinyl as non-compliant, which is not present in the provided text."
     },
     {
       "id": "q9",
@@ -88,7 +88,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully grounded in the provided context. It accurately summarizes the rules for bluestone and vault lights, correctly identifies the permit types associated with the provided precedents, and explicitly notes that the docket numbers were not provided in the source text."
+      "explanation": "The response is fully faithful to the provided context. It correctly identifies the rules for bluestone repair and sidewalk leveling, accurately cites the provided docket numbers, and correctly identifies that the context lacks specific technical details for vault lights, providing an appropriate disclaimer."
     }
   ],
   "test": [
@@ -96,21 +96,21 @@
       "id": "q10",
       "split": "test",
       "category": "Secondary Facade Windows",
-      "retrieval_hit": false,
+      "retrieval_hit": true,
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully grounded in the provided context. All rules regarding masonry requirements and top-floor modifications are directly extracted from the text, and all permit docket numbers and their associated descriptions are accurately cited from the provided permit list."
+      "explanation": "The response is fully grounded in the provided context. It accurately cites the rules regarding carriage house window openings and correctly identifies the docket numbers and their associated permit types (Certificate of No Effect vs. Certificate of Appropriateness) as listed in the source text."
     },
     {
       "id": "q11",
       "split": "test",
       "category": "Solar Panels",
-      "retrieval_hit": true,
+      "retrieval_hit": false,
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully grounded in the provided context. It accurately cites the specific sections of §2-21 and correctly references the permit docket and historic district examples provided in the source text without introducing external information."
+      "explanation": "The response is fully faithful to the provided context. It correctly identifies the rules regarding solar panel installation and accurately lists the three provided LPC permit precedents. It explicitly notes that the provided records do not contain specific Title 63 section numbers, demonstrating high adherence to the provided source material without introducing outside knowledge."
     },
     {
       "id": "q12",
@@ -120,7 +120,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is strictly derived from the provided context. It accurately cites the LPC rules (§2-14) and correctly summarizes the permit precedents provided in the text. It correctly identifies that the docket numbers were listed as 'N/A' in the source material and does not introduce outside information."
+      "explanation": "The response is fully grounded in the provided context. All cited rules (§2-14) and permit docket numbers (LPC-19-10649, LPC-25-07108, LPC-25-09990) are accurately extracted from the source text. The assessment of the permit outcomes and the regulatory criteria correctly reflects the information provided in the context."
     },
     {
       "id": "q13",
@@ -130,17 +130,17 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is highly faithful to the provided context. It correctly identifies the rules regarding ironwork and stone replacement as stated in the text, accurately cites the provided permit dockets, and correctly identifies the limitation regarding brownstone material mandates by including the 'INSUFFICIENT CONTEXT' note."
+      "explanation": "The response is fully grounded in the provided context. All cited rules (§ 2-11) and docket numbers (LPC-25-09857, LPC-24-04862, LPC-24-10821) are accurately extracted from the source text. No external information or hallucinations were introduced."
     },
     {
       "id": "q14",
       "split": "test",
       "category": "Light Fixtures & Cameras",
-      "retrieval_hit": false,
+      "retrieval_hit": true,
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully faithful to the provided context. It correctly identifies the rules for security cameras and light fixtures, accurately summarizes the permit precedents provided in the text, and correctly notes the absence of specific docket numbers. No outside information was introduced."
+      "explanation": "The response is fully supported by the provided context. It accurately cites the rules from §2-20 and the specific docket numbers provided in the permit records. The response correctly identifies the limitations of the context regarding technical mounting requirements."
     },
     {
       "id": "q15",
@@ -150,7 +150,7 @@
       "faithfulness": 10,
       "citation": 10,
       "hallucination": false,
-      "explanation": "The response is fully faithful to the provided context. It correctly identifies the requirements for excavation from the provided text, accurately cites the relevant sections (§2-16), and correctly identifies that the provided permit precedents do not contain information regarding cellar excavation, marking that section as 'INSUFFICIENT CONTEXT'."
+      "explanation": "The response is fully grounded in the provided context. It correctly cites §2-16(b)(1) for the structural report requirement, §2-16(c)(1) for floor lowering, and §2-16(c)(3) regarding underpinning. The permit records are correctly identified and referenced without adding external information."
     }
   ]
 }

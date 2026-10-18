@@ -1,0 +1,67 @@
+# LandmarkersAI End-to-End Containerized Architecture
+#
+#   Browser/Client  --localhost:8080-->  orchestrator  --http://property_resolver:8000--> property_resolver
+#               (published port)     (gateway/predictor)  --http://rag_service:8001-->       rag_service
+#
+# Only orchestrator publishes a port; property_resolver and rag_service stay internal on app-net.
+# Hostnames and ports are configured via environment variables.
+
+services:
+  orchestrator:
+    container_name: orchestrator
+    command: echo "Hello from Docker Compose!"
+    build:
+      context: .
+      dockerfile: services/orchestrator/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PROPERTY_RESOLVER_HOST: property_resolver
+      PROPERTY_RESOLVER_PORT: "8000"
+      RAG_SERVICE_HOST: rag_service
+      RAG_SERVICE_PORT: "8001"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data:ro
+    depends_on:
+      - property_resolver
+      - rag_service
+    networks:
+      - app-net
+
+  property_resolver:
+    container_name: property_resolver
+    build:
+      context: .
+      dockerfile: services/property_resolver/Dockerfile
+    environment:
+      PORT: "8000"
+      PYTHONUNBUFFERED: "1"
+    networks:
+      - app-net
+    # internal only on app-net; reachable as http://property_resolver:8000
+
+  rag_service:
+    container_name: rag_service
+    build:
+      context: .
+      dockerfile: services/rag_service/Dockerfile
+    env_file:
+      - .env
+    environment:
+      PORT: "8001"
+      GCP_PROJECT: ${GCP_PROJECT}
+      GOOGLE_APPLICATION_CREDENTIALS: /app/llm-service-account.json
+      PYTHONUNBUFFERED: "1"
+      CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
+    volumes:
+      - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
+      - ../secrets/llm-service-account.json:/app/llm-service-account.json:ro
+    networks:
+      - app-net
+    # internal only on app-net; reachable as http://rag_service:8001
+
+networks:
+  app-net:
+    name: app-net

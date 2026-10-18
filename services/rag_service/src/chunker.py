@@ -50,7 +50,7 @@ def ingest_title63_rules(pdf_path: Path):
 def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 5000):
     """
     Parses LPC permit CSV using batched ChromaDB upserts for high throughput.
-    
+
     Args:
         csv_path: Path to the permit CSV file.
         max_rows: Optional row limit (e.g., 20000) for faster testing/benchmarking.
@@ -70,26 +70,33 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
         for idx, row in enumerate(reader):
             # Optional row cap for fast development/benchmarking
             if max_rows and idx >= max_rows:
-                print(f"Reached max_rows limit ({max_rows}). Stopping CSV read.")
+                print(
+                    f"Reached max_rows limit ({max_rows}). "
+                    "Stopping CSV read."
+                )
                 break
 
-            # Format record into narrative text block
+            # Format record into a narrative text block.
             doc_text = (
                 f"LPC PERMIT PRECEDENT RECORD:\n"
-                f"Docket Number: {row.get('DocketNumber', 'N/A')}\n"
+                f"Docket Number: {row.get('docket', 'N/A')}\n"
+                f"Address: {row.get('address', 'N/A')}\n"
                 f"Work Type: {row.get('WorkTypes', 'N/A')}\n"
-                f"Historic District / Landmark: {row.get('LMNameType', 'N/A')}\n"
+                f"Historic District / Landmark: "
+                f"{row.get('LMNameType', 'N/A')}\n"
                 f"Borough: {row.get('Borough', 'N/A')}\n"
-                f"Regulation Result: {row.get('regulation_type', 'N/A')}\n"
-                f"Description: {row.get('Description', 'N/A')}"
+                f"Regulation Result: "
+                f"{row.get('regulation_type', 'N/A')}\n"
             )
 
             metadata = {
                 "type": "permit",
-                "docket": str(row.get("DocketNumber", "")),
+                "docket": str(row.get("docket", "")),
+                "address": str(row.get("address", "")),
                 "district": str(row.get("LMNameType", "")),
                 "borough": str(row.get("Borough", "")),
-                "regulation_type": str(row.get("regulation_type", ""))
+                "work_types": str(row.get("WorkTypes", "")),
+                "regulation_type": str(row.get("regulation_type", "")),
             }
 
             documents.append(doc_text)
@@ -101,10 +108,15 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
                 collection.upsert(
                     documents=documents,
                     metadatas=metadatas,
-                    ids=ids
+                    ids=ids,
                 )
+
                 total_processed += len(documents)
-                print(f"   ├─ Batch upsert complete. Total ingested: {total_processed} rows")
+                print(
+                    "   ├─ Batch upsert complete. "
+                    f"Total ingested: {total_processed} rows"
+                )
+
                 # Clear batch buffer
                 documents, metadatas, ids = [], [], []
 
@@ -113,12 +125,19 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
             collection.upsert(
                 documents=documents,
                 metadatas=metadatas,
-                ids=ids
+                ids=ids,
             )
-            total_processed += len(documents)
-            print(f"   └─ Final batch upsert complete. Total ingested: {total_processed} rows")
 
-    print(f"Successfully finished ingesting {total_processed} permit records into ChromaDB.")
+            total_processed += len(documents)
+            print(
+                "   └─ Final batch upsert complete. "
+                f"Total ingested: {total_processed} rows"
+            )
+
+    print(
+        "Successfully finished ingesting "
+        f"{total_processed} permit records into ChromaDB."
+    )
 
 
 def run_full_ingestion(data_dir: Path = None):
@@ -127,7 +146,16 @@ def run_full_ingestion(data_dir: Path = None):
         data_dir = BASE_DIR / "input-datasets"  # Default data folder path: services/rag_service/input-datasets
         
     pdf_path = data_dir / "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf"  # Path to Title 63 PDF
-    csv_path = data_dir / "LPC_Permit_Application_Information_20260924.csv"  # Path to Permit Cases CSV
+
+    # Get the latest csv file in the folder. This solves for permits csv file downloaded in different days.
+    csv_files = sorted(
+    data_dir.glob("LPC_Permit_Application_Information_*.csv")
+)
+    if not csv_files:
+        raise FileNotFoundError(
+            f"No permit CSV found in {data_dir}"
+        )
+    csv_path = csv_files[-1]  # Uses the latest date alphabetically
     
     if pdf_path.exists():  # Check if PDF exists on disk
         ingest_title63_rules(pdf_path)

@@ -15,39 +15,120 @@ The active prototype contains these independent components:
 - `services/rag_service`: teammate-owned retrieval work with its own environment.
 
 See [data/README.md](data/README.md) for the current data workflow and modeling
-dataset contract. Each independently managed component has its own `pyproject.toml`
+dataset contract. See [services/rag_service/README.md](services/rag_service/README.md) 
+for the current RAG system. Each independently managed component has its own `pyproject.toml`
 and `uv.lock`; the repository is not a uv workspace.
 
-## Docker workflow
+## End-to-End Containerized Pipeline
 
-Docker has two intentionally separate jobs here. Normal startup is fast and uses
-the files already on disk; it never downloads source data or retrains CatBoost:
+This guide explains how to set up and run the LandmarkersAI renovation proposal Containerized pipeline locally.
 
-```bash
-docker compose up --build
+Run all commands from the repository root:
+
+```text
+ac215_LandmarkersAI/
 ```
 
-This starts the existing RAG and pipeline services. The data and model commands
-below are one-time jobs, so Docker removes their containers after they finish but
-leaves their outputs in the mounted repository directories:
+## 1. Prerequisites and GCP credentials
 
-```bash
-# Fetch the 2019+ permit snapshot and update DVC pointers.
-docker compose --profile data-refresh run --rm ingestion
+Create a `secrets/` folder outside the repository and place the Google Cloud service-account key inside it:
 
-# Normalize data, create temporal model splits, and update DVC pointers.
-docker compose --profile data-refresh run --rm preparation
-
-# Optional: retrain using the existing model configuration.
-docker compose --profile training run --rm model-training
-
+```text
+parent-folder/
+├── secrets/
+│   └── llm-service-account.json
+└── ac215_LandmarkersAI/
 ```
 
-On a new machine, first obtain the approved raw/prepared/modeling CSV snapshots
-and model bundle from the team's shared artifact/DVC storage, then run `docker
-compose up --build`. If those files are unavailable, run the two data jobs in
-order before using the pipeline.
+Do not commit the `secrets/` folder or the JSON key to Git.
 
-`model-training` is optional and uses the existing `pathway_model_config.json`.
-It writes to the model location configured there, so do not run it unless you
-intend to retrain the saved prototype.
+Create a `.env` file in the repository root:
+
+```env
+GCP_PROJECT=your-gcp-project-id
+```
+
+The Docker Compose file should mount the credentials inside the container at:
+
+```text
+/secrets/llm-service-account.json
+```
+
+## 2. Prepare the pipeline
+
+### Step A - Obtain the NYC LPC Title 63 Rules PDF
+
+Choose one option:
+
+- **Option 1:** Download the [Title 63 rules PDF](https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf) and place it in: services/rag_service/input-datasets/
+
+- **Option 2:** Copy the existing file from data/datasets/raw to services/rag_service/input-datasets/
+
+### Step B: Obtain the Historical Permits/Application CSV
+
+- **Option 1:** Donwload the [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview) and place it in: services/rag_services/input-datasets folder.
+
+- **Option 2:** Run the ingestion pipeline:
+
+```bash
+uv sync --project data/ingestion --locked
+uv run --project data/ingestion --locked \
+  python -m data.ingestion.run_ingestion
+```
+This downloads the raw permit data to: data/datasets/raw. 
+
+Copy the resulting CSV file to: services/rag_service/input-datasets/
+
+Rename it to: LPC_Permit_Application_Information_YYYYMMDD
+
+Use `YYYYMMDD` to represent the date of the downloaded data snapshot.
+
+### Step B: Chunk, Embed and Ingest the RAG sources
+
+Install the RAG environment and build the local ChromaDB index:
+
+```bash
+uv sync --project services/rag_service --locked
+uv run --directory services/rag_service --locked \
+  python -m src.chunker
+```
+This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
+
+Verify the database:
+
+```bash
+uv run --directory services/rag_service --locked \
+  python -m tests.verify_db
+```
+
+## 3. Run the end-to-end pipeline
+
+Build and start the services:
+
+```bash
+docker compose up -d 
+```
+
+Start the Orchestrator and run it:
+
+```bash
+docker compose run orchestrator bash
+python -m services.orchestrator.app
+```
+
+The orchestrator coordinates the workflow:
+
+1. Resolves the property address.
+2. Prepares model inputs.
+3. Runs the pathway prediction model.
+4. Sends user request to the RAG service.
+5. Retrieves relevant LPC context from ChromaDB.
+6. Uses Gemini to generate the final report.
+
+## 4. Stop the services
+
+```bash
+docker compose down
+```
+
+The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.

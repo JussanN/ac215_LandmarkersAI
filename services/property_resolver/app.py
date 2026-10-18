@@ -8,6 +8,9 @@ from .schemas import PropertyResolution, ResolveAddressRequest
 
 app = FastAPI(title="LandmarkersAI Property Resolver", version="0.1.0")
 
+@app.get("/")
+def root():
+    return {"message": "Property Resolver API is running"}
 
 @app.get("/health")
 def health() -> dict[str, str]:
