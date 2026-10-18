@@ -83,7 +83,7 @@ Rename it to: LPC_Permit_Application_Information_YYYYMMDD
 
 Use `YYYYMMDD` to represent the date of the downloaded data snapshot.
 
-### Step B: Chunk, Embbed and Ingest the RAG sources
+### Step B: Chunk, Embed and Ingest the RAG sources
 
 Install the RAG environment and build the local ChromaDB index:
 
