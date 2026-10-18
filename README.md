@@ -78,7 +78,7 @@ uv run --project data/preparation --locked \
 
 ### Step C: Add and index the RAG sources
 
-Create the RAG input directory:
+Create the RAG input directory if it does not exist:
 
 ```bash
 mkdir -p services/rag_service/input-datasets
