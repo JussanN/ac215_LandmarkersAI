@@ -1,7 +1,7 @@
 # LPC data workflow
 
-The data pipeline downloads complete NYC LPC source datasets, preserves every
-raw source column, adds normalized columns, and writes separate train,
+The data pipeline downloads LPC permits received from 2019 onward (the earliest
+period used by this model), preserves every raw source column, adds normalized columns, and writes separate train,
 validation, and test CSVs. It uses ordinary CSV files and pandas.
 
 ## Datasets
@@ -34,13 +34,20 @@ them with:
 uv run --project data/ingestion --locked dvc checkout
 ```
 
-To download a new source snapshot instead:
+To download a new source snapshot instead, use the one-time job. It fetches
+permits whose `received_date` is on or after 2019-01-01 and the complete building
+dataset needed for current property matching.
 
 ```bash
 uv run --project data/ingestion --locked python -m data.ingestion.run_ingestion
 uv run --project data/ingestion --locked dvc add data/datasets/raw/lpc_permits.csv
 uv run --project data/ingestion --locked dvc add data/datasets/raw/lpc_buildings.csv
 ```
+
+The Compose ingestion job (`docker compose --profile data-refresh run --rm
+ingestion`) runs these two `dvc add` commands after a successful download.
+Review and commit the changed `.dvc` pointer files along with any intentional
+snapshot refresh.
 
 Ingestion requires network access to NYC Open Data. It retries temporary HTTP
 failures and leaves an existing dataset unchanged when a download fails.
@@ -65,6 +72,10 @@ uv run --project data/ingestion --locked dvc add data/datasets/modeling/train.cs
 uv run --project data/ingestion --locked dvc add data/datasets/modeling/validation.csv
 uv run --project data/ingestion --locked dvc add data/datasets/modeling/test.csv
 ```
+
+The Compose preparation job (`docker compose --profile data-refresh run --rm
+preparation`) performs the same five `dvc add` commands after preparation
+succeeds. The DVC cache remains local unless the team configures a shared remote.
 
 The default modeling cohorts are:
 
@@ -96,17 +107,6 @@ cannot supply it reliably.
 Commission review is rare in the current modeling data. Use class-aware metrics
 such as Commission precision, recall, precision-recall AUC, and calibration rather
 than relying on overall accuracy.
-
-## Inspect the CSVs
-
-Run the small query demo:
-
-```bash
-uv run --project data/preparation --locked python -m data.query.demo_queries
-```
-
-The query functions accept an already loaded DataFrame when several filters need
-to reuse the same CSV.
 
 ## Prepare one proposed application
 

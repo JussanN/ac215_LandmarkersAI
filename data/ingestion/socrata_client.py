@@ -5,7 +5,9 @@ import requests
 from .config import PAGE_SIZE
 
 
-def fetch_dataset(api_url: str, page_size: int = PAGE_SIZE) -> list[dict]:
+def fetch_dataset(
+    api_url: str, page_size: int = PAGE_SIZE, *, where: str | None = None,
+) -> list[dict]:
     """Return source records in stable row-ID order without transforming them."""
     if page_size <= 0:
         raise ValueError("page_size must be positive")
@@ -15,9 +17,12 @@ def fetch_dataset(api_url: str, page_size: int = PAGE_SIZE) -> list[dict]:
     while True:
         for attempt in range(3):
             try:
+                params = {"$limit": page_size, "$offset": offset, "$order": ":id"}
+                if where:
+                    params["$where"] = where
                 response = requests.get(
                     api_url,
-                    params={"$limit": page_size, "$offset": offset, "$order": ":id"},
+                    params=params,
                     timeout=120,
                 )
             except (requests.ConnectionError, requests.Timeout):

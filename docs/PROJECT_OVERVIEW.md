@@ -78,20 +78,10 @@ The original raw and prepared files remain available for other analysis.
 
 ## 3. Look up existing permits and buildings
 
-`data/query` contains small Python functions that load CSVs and return matching
-rows as pandas DataFrames. `data/query/permits.py` searches raw permits by exact
-borough, block, or address. `data/query/buildings.py` searches prepared
-buildings by BBL or borough/block/lot. To see examples, run:
-
-```bash
-uv run --project data/preparation --locked python -m data.query.demo_queries
-```
-
-These are local, exact-match queries. They do not yet rank similar proposals,
-filter comparable permits by date, use a database, or expose a permit-search
-API. Because permit queries read the raw CSV, callers must use the raw source
-values when filtering them; the prepared permit CSV is the right starting point
-for a future agent-facing search that uses normalized values.
+`data/query/buildings.py` contains the local exact-match building lookups used
+by proposal preparation. It searches prepared buildings by BBL or
+borough/block/lot. Comparable-permit search remains a future task; it does not
+yet rank similar proposals, filter by date, use a database, or expose an API.
 
 ## 4. Resolve a new property and prepare a proposal
 

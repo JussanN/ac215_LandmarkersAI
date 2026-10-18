@@ -11,6 +11,12 @@ BUILDING_API_URL = f"{SOCRATA_BASE_URL}/{BUILDING_DATASET_ID}.json"
 
 PAGE_SIZE = 50000
 
+# The review-pathway model starts its training cohort in 2019.  Keeping the
+# source query aligned with that boundary avoids repeatedly downloading legacy
+# permits that cannot enter the current model datasets.
+PERMIT_START_DATE = "2019-01-01T00:00:00.000"
+PERMIT_WHERE = f"received_date >= '{PERMIT_START_DATE}'"
+
 RAW_DATA_DIR = Path("data/datasets/raw")
 PERMIT_OUTPUT_PATH = RAW_DATA_DIR / "lpc_permits.csv"
 BUILDING_OUTPUT_PATH = RAW_DATA_DIR / "lpc_buildings.csv"

@@ -1,4 +1,3 @@
-
 # pipeline -> rag -> chroma
 
 services:
@@ -37,7 +36,6 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
-
 
   # RAG API.
   # Handles retrieval, Gemini, grounding, and tracing.
@@ -78,7 +76,6 @@ services:
       retries: 5
       start_period: 20s
 
-
   # End-to-end pipeline script.
   # Runs preparation, CatBoost prediction, and calls rag:8000/query.
   pipeline:
@@ -106,6 +103,38 @@ services:
         "services.pipeline_runner.orchestrator"
       ]
 
+  # Optional data pipeline and model jobs. They do not run during normal Compose startup.
+  ingestion:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/ingestion/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+      - ./.dvc:/app/.dvc
+      - ./.git:/app/.git:ro
+    command: ["/bin/sh", "-c", "python -m data.ingestion.run_ingestion && dvc add data/datasets/raw/lpc_permits.csv data/datasets/raw/lpc_buildings.csv"]
+
+  preparation:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/preparation/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+      - ./.dvc:/app/.dvc
+      - ./.git:/app/.git:ro
+    command: ["/bin/sh", "-c", "python -m data.preparation.prepare_permits && python -m data.preparation.prepare_buildings && python -m data.preparation.build_model_dataset && dvc add data/datasets/prepared/lpc_permits.csv data/datasets/prepared/lpc_buildings.csv data/datasets/modeling/train.csv data/datasets/modeling/validation.csv data/datasets/modeling/test.csv"]
+
+  model-training:
+    profiles: ["training"]
+    build:
+      context: .
+      dockerfile: modeling/Dockerfile
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
+    command: ["python", "-m", "modeling.train_pathway_model", "all"]
 
 volumes:
   chroma_data:

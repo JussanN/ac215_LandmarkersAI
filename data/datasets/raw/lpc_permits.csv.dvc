@@ -1,5 +1,5 @@
 outs:
-- md5: 8a55f366dca38eb9d981fdb8278d82d8
-  size: 158477512
+- md5: a1bacd67a8ff3b216371747c1c67a51a
+  size: 45399212
   hash: md5
   path: lpc_permits.csv
