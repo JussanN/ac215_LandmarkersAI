@@ -71,9 +71,8 @@ Choose one option:
 - **Option 2:** Run the ingestion pipeline:
 
 ```bash
-uv sync --project data/ingestion --locked
-uv run --project data/ingestion --locked \
-  python -m data.ingestion.run_ingestion
+docker compose --profile data-refresh build ingestion
+docker compose --profile data-refresh run --rm ingestion
 ```
 This downloads the raw permit data to: data/datasets/raw. 
 
@@ -132,3 +131,26 @@ docker compose down
 ```
 
 The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.
+
+## Optional Docker Compose data and training jobs
+
+The `ingestion` and `preparation` services are optional one-shot jobs in the
+`data-refresh` profile. They do not run during a normal `docker compose up`.
+Run ingestion first to download the raw LPC permit and building snapshots, then
+run preparation to create the prepared datasets and model train, validation,
+and test splits:
+
+```bash
+docker compose --profile data-refresh build ingestion preparation
+docker compose --profile data-refresh run --rm ingestion
+docker compose --profile data-refresh run --rm preparation
+```
+
+The `model-training` service is also an optional one-shot job, in the
+`training` profile. Run it after preparation when you intend to retrain the
+pathway model and update the generated artifacts:
+
+```bash
+docker compose --profile training build model-training
+docker compose --profile training run --rm model-training
+```

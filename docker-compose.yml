@@ -62,6 +62,42 @@ services:
       - app-net
     # internal only on app-net; reachable as http://rag_service:8001
 
+  # Optional one-shot jobs. They are excluded from normal `docker compose up`
+  # and persist their outputs in the repository through bind mounts.
+  ingestion:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/ingestion/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+    command: ["python", "-m", "data.ingestion.run_ingestion"]
+
+  preparation:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/preparation/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        python -m data.preparation.prepare_permits &&
+        python -m data.preparation.prepare_buildings &&
+        python -m data.preparation.build_model_dataset
+
+  model-training:
+    profiles: ["training"]
+    build:
+      context: .
+      dockerfile: modeling/Dockerfile
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
+    command: ["python", "-m", "modeling.train_pathway_model", "all"]
+
 networks:
   app-net:
     name: app-net
