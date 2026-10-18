@@ -1,46 +1,26 @@
-# Use the official Debian-hosted Python image
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim
 
-ARG DEBIAN_PACKAGES="build-essential curl"
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# Prevent apt from showing prompts
-ENV DEBIAN_FRONTEND=noninteractive
-# Python wants UTF-8 locale
-ENV LANG=C.UTF-8
-# Tell Python to disable buffering so we don't lose any logs.
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy
 
-# Tell uv to copy packages from the wheel into the site-packages
-ENV UV_LINK_MODE=copy
-ENV UV_PROJECT_ENVIRONMENT=/home/app/.venv
+WORKDIR /app/rag_service
 
-# Ensure we have an up to date baseline, install dependencies and
-# create a user so we don't run the app as root
-RUN set -ex; \
-    for i in $(seq 1 8); do mkdir -p "/usr/share/man/man${i}"; done && \
-    apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends $DEBIAN_PACKAGES && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    pip install --no-cache-dir --upgrade pip && \
-    pip install uv && \
-    useradd -ms /bin/bash app -d /home/app -u 1000 && \
-    mkdir -p /app && \
-    chown app:app /app
+# Copy manifests and sync dependencies
+COPY services/rag_service/pyproject.toml services/rag_service/uv.lock ./
+RUN uv sync --locked --no-install-project
 
-# Switch to the new user
-USER app
-WORKDIR /app
+# Copy data and code
+COPY data/ /app/data/
+COPY services/rag_service/ .
 
-# Copy dependency files first for better layer caching
-COPY --chown=app:app pyproject.toml uv.lock* ./
+# Final project sync
+RUN uv sync --locked
 
-# Install dependencies in a separate layer for better caching
-RUN uv sync --frozen
+RUN echo "Building RAG service container..."
 
-# Copy the rest of the source code
-COPY --chown=app:app . ./
-
-# Entry point
-ENTRYPOINT ["/bin/bash","docker-entrypoint.sh"]
+# Default execution command
+CMD ["uv", "run", "--no-sync", "python", "-m", "src.app"]
