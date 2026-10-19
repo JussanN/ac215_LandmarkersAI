@@ -52,12 +52,12 @@ services:
     environment:
       PORT: "8001"
       GCP_PROJECT: ${GCP_PROJECT}
-      GOOGLE_APPLICATION_CREDENTIALS: /app/llm-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
       PYTHONUNBUFFERED: "1"
       CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
     volumes:
       - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
-      - ../secrets/llm-service-account.json:/app/llm-service-account.json:ro
+      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
     networks:
       - app-net
     # internal only on app-net; reachable as http://rag_service:8001
