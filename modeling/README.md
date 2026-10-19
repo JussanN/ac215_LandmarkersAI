@@ -1,204 +1,103 @@
 # Review-pathway modeling
 
-This folder trains a prototype that estimates the probability that an LPC permit
-application follows the Commission review pathway. A Staff/Commission-risk label
-is derived from that probability with a separately stored operating threshold.
+This folder trains a prototype model that estimates the likelihood that an LPC permit application will require Commission review. The model converts that probability into either a Staff or Commission-risk label using a separately saved decision threshold. See ac215_LandmarkersAI/artifacts/models/lpc_pathway/prototype-2025-v1/thresholds.json.
 
-## Selected prototype
+## Problem, target, and data contract
 
-The official course prototype is `prototype-2025-v1`: the 34-feature compact
-CatBoost model with sigmoid calibration and `BALANCED` as its default operating
-mode. Its status is `PROTOTYPE`.
+The prototype estimates `P(Commission review | application information)` for LPC permit applications. `review_type` is encoded as Commission = 1 and Staff = 0, from the approved `regulation_type` mapping. It is a screening model: its thresholded output is `COMMISSION_RISK` or `STAFF`, not a legal or final review decision.
 
-It was selected using the declared 2024-only rule: compact CatBoost had 2024
-PR-AUC `0.3665`, compared with `0.3579` for full CatBoost, while using 34 rather
-than 161 features. Full CatBoost later performed better on the 2025 development
-test (`0.3785` versus `0.3586`), so the choice must be checked on a future
-untouched holdout rather than changed using 2025.
+| Period | Role | Rows | Commission | Staff |
+| --- | --- | ---: | ---: | ---: |
+| 2019–2023 | training | 34,007 | 490 (1.44%) | 33,517 |
+| 2024 | validation | 6,588 | 102 (1.55%) | 6,486 |
+| 2025 | development test | 7,054 | 142 (2.01%) | 6,912 |
 
-## Setup and commands
+`data.preparation.modeling_policy` assigns non-overlapping periods by received date and rejects repeated dockets across them. It also rejects decisions at or after the next-period cutoff, preventing labels unavailable at the simulated prediction time. The trainer validates date ranges and cross-split docket uniqueness. `review_type`, docket, decision date, regulation type, and a future regulation number are excluded from model features because they leak the outcome or identify cases. Vocabulary and category values are learned from training data only. The 2025 set was inspected during development, so it is a temporal development test, not a formal final holdout. In other words, we saw the 2025 data and analyzed it throughout development, so there could be bias introduced by the decisions made during the model training stage.
 
-Run commands from the repository root:
+## Pipeline and reproduction
+
+`modeling.train_pathway_model` reads the three modeling CSVs, expands `feature_work_tokens` to binary indicators, fits candidates, selects calibration and thresholds on 2024, evaluates 2025, and packages the selected bundle at `artifacts/models/lpc_pathway/prototype-2025-v1/`. `modeling.feature_selection` produces the recommendations used to define the compact feature set.
 
 ```bash
 uv sync --project modeling --locked
-
-# Reproduce feature selection when needed
 uv run --project modeling --locked python -m modeling.feature_selection
-
-# Train, evaluate, calibrate, select thresholds, and package the model
 uv run --project modeling --locked python -m modeling.train_pathway_model all
-
-# Run the focused tests
 uv run --project modeling --locked python -m pytest -q modeling/tests
 ```
 
-Feature selection saves only the recommended feature table and its readable
-summary in `artifacts/feature_selection`.
+Inputs comprise five categorical fields (`feature_borough`, `feature_borough_block`, and three designation flags) plus training-derived work-token indicators. The full schema has 161 features; the selected compact schema has 34. Feature selection reports the proposed-work group as the dominant signal: work-only validation PR-AUC was 0.3321, versus 0.0189 for location-only and 0.3569 for the full leakage-safe configuration. Its leading SHAP associations include `work_interior`, work modifiers, and `unknown_worktype_present`; these are predictive associations, not causal explanations.
 
-The `all` command compares a logistic baseline, a full CatBoost model, and a
-compact CatBoost model. CatBoost tuning is deliberately limited to a small grid.
-The models use the natural class distribution; class weights are disabled in the
-initial experiment.
+## Models and selected CatBoost configuration
 
-## Time periods and leakage controls
+The first baseline was an L2-regularized logistic regression with one-hot categorical preprocessing. It is a simple, interpretable benchmark for linear comparison. CatBoost was considered because it natively accepts string categorical variables and can model nonlinearities and interactions between work tokens, geography, and designation without one-hot encoding those categorical fields with high cardinality. It also has built in categorical encoding methods that avoid target leakage.
 
-The workflow uses the existing CSVs in `data/datasets/modeling`:
+### Why CatBoost was selected
 
-- 2019–2023: model training
-- 2024: hyperparameter selection, early stopping, calibration selection, and
-  threshold selection
-- 2025: development test after the 2024 choices are frozen
-- a future complete year: untouched final evaluation
+CatBoost was selected over the tested logistic regression baseline because it achieved better 2024 PR-AUC and can learn more complex relationships between work type, location, and designation. This project contains several categorical inputs: borough, block, and landmark designation flags, so CatBoost's native handling of categorical values reduces the need for manual one-hot encoding. This is particularly helpful for a data set with high cardinatliy features.
 
-The 2025 period has already been inspected during development, so it is not a
-pristine holdout. Target, regulation type, decision date, docket, and any future
-regulation number are excluded from model features. Work-token vocabulary and
-categorical preprocessing are learned from the training period only.
+The training search in `modeling/pathway_model_config.json` evaluates four small CatBoost settings and selects by 2024 PR-AUC. The shipped compact bundle uses:
 
-## Calibration and thresholds
+| Setting | Value | Meaning / status |
+| --- | --- | --- |
+| iterations | 300 | Explicit; maximum boosting rounds for the selected candidate. |
+| depth | 5 | Explicit; shallow tree depth limits interaction complexity. |
+| learning rate | 0.05 | Explicit; small additive update per round. |
+| `l2_leaf_reg` | 5 | Explicit L2 leaf regularization. |
+| loss | `Logloss` | Explicit in `catboost_model`; binary objective. |
+| random seed | 42 | Explicit for repeatable configured randomness. |
+| class weights | `null` | Explicitly disabled: training uses the natural rare-class distribution. |
+| early stopping | 40 rounds | Explicit; validation data drives stopping/model selection. |
+| categorical encoding | native CatBoost string categories | Explicit via `cat_features`; CatBoost handles its own categorical statistics. |
+| boosting type | CatBoost default (not configured) | The saved config/bundle do not state `Plain` or `Ordered`; do not infer it. |
+| grow policy | CatBoost default (not configured) | No non-symmetric grow policy is set; the repository does not explicitly assert symmetric trees. |
 
-Raw, sigmoid, and isotonic calibration are compared with out-of-fold predictions
-within 2024. The chosen calibrator is then fit on all 2024 predictions and applied
-unchanged to 2025. Selection considers Brier score, expected calibration error,
-and preservation of PR-AUC.
+The model also tested three other settings:
+- 250 rounds, depth 6, learning rate 0.05, L2 regularization 3
+- 400 rounds, depth 6, learning rate 0.03, L2 regularization 5
+- 250 rounds, depth 7, learning rate 0.05, L2 regularization 10
 
-The workflow does not assume that `0.5` is useful for this rare outcome. It derives
-`HIGH_RECALL`, `BALANCED`, and `HIGH_PRECISION` thresholds from configured 2024
-Commission-recall targets. Thresholds live in `thresholds.json`, separate from
-the CatBoost weights, so the application can choose an operating mode without
-retraining.
+The training code disables CatBoost output files and detailed training logs. Reproducing the model requires the saved configuration, random seed, training data, feature schema, work-type rules, model file, and calibration file. This will be added for future milestones with model re-training and versioning.
 
-`BALANCED` uses threshold `0.0314013487`, selected on 2024 validation data. It
-achieved Commission recall `65.7%`, Commission precision `12.8%`, and flagged
-`8.0%` of applications. It is the default because it balances Commission
-detection with prototype review workload. `HIGH_RECALL` and `HIGH_PRECISION`
-remain available when a different policy cost is appropriate.
+## Early experiments and results
 
-Evaluation tables are written to `artifacts/model_evaluation`. The versioned
-inference bundle is in `artifacts/models/lpc_pathway/prototype-2025-v1`.
+PR-AUC is primary because Commission cases are rare. Accuracy would be dominated by Staff cases. Results below use each candidate's selected calibration and its 2024 derived balanced threshold.
 
-## Inference
+| Candidate | Features | Calibration | 2024 PR-AUC | 2025 PR-AUC | 2024 precision / recall | 2025 precision / recall |
+| --- | ---: | --- | ---: | ---: | --- | --- |
+| Logistic L2 baseline | 161 | raw | 0.3176 | 0.3219 | 9.0% / 65.7% | 11.8% / 67.6% |
+| CatBoost full | 161 | sigmoid | 0.3579 | 0.3785 | 13.9% / 65.7% | 16.7% / 62.0% |
+| CatBoost compact | 34 | sigmoid | 0.3665 | 0.3586 | 12.8% / 65.7% | 16.4% / 62.0% |
 
-The model is already queryable locally. It accepts the six normalized fields in
-`proposal["model_inputs"]`, produced by `data.preparation.prepare_proposal`:
+Compact CatBoost was selected because it had a slightly higher 2024 PR-AUC than full CatBoost while using many fewer features. Full CatBoost scored better on the reviewed 2025 data, but the team did not switch models based on that development test alone.
 
-```text
-feature_work_tokens
-feature_borough
-feature_borough_block
-feature_is_individual_landmark
-feature_is_historic_district
-feature_is_scenic_landmark
-```
+The compact model’s performance dropped slightly in 2025: 
+- PR-AUC fell by 0.0079 
+- Brier score increased from 0.0119 to 0.0156. 
 
-Do not build these fields separately in the agent. Reuse `prepare_proposal` so
-address resolution, LPC-building lookup, and worktype normalization stay aligned
-with model training.
+For this reason, it remains a `PROTOTYPE` and will be tested on new 2026 data if CatBoost remains the baseline model.
 
-For local Python use:
+## Calibration, inference, and explanations
 
-```python
-from pathlib import Path
+The model tests three ways to adjust predicted probabilities: raw, sigmoid, and isotonic calibration. It uses five-fold testing within the 2024 validation data. It keeps methods with PR-AUC close to the raw model, then chooses the method with better probability accuracy. Sigmoid calibration was selected.
 
-from modeling.predictor import PathwayPredictor
+The sigmoid calibrator is trained on all 2024 predictions and then used unchanged for 2025 predictions. The saved model bundle includes the CatBoost model, calibration file, feature schema, thresholds, metadata, work-type rule hashes, and prototype settings.
 
-predictor = PathwayPredictor(
-    Path("artifacts/models/lpc_pathway/prototype-2025-v1")
-)
-result = predictor.predict(proposal["model_inputs"], operating_mode="BALANCED")
-print(result["commission_probability"])
-print(result["predicted_pathway"])
-print(result["operating_mode_definition"])
-print(result["model_version"])
-print(result["model_status"])
-```
+`BALANCED` is the default prediction mode. Its threshold is `0.0314013487` and it was chosen to find about 65% of 2024 Commission cases.
 
-`commission_probability` is the primary output. `predicted_pathway` is the
-policy-specific `STAFF` or `COMMISSION_RISK` classification derived from that
-probability and the selected operating-mode threshold.
+- In 2024, it flagged 8.0% of applications, with 12.8% precision and 65.7% recall.
+- In 2025, it flagged 7.6% of applications, with 16.4% precision and 62.0% recall.
 
-For a saved JSON object containing those six model inputs:
+The bundle also includes `HIGH_RECALL` and `HIGH_PRECISION` modes. These use different thresholds, so the team can change the review policy without retraining the model.
 
-```bash
-uv run --project modeling --locked python -m modeling.train_pathway_model predict \
-  --bundle artifacts/models/lpc_pathway/prototype-2025-v1 \
-  --input-json /path/to/model_inputs.json \
-  --operating-mode BALANCED
-```
+`PathwayPredictor.predict()` returns the adjusted Commission probability, selected mode and threshold, pathway label, and model versions. SHAP summaries show which features were important to the model’s prediction, but they do not show cause or provide a legal explanation.
 
-The predictor rejects missing fields, extra fields, malformed work tokens,
-unsupported low-cardinality categories, and schema mismatches. A valid unseen
-block remains supported by CatBoost.
+## Limits and future directions
 
-## Remaining work for agent queries
+Commission cases are rare, so results for small groups may not be reliable. Location features may partly reflect patterns from places the model has already seen. The rule-based work description system also cannot fully handle unknown wording, multiple work types, negation, or detailed qualifiers.
 
-The model is not yet connected to an agent service or HTTP endpoint. To use it in
-the application, the team should:
+Unknown work text is common: `unknown_worktype_present` appears in 18.0% of both 2024 and 2025 records, and in 17.0%–18.7% of yearly records from 2019–2025. This shows that the current rules do not cover all work descriptions. It does not show that free form descriptions are increasing.
 
-1. Add a small agent-side wrapper that calls `prepare_proposal(address, proposed_work)`
-   and then `predictor.predict(proposal["model_inputs"])`.
-2. Load `PathwayPredictor` once when the agent starts, using a configured,
-   read-only path to `artifacts/models/lpc_pathway/prototype-2025-v1`.
-3. Include the model runtime dependencies (`catboost`, `pandas`, and
-   `scikit-learn`) and the packaged bundle in the agent deployment.
-4. Handle unavailable GeoSearch, building-lookup, or model-bundle inputs clearly;
-   do not silently replace a failed prediction with a default result.
-5. Add one integration test proving that agent proposal preparation produces the
-   same inputs accepted by the packaged predictor.
+Two future directions are in scope:
 
-No retraining is required to query the current prototype. A separate prediction
-service is only needed later if multiple services need the model or if independent
-model deployment and scaling become necessary.
-
-The bundle version uses the simple convention `prototype-<last-data-year>-v<n>`.
-Increment `v<n>` when a new prototype bundle changes while using the same final
-data year.
-
-`model_version` identifies the complete prediction bundle: model weights, feature
-set, worktype transformation, calibrator, threshold definitions, and schema. It
-supports reproducibility, auditability, debugging, monitoring, historical
-comparison, and detection of behavior changes. The agent does not use the version
-as evidence for why one application received a prediction.
-
-## Model responsibility
-
-The model estimates:
-
-```text
-P(Commission review | information available at application time)
-```
-
-It provides one evidence source for the LPC agent. The agent should combine it
-with property resolution, designation data, master-plan logic, Title 63 evidence,
-precedents, and missing-evidence checks.
-
-The model does not determine legal compliance, give authoritative rule
-interpretations, identify the exact applicable regulation, decide whether a master
-plan supersedes general rules, replace regulatory retrieval, or make the final
-answer by itself. `COMMISSION_RISK` is a threshold-based screening classification.
-
-Use `commission_probability` as the probability output. Do not treat
-`1 - commission_probability` as generic model confidence. Future agent integration
-should remove a generic `model_confidence` field or define it using separately
-validated confidence metadata.
-
-## Limits
-
-Commission cases are rare, so subgroup results with few Commission examples are
-marked for caution. Location features can memorize past geography and must keep
-being checked on unseen blocks. Worktype normalization still produces unknown
-and ambiguous cases, and those indicators remain excluded from the compact model.
-The exact July 2024 rule effective date is not documented in this repository, so
-the pre/post comparison remains unavailable until `regulatory_change_date` is set
-in `pathway_model_config.json`. The modeling CSV also lacks BBL and historic
-district names, so those two detailed robustness analyses are reported as
-unavailable rather than inferred from other fields.
-
-Model probabilities and feature importance describe predictive associations,
-not causal explanations.
-
-The concise operational record is in
-[`prototype_model_summary.md`](../artifacts/model_evaluation/prototype_model_summary.md).
-Prioritized work after the course prototype is in
-[`post_prototype_improvement_plan.md`](../artifacts/model_evaluation/post_prototype_improvement_plan.md).
+1. Test a fine-tuned LLM classifier against CatBoost using the same evaluation data. An LLM may better understand plain language descriptions, multiple work types, negation, and qualifiers. However, it may need more labeled data, cost more to run, and be harder to explain and maintain. It should only replace CatBoost if testing shows a clear benefit. Work types are submitted in sentence-like descriptions, so it could be a good fit.
+2. Move model training, experiment tracking, and deployment to GCP. This is not implemented for milestone 2. The current model is trained locally and saved as `prototype-2025-v1`.

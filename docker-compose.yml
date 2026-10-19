@@ -9,7 +9,6 @@
 services:
   orchestrator:
     container_name: orchestrator
-    command: echo "Hello from Docker Compose!"
     build:
       context: .
       dockerfile: services/orchestrator/Dockerfile
@@ -52,15 +51,62 @@ services:
     environment:
       PORT: "8001"
       GCP_PROJECT: ${GCP_PROJECT}
-      GOOGLE_APPLICATION_CREDENTIALS: /app/llm-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
       PYTHONUNBUFFERED: "1"
       CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
     volumes:
       - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
-      - ../secrets/llm-service-account.json:/app/llm-service-account.json:ro
+      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
     networks:
       - app-net
     # internal only on app-net; reachable as http://rag_service:8001
+
+  # Optional one-shot job: build the local Chroma index from the RAG sources.
+  rag-index:
+    profiles: ["rag-setup"]
+    build:
+      context: .
+      dockerfile: services/rag_service/Dockerfile
+    volumes:
+      - ./services/rag_service/input-datasets:/app/rag_service/input-datasets:ro
+      - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
+    command: ["uv", "run", "--no-sync", "python", "-m", "src.chunker"]
+
+  # Optional one-shot jobs. They are excluded from normal `docker compose up`
+  # and persist their outputs in the repository through bind mounts.
+  ingestion:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/ingestion/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+    command: ["python", "-m", "data.ingestion.run_ingestion"]
+
+  preparation:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/preparation/Dockerfile
+    volumes:
+      - ./data/datasets:/app/data/datasets
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        python -m data.preparation.prepare_permits &&
+        python -m data.preparation.prepare_buildings &&
+        python -m data.preparation.build_model_dataset
+
+  model-training:
+    profiles: ["training"]
+    build:
+      context: .
+      dockerfile: modeling/Dockerfile
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
+    command: ["python", "-m", "modeling.train_pathway_model", "all"]
 
 networks:
   app-net:

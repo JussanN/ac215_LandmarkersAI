@@ -29,7 +29,11 @@ Run all commands from the repository root:
 ac215_LandmarkersAI/
 ```
 
-## 1. Prerequisites and GCP credentials
+## Shared prerequisites
+
+The prerequisites in this section are required for both application setup and application runtime.
+
+### 1. Prerequisites and GCP credentials
 
 Create a `secrets/` folder outside the repository and place the Google Cloud service-account key inside it:
 
@@ -54,7 +58,9 @@ The Docker Compose file should mount the credentials inside the container at:
 /secrets/llm-service-account.json
 ```
 
-## 2. Prepare the pipeline
+## Application setup
+
+This section describes the configuration and assets used to build and prepare the application.
 
 ### Step A - Obtain the NYC LPC Title 63 Rules PDF
 
@@ -66,42 +72,67 @@ Choose one option:
 
 ### Step B: Obtain the Historical Permits/Application CSV
 
-- **Option 1:** Donwload the [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview) and place it in: services/rag_services/input-datasets folder.
+- **Option 1:** Download the [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview) and place it in: services/rag_service/input-datasets folder.
 
 - **Option 2:** Run the ingestion pipeline:
 
 ```bash
-uv sync --project data/ingestion --locked
-uv run --project data/ingestion --locked \
-  python -m data.ingestion.run_ingestion
+docker compose --profile data-refresh build ingestion
+docker compose --profile data-refresh run --rm ingestion
 ```
 This downloads the raw permit data to: data/datasets/raw. 
 
 Copy the resulting CSV file to: services/rag_service/input-datasets/
 
-Rename it to: LPC_Permit_Application_Information_YYYYMMDD
+Rename it to: LPC_Permit_Application_Information_YYYYMMDD.csv
 
 Use `YYYYMMDD` to represent the date of the downloaded data snapshot.
 
-### Step B: Chunk, Embed and Ingest the RAG sources
+### Step C: Chunk, Embed and Ingest the RAG sources
 
-Install the RAG environment and build the local ChromaDB index:
+Build the RAG indexing job and create the local ChromaDB index:
 
 ```bash
-uv sync --project services/rag_service --locked
-uv run --directory services/rag_service --locked \
-  python -m src.chunker
+docker compose --profile rag-setup build rag-index
+docker compose --profile rag-setup run --rm rag-index
 ```
 This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
 
 Verify the database:
 
 ```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.verify_db
+docker compose --profile rag-setup run --rm rag-index \
+  uv run --no-sync python -m tests.verify_db
 ```
 
-## 3. Run the end-to-end pipeline
+### Step D: Prepare the data for the model
+
+The `preparation` service is an optional one-shot job in the `data-refresh`
+profile. It does not run during a normal `docker compose up`. Run it after
+ingestion to create the prepared datasets and model train, validation, and test
+splits:
+
+```bash
+docker compose --profile data-refresh build preparation
+docker compose --profile data-refresh run --rm preparation
+```
+
+### Step E: Train the model
+
+The `model-training` service is an optional one-shot job in the `training`
+profile. Run it after preparation when you intend to retrain the pathway model
+and update the generated artifacts:
+
+```bash
+docker compose --profile training build model-training
+docker compose --profile training run --rm model-training
+```
+
+## Run the property proposal application
+
+Follow the instructions in this section to start and run the application.
+
+### 3. Run the end-to-end pipeline
 
 Build and start the services:
 
@@ -109,12 +140,7 @@ Build and start the services:
 docker compose up -d 
 ```
 
-Start the Orchestrator and run it:
-
-```bash
-docker compose run orchestrator bash
-python -m services.orchestrator.app
-```
+The Orchestrator is available at <http://127.0.0.1:8080/docs>.
 
 The orchestrator coordinates the workflow:
 
@@ -125,7 +151,7 @@ The orchestrator coordinates the workflow:
 5. Retrieves relevant LPC context from ChromaDB.
 6. Uses Gemini to generate the final report.
 
-## 4. Stop the services
+### 4. Stop the services
 
 ```bash
 docker compose down
