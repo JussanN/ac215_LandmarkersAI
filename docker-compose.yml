@@ -61,6 +61,17 @@ services:
       - app-net
     # internal only on app-net; reachable as http://rag_service:8001
 
+  # Optional one-shot job: build the local Chroma index from the RAG sources.
+  rag-index:
+    profiles: ["rag-setup"]
+    build:
+      context: .
+      dockerfile: services/rag_service/Dockerfile
+    volumes:
+      - ./services/rag_service/input-datasets:/app/rag_service/input-datasets:ro
+      - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
+    command: ["uv", "run", "--no-sync", "python", "-m", "src.chunker"]
+
   # Optional one-shot jobs. They are excluded from normal `docker compose up`
   # and persist their outputs in the repository through bind mounts.
   ingestion:

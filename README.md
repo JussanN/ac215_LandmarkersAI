@@ -90,20 +90,19 @@ Use `YYYYMMDD` to represent the date of the downloaded data snapshot.
 
 ### Step C: Chunk, Embed and Ingest the RAG sources
 
-Install the RAG environment and build the local ChromaDB index:
+Build the RAG indexing job and create the local ChromaDB index:
 
 ```bash
-uv sync --project services/rag_service --locked
-uv run --directory services/rag_service --locked \
-  python -m src.chunker
+docker compose --profile rag-setup build rag-index
+docker compose --profile rag-setup run --rm rag-index
 ```
 This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
 
 Verify the database:
 
 ```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.verify_db
+docker compose --profile rag-setup run --rm rag-index \
+  uv run --no-sync python -m tests.verify_db
 ```
 
 ### Step D: Prepare the data for the model
