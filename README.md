@@ -141,12 +141,7 @@ Build and start the services:
 docker compose up -d 
 ```
 
-Start the Orchestrator and run it:
-
-```bash
-docker compose run orchestrator bash
-python -m services.orchestrator.app
-```
+The Orchestrator is available at <http://127.0.0.1:8080/docs>.
 
 The orchestrator coordinates the workflow:
 
