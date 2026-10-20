@@ -77,6 +77,7 @@ ocker compose --profile data-refresh run --rm --build preparation
 ### Step C - Extract the Historical Permits CSV
 
 Extract lpc_permits.zip inside: services/rag_service/input-datasets/
+
 This creates the required file: services/rag_service/input-datasets/lpc_permits.csv
 
 ### Step D: Chunk, Embed and Ingest the RAG sources
