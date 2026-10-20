@@ -57,14 +57,14 @@ def prepare_proposal(address: str, proposed_work: str) -> dict:
         property_info.bbl
         or (property_info.borough and property_info.block and property_info.lot)
     )
-    # if can_lookup:
-    #     matches, lookup_method = _lookup_buildings(
-    #         property_info, load_prepared_buildings()
-    #     )
-    # else:
-    #     matches, lookup_method = pd.DataFrame(), "NO_MATCH"
+    if can_lookup:
+        matches, lookup_method = _lookup_buildings(
+            property_info, load_prepared_buildings()
+        )
+    else:
+        matches, lookup_method = pd.DataFrame(), "NO_MATCH"
 
-    matches, lookup_method = pd.DataFrame(), "NO_MATCH" ## TODO: MEGHAN 
+    # matches, lookup_method = pd.DataFrame(), "NO_MATCH" ## TODO: MEGHAN 
 
     model_inputs = {
         "feature_work_tokens": work_feature_tokens(proposed_work),

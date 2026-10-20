@@ -87,7 +87,12 @@ The sigmoid calibrator is trained on all 2024 predictions and then used unchange
 - In 2024, it flagged 8.0% of applications, with 12.8% precision and 65.7% recall.
 - In 2025, it flagged 7.6% of applications, with 16.4% precision and 62.0% recall.
 
-The bundle also includes `HIGH_RECALL` and `HIGH_PRECISION` modes. These use different thresholds, so the team can change the review policy without retraining the model.
+The bundle also includes the following modes:
+- `HIGH_RECALL` — flags more potential Commission cases; more false positives.
+- `BALANCED` — default; balances detection with review volume.
+- `HIGH_PRECISION` — flags fewer cases; requires stronger evidence before predicting Commission.
+
+These modes use different thresholds, so the team can change the review policy without retraining the model.
 
 `PathwayPredictor.predict()` returns the adjusted Commission probability, selected mode and threshold, pathway label, and model versions. SHAP summaries show which features were important to the model’s prediction, but they do not show cause or provide a legal explanation.
 
