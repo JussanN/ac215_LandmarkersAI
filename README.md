@@ -58,39 +58,33 @@ The Docker Compose file should mount the credentials inside the container at:
 
 This section describes the configuration and assets used to build and prepare the application.
 
-### Step A - Obtain the NYC LPC Title 63 Rules PDF
-
-Copy the existing file from data/datasets/raw to services/rag_service/input-datasets/
-
-### Step B: Obtain the Historical Permits/Application CSV
+### Step A: Obtain the Historical Permits/Application CSV
 
 Run the ingestion pipeline that downloads the raw permit data to: data/datasets/raw.
 
 ```bash
-docker compose --profile data-refresh build ingestion
-docker compose --profile data-refresh run --rm ingestion
+docker compose --profile data-refresh run --rm --build ingestion
 ```
 
-Copy the resulting CSV file to: services/rag_service/input-datasets/
-
-**Ensure that the folder contains exactly one rules PDF and one historical permits CSV.**
-
-### Step C: Prepare Processed data
+### Step B: Prepare Processed data
 
 Run the data preparation script to normalize datasets for address resolution and CatBoost model inference:
 
 ```bash
-docker compose --profile data-refresh build preparation
-docker compose --profile data-refresh run --rm preparation
+ocker compose --profile data-refresh run --rm --build preparation
 ```
+
+### Step C - Extract the Historical Permits CSV
+
+Extract lpc_permits.zip inside: services/rag_service/input-datasets/
+This creates the required file: services/rag_service/input-datasets/lpc_permits.csv
 
 ### Step D: Chunk, Embed and Ingest the RAG sources
 
 Build the RAG indexing job and create the local ChromaDB index:
 
 ```bash
-docker compose --profile rag-setup build rag-index
-docker compose --profile rag-setup run --rm rag-index
+docker compose --profile rag-setup run --rm --build rag-index
 ```
 This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
 
