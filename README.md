@@ -105,29 +105,6 @@ docker compose --profile rag-setup run --rm rag-index \
   uv run --no-sync python -m tests.verify_db
 ```
 
-### Step D: Prepare the data for the model
-
-The `preparation` service is an optional one-shot job in the `data-refresh`
-profile. It does not run during a normal `docker compose up`. Run it after
-ingestion to create the prepared datasets and model train, validation, and test
-splits:
-
-```bash
-docker compose --profile data-refresh build preparation
-docker compose --profile data-refresh run --rm preparation
-```
-
-### Step E: Train the model
-
-The `model-training` service is an optional one-shot job in the `training`
-profile. Run it after preparation when you intend to retrain the pathway model
-and update the generated artifacts:
-
-```bash
-docker compose --profile training build model-training
-docker compose --profile training run --rm model-training
-```
-
 ## Run the property proposal application
 
 Follow the instructions in this section to start and run the application.
@@ -158,3 +135,30 @@ docker compose down
 ```
 
 The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.
+
+## Model Training
+
+To replicate model training, follow the steps below. Future milestones will have more options for retraining and versioning the model.x
+
+## 1. Prepare the data for the model
+
+The `preparation` service is an optional one-shot job in the `data-refresh`
+profile. It does not run during a normal `docker compose up`. Run it after
+ingestion to create the prepared datasets and model train, validation, and test
+splits:
+
+```bash
+docker compose --profile data-refresh build preparation
+docker compose --profile data-refresh run --rm preparation
+```
+
+## 2. Train the model
+
+The `model-training` service is an optional one-shot job in the `training`
+profile. Run it after preparation when you intend to retrain the pathway model
+and update the generated artifacts:
+
+```bash
+docker compose --profile training build model-training
+docker compose --profile training run --rm model-training
+```
