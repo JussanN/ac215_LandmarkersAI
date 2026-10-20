@@ -68,7 +68,7 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
         reader = csv.DictReader(file)
 
         for idx, row in enumerate(reader):
-            # Optional row cap for fast development/benchmarking
+            # Optional row cap for fast development/benchmarking.
             if max_rows and idx >= max_rows:
                 print(
                     f"Reached max_rows limit ({max_rows}). "
@@ -76,34 +76,52 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
                 )
                 break
 
-            # Format record into a narrative text block.
+            # Support both uppercase and lowercase CSV column names.
+            docket = row.get("docket") or "N/A"
+            address = row.get("address") or "N/A"
+            work_types = (
+                row.get("WorkTypes")
+                or row.get("worktypes")
+                or "N/A"
+            )
+            landmark = (
+                row.get("LMNameType")
+                or row.get("lmnametype")
+                or "N/A"
+            )
+            borough = (
+                row.get("Borough")
+                or row.get("borough")
+                or "N/A"
+            )
+            regulation_type = row.get("regulation_type") or "N/A"
+
+            # Format the record into a narrative text block.
             doc_text = (
                 f"LPC PERMIT PRECEDENT RECORD:\n"
-                f"Docket Number: {row.get('docket', 'N/A')}\n"
-                f"Address: {row.get('address', 'N/A')}\n"
-                f"Work Type: {row.get('WorkTypes', 'N/A')}\n"
-                f"Historic District / Landmark: "
-                f"{row.get('LMNameType', 'N/A')}\n"
-                f"Borough: {row.get('Borough', 'N/A')}\n"
-                f"Regulation Result: "
-                f"{row.get('regulation_type', 'N/A')}\n"
+                f"Docket Number: {docket}\n"
+                f"Address: {address}\n"
+                f"Work Type: {work_types}\n"
+                f"Historic District / Landmark: {landmark}\n"
+                f"Borough: {borough}\n"
+                f"Regulation Result: {regulation_type}\n"
             )
 
             metadata = {
                 "type": "permit",
-                "docket": str(row.get("docket", "")),
-                "address": str(row.get("address", "")),
-                "district": str(row.get("LMNameType", "")),
-                "borough": str(row.get("Borough", "")),
-                "work_types": str(row.get("WorkTypes", "")),
-                "regulation_type": str(row.get("regulation_type", "")),
+                "docket": str(docket),
+                "address": str(address),
+                "district": str(landmark),
+                "borough": str(borough),
+                "work_types": str(work_types),
+                "regulation_type": str(regulation_type),
             }
 
             documents.append(doc_text)
             metadatas.append(metadata)
             ids.append(f"permit_{idx}")
 
-            # Batch execution trigger
+            # Batch execution trigger.
             if len(documents) >= batch_size:
                 collection.upsert(
                     documents=documents,
@@ -117,10 +135,10 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
                     f"Total ingested: {total_processed} rows"
                 )
 
-                # Clear batch buffer
+                # Clear batch buffers.
                 documents, metadatas, ids = [], [], []
 
-        # Upsert remaining buffer elements
+        # Upsert remaining records.
         if documents:
             collection.upsert(
                 documents=documents,
@@ -149,8 +167,8 @@ def run_full_ingestion(data_dir: Path = None):
 
     # Get the latest csv file in the folder. This solves for permits csv file downloaded in different days.
     csv_files = sorted(
-    data_dir.glob("LPC_Permit_Application_Information_*.csv")
-)
+    data_dir.glob("*.csv")
+    )
     if not csv_files:
         raise FileNotFoundError(
             f"No permit CSV found in {data_dir}"
