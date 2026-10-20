@@ -6,18 +6,13 @@ on a New York City landmark is likely to receive staff or Commission review.
 The active prototype contains these independent components:
 
 - `data/ingestion`: downloads complete LPC permit and building CSVs.
-- `data/normalization`: contains reusable identifier, designation, date,
-  review-label, and worktype rules.
-- `data/preparation`: builds prepared and modeling CSVs and prepares proposal
-  inputs.
+- `data/normalization`: contains reusable identifier, designation, date, review-label, and worktype rules.
+- `data/preparation`: builds prepared and modeling CSVs and prepares proposal inputs.
 - `services/property_resolver`: resolves NYC addresses with public GeoSearch.
 - `modeling`: contains the separate environment for model training.
 - `services/rag_service`: teammate-owned retrieval work with its own environment.
 
-See [data/README.md](data/README.md) for the current data workflow and modeling
-dataset contract. See [services/rag_service/README.md](services/rag_service/README.md) 
-for the current RAG system. Each independently managed component has its own `pyproject.toml`
-and `uv.lock`; the repository is not a uv workspace.
+See [data/README.md](data/README.md) for the current data workflow and modeling dataset contract. See [services/rag_service/README.md](services/rag_service/README.md) for the current RAG system. Each independently managed component has its own `pyproject.toml` and `uv.lock`; the repository is not a uv workspace.
 
 ## End-to-End Containerized Pipeline
 
@@ -142,10 +137,7 @@ To replicate model training, follow the steps below. Future milestones will have
 
 ## 1. Prepare the data for the model
 
-The `preparation` service is an optional one-shot job in the `data-refresh`
-profile. It does not run during a normal `docker compose up`. Run it after
-ingestion to create the prepared datasets and model train, validation, and test
-splits:
+The `preparation` service is an optional one-shot job in the `data-refresh` profile. It does not run during a normal `docker compose up`. Run it after ingestion to create the prepared datasets and model train, validation, and test splits:
 
 ```bash
 docker compose --profile data-refresh build preparation
@@ -154,9 +146,7 @@ docker compose --profile data-refresh run --rm preparation
 
 ## 2. Train the model
 
-The `model-training` service is an optional one-shot job in the `training`
-profile. Run it after preparation when you intend to retrain the pathway model
-and update the generated artifacts:
+The `model-training` service is an optional one-shot job in the `training` profile. Run it after preparation when you intend to retrain the pathway model and update the generated artifacts:
 
 ```bash
 docker compose --profile training build model-training
