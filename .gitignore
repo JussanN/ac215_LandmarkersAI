@@ -1,6 +1,5 @@
 # RAG service data
 services/rag_service/input-datasets/*.csv
-services/rag_service/input-datasets/*.pdf
 services/rag_service/chroma_db/
 
 # LPC data and planning documents
