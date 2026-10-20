@@ -61,6 +61,16 @@ services:
       - app-net
     # internal only on app-net; reachable as http://rag_service:8001
 
+  ui:
+    container_name: ui
+    build:
+      context: ./services/ui
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8081:80"
+    networks:
+      - app-net
+
   # Optional one-shot job: build the local Chroma index from the RAG sources.
   rag-index:
     profiles: ["rag-setup"]
