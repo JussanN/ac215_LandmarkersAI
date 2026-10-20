@@ -54,6 +54,16 @@ The Docker Compose file should mount the credentials inside the container at:
 /secrets/llm-service-account.json
 ```
 
+## One-Command Pipeline Execution Option - Run the Complete Pipeline with Make Run 
+
+To understand how the end-to-end containerized pipeline produces the final report, you can run the steps below individually.
+
+Alternatively, run: 
+
+`make run`
+
+This executes the complete pipeline automatically, including the application setup and the property proposal application steps described below. Afterward, you can still test the API as described in **Step 3.A: Run the end-to-end pipeline**.
+
 ## 2. Application setup
 
 This section describes the configuration and assets used to build and prepare the application.
