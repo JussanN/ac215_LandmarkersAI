@@ -58,7 +58,11 @@ The Docker Compose file should mount the credentials inside the container at:
 
 To understand how the end-to-end containerized pipeline produces the final report, you can run the steps below individually.
 
-Alternatively, run: 
+Alternatively, extract lpc_permits.zip inside: services/rag_service/input-datasets/
+
+This creates the required file: services/rag_service/input-datasets/lpc_permits.csv
+
+Then run: 
 
 `make run`
 
