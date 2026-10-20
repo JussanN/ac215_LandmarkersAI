@@ -71,7 +71,7 @@ docker compose --profile data-refresh run --rm --build ingestion
 Run the data preparation script to normalize datasets for address resolution and CatBoost model inference:
 
 ```bash
-ocker compose --profile data-refresh run --rm --build preparation
+Docker compose --profile data-refresh run --rm --build preparation
 ```
 
 ### Step C - Extract the Historical Permits CSV
