@@ -12,6 +12,7 @@ The active prototype contains these independent components:
 - `modeling`: contains the separate environment for model training.
 - `services/rag_service`: teammate-owned retrieval work with its own environment.
 - `services/orchestrator`: Contains the orchestration service, which coordinates property resolution, model prediction, RAG retrieval, and final report generation.
+- `services/ui`: front-end with placeholder values
 
 See [data/README.md](data/README.md) for the current data workflow and modeling dataset contract. See [services/rag_service/README.md](services/rag_service/README.md) for the current RAG system. Each independently managed component has its own `pyproject.toml` and `uv.lock`; the repository is not a uv workspace.
 
@@ -54,7 +55,7 @@ The Docker Compose file should mount the credentials inside the container at:
 /secrets/llm-service-account.json
 ```
 
-## One-Command Pipeline Execution Option - Run the Complete Pipeline with Make Run 
+## One-Command Pipeline Execution Option - Run the Complete Pipeline with Make Run
 
 To understand how the end-to-end containerized pipeline produces the final report, you can run the steps below individually.
 
@@ -62,7 +63,7 @@ Alternatively, extract lpc_permits.zip inside: services/rag_service/input-datase
 
 This creates the required file: services/rag_service/input-datasets/lpc_permits.csv
 
-Then run: 
+Then run:
 
 `make run`
 
@@ -101,6 +102,7 @@ Build the RAG indexing job and create the local ChromaDB index:
 ```bash
 docker compose --profile rag-setup run --rm --build rag-index
 ```
+
 This step reads the PDF and CSV, creates document chunks, generates Chroma embeddings, and stores them in the local Chroma database.
 
 Verify the database:
@@ -119,7 +121,7 @@ Follow the instructions in this section to start and run the application.
 Build and start the services:
 
 ```bash
-docker compose up -d 
+docker compose up -d
 ```
 
 The Orchestrator is available at <http://127.0.0.1:8080/docs>.
@@ -140,6 +142,8 @@ The orchestrator coordinates the workflow:
 5. Retrieves relevant LPC context from ChromaDB.
 6. Uses Gemini to generate the final report.
 
+The front-end is available at <http://127.0.0.1:8081/>.
+
 ### Step B: Stop the services
 
 ```bash
@@ -147,7 +151,6 @@ docker compose down
 ```
 
 The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.
-
 
 ## Model Training
 
