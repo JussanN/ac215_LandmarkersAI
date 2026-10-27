@@ -6,13 +6,13 @@ services:
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
       GCS_DATA_PREFIX: landmarkers-data
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/data-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
       HOST_REPOSITORY_ROOT: /repository
       DVC_DISPOSABLE_CACHE: "1"
     volumes:
       - .:/app
       - .:/repository
-      - ../secrets:/secrets:ro
+      - ${HOME}/.config/gcloud/application_default_credentials.json:/credentials/application_default_credentials.json:ro
     devices:
       - /dev/fuse:/dev/fuse
     cap_add:
@@ -25,7 +25,7 @@ services:
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
       GCS_DATA_PREFIX: landmarkers-data
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/data-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["python", "-m", "data.ingestion.run_ingestion"]
 
   preparation:
@@ -33,7 +33,7 @@ services:
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
       GCS_DATA_PREFIX: landmarkers-data
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/data-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["python", "-m", "data.preparation.prepare_buildings"]
 
   dvc:
@@ -41,5 +41,5 @@ services:
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
       GCS_DATA_PREFIX: landmarkers-data
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/data-service-account.json
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["data-command", "status"]

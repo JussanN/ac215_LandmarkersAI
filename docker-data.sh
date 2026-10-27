@@ -11,9 +11,10 @@ case "$command" in
         ;;
 esac
 
-credentials="../secrets/data-service-account.json"
+credentials="$HOME/.config/gcloud/application_default_credentials.json"
 if [ ! -r "$credentials" ]; then
-    echo "Expected readable GCS service-account key at $credentials" >&2
+    echo "No user Application Default Credentials found at $credentials" >&2
+    echo "Run: gcloud auth application-default login" >&2
     exit 2
 fi
 

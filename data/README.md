@@ -97,17 +97,27 @@ the live prefix.
 
 ## Running the data jobs with Docker
 
-The normal GCS-backed release workflow is explicit. The repository and service
-account key must be siblings at `../secrets/data-service-account.json`. Run
-these commands from the repository root:
+The normal GCS-backed release workflow is explicit. Each developer first signs
+in with their own Google account, once per local machine:
+
+```sh
+gcloud auth application-default login
+```
+
+This creates the user ADC file at
+`~/.config/gcloud/application_default_credentials.json`, which
+Compose mounts this file read-only into the runner. Grant each user an IAM role
+on the bucket that can list, read, create, update, and delete objects (for
+example, Storage Object Admin when that level of access is appropriate). Then
+run these commands from the repository root:
 
 ```bash
-sh docker-data.sh shell
-sh docker-data.sh ingest
-sh docker-data.sh prepare
-sh docker-data.sh snapshot
-sh docker-data.sh status
-sh docker-data.sh refresh
+docker compose -f compose.data.yaml run --rm --build runner /bin/sh
+docker compose -f compose.data.yaml run --rm --build runner data-command ingest
+docker compose -f compose.data.yaml run --rm --build runner data-command prepare
+docker compose -f compose.data.yaml run --rm --build runner data-command snapshot
+docker compose -f compose.data.yaml run --rm --build runner data-command status
+docker compose -f compose.data.yaml run --rm --build runner data-command refresh
 ```
 
 `refresh` runs ingestion, preparation, and snapshot together in an authenticated

@@ -22,10 +22,11 @@ if [ ! -r "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
     exit 2
 fi
 
-gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
+# The mounted file is a developer's Application Default Credentials (ADC),
+# created by `gcloud auth application-default login`. gcsfuse and DVC discover
+# it through GOOGLE_APPLICATION_CREDENTIALS; do not activate a service account.
 mkdir -p /mnt/gcs_data
-gcsfuse --implicit-dirs --key-file "$GOOGLE_APPLICATION_CREDENTIALS" \
-    "$GCS_BUCKET_NAME" /mnt/gcs_data
+gcsfuse --implicit-dirs "$GCS_BUCKET_NAME" /mnt/gcs_data
 
 live_dir="/mnt/gcs_data/$GCS_DATA_PREFIX"
 mkdir -p "$live_dir/raw" "$live_dir/prepared" "$live_dir/modeling"
