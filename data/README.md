@@ -85,9 +85,9 @@ Because of large percentage of unknown designations, future milestones will incl
 
 ## Storage and versioning
 
-Current data live at `gs://ac215-landmarkersai-data/landmarkers-data/`, split
+Current data live at `gs://ac215-landmarkersai-data/datasets/`, split
 between `raw`, `prepared`, and `modeling`. The bucket is mounted at
-`/mnt/gcs_data` inside the data runner, then its `landmarkers-data` prefix is
+`/mnt/gcs_data` inside the data runner, then its `datasets` prefix is
 bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
 
 DVC tracks each dataset through a nearby `.dvc` pointer file. Immutable DVC
@@ -131,8 +131,8 @@ run `dvc checkout` against the live mounted path; restore historical data in an
 isolated workspace instead.
 
 `ingest-rules` downloads the official LPC Rules PDF to
-`gs://ac215-landmarkersai-data/rag/lpc_rules/`. The PDF is also a DVC output;
-the first `snapshot` creates its `.dvc` pointer automatically.
+`gs://ac215-landmarkersai-data/datasets/rag/lpc_rules/`. The PDF is also a DVC
+output; the first `snapshot` creates its `.dvc` pointer automatically.
 
 Check the results with:
 

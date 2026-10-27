@@ -19,7 +19,7 @@ See [data/README.md](data/README.md) for the current data workflow and modeling 
 ## Data pipeline and release runner
 
 The LPC batch pipeline is separate from normal application startup. Its current
-CSV outputs live in the private GCS bucket `gs://ac215-landmarkersai-data/landmarkers-data/`. Immutable DVC objects live
+CSV outputs live in the private GCS bucket `gs://ac215-landmarkersai-data/datasets/`. Immutable DVC objects live
 at `gs://ac215-landmarkersai-data/dvc-store`. A dedicated Docker runner mounts the live prefix with GCS FUSE at `/app/data/datasets`, so the Python pipeline uses ordinary filesystem paths.
 
 The runner uses each developer's Google user Application Default Credentials (ADC), not a data service-account key. Before using it on a machine, sign in once with the Google account that has the required bucket permissions:
@@ -46,7 +46,7 @@ docker compose -f compose.data.yaml run --rm --build runner data-command refresh
 tag. Do not run `dvc checkout` against the mounted live dataset directory; restore historical data in an isolated checkout instead.
 
 `ingest-rules` downloads the official LPC Rules PDF to
-`gs://ac215-landmarkersai-data/rag/lpc_rules/`. The PDF is the eighth DVC
+`gs://ac215-landmarkersai-data/datasets/rag/lpc_rules/`. It is the eighth DVC
 output and is included in `snapshot`; its first snapshot creates the tracked
 `.dvc` pointer automatically.
 

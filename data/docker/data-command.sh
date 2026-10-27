@@ -16,10 +16,9 @@ RULES_PDF="data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_C
 HOST_REPOSITORY_ROOT="${HOST_REPOSITORY_ROOT:-/repository}"
 
 stage_pointers() {
-    allow_new_rules_pointer="${1:-false}"
     for dataset in $DATASETS; do
         if [ ! -f "$HOST_REPOSITORY_ROOT/$dataset.dvc" ]; then
-            if [ "$dataset" = "$RULES_PDF" ] && [ "$allow_new_rules_pointer" = "true" ]; then
+            if [ "$dataset" = "$RULES_PDF" ]; then
                 echo "Creating first DVC pointer for LPC Rules PDF"
                 continue
             fi
@@ -37,8 +36,7 @@ unstage_pointers() {
 }
 
 snapshot() {
-    # The rules pointer is bootstrapped on its first successful snapshot.
-    stage_pointers true
+    stage_pointers
     trap unstage_pointers EXIT INT TERM
     for dataset in $DATASETS; do
         dvc add "$dataset"

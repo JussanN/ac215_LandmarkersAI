@@ -11,7 +11,8 @@ from tempfile import NamedTemporaryFile
 from .config import LPC_RULES_FILENAME, LPC_RULES_URL
 
 GCS_MOUNT = Path(os.getenv("GCS_BUCKET_MOUNT", "/mnt/gcs_data"))
-RULES_DIRECTORY = GCS_MOUNT / "rag" / "lpc_rules"
+GCS_DATA_PREFIX = os.getenv("GCS_DATA_PREFIX", "datasets")
+RULES_DIRECTORY = GCS_MOUNT / GCS_DATA_PREFIX / "rag" / "lpc_rules"
 RULES_OUTPUT = RULES_DIRECTORY / LPC_RULES_FILENAME
 RETRIES = 3
 CHUNK_SIZE = 1024 * 1024

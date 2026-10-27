@@ -5,7 +5,7 @@ services:
       dockerfile: data/docker/Dockerfile
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
-      GCS_DATA_PREFIX: landmarkers-data
+      GCS_DATA_PREFIX: datasets
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
       HOST_REPOSITORY_ROOT: /repository
       DVC_DISPOSABLE_CACHE: "1"
@@ -24,7 +24,7 @@ services:
     extends: runner
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
-      GCS_DATA_PREFIX: landmarkers-data
+      GCS_DATA_PREFIX: datasets
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["python", "-m", "data.ingestion.run_ingestion"]
 
@@ -32,7 +32,7 @@ services:
     extends: runner
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
-      GCS_DATA_PREFIX: landmarkers-data
+      GCS_DATA_PREFIX: datasets
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["python", "-m", "data.preparation.prepare_buildings"]
 
@@ -40,6 +40,6 @@ services:
     extends: runner
     environment:
       GCS_BUCKET_NAME: ac215-landmarkersai-data
-      GCS_DATA_PREFIX: landmarkers-data
+      GCS_DATA_PREFIX: datasets
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
     command: ["data-command", "status"]
