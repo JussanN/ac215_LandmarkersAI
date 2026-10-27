@@ -34,8 +34,8 @@ objects (for example, the bucket-level Storage Object Admin role when appropriat
 From the repository root, use the explicit release commands:
 
 ```sh
-docker compose -f compose.data.yaml run --rm --build runner /bin/sh
 docker compose -f compose.data.yaml run --rm --build runner data-command ingest
+docker compose -f compose.data.yaml run --rm --build runner data-command ingest-rules
 docker compose -f compose.data.yaml run --rm --build runner data-command prepare
 docker compose -f compose.data.yaml run --rm --build runner data-command snapshot
 docker compose -f compose.data.yaml run --rm --build runner data-command status
@@ -44,6 +44,11 @@ docker compose -f compose.data.yaml run --rm --build runner data-command refresh
 
 `refresh` is the usual release path. `snapshot` copies updated `.dvc` pointers back to the checkout but deliberately does not create a Git commit or tag. After reviewing the change, commit it and create an annotated `data-YYYY-MM-DD`
 tag. Do not run `dvc checkout` against the mounted live dataset directory; restore historical data in an isolated checkout instead.
+
+`ingest-rules` downloads the official LPC Rules PDF to
+`gs://ac215-landmarkersai-data/rag/lpc_rules/`. The PDF is the eighth DVC
+output and is included in `snapshot`; its first snapshot creates the tracked
+`.dvc` pointer automatically.
 
 ## End-to-End Containerized Pipeline
 

@@ -36,6 +36,7 @@ pandas; it does not call a GCS SDK.
 | `data/datasets/modeling/train.csv` | Training rows |
 | `data/datasets/modeling/validation.csv` | Validation rows |
 | `data/datasets/modeling/test.csv` | Test rows |
+| `data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf` | Official LPC Rules source for RAG |
 
 
 `data.ingestion.run_ingestion` downloads both files to temporary staging files. It only replaces the current raw files after both downloads finish successfully. Downloads use 50,000-row pages, a stable Socrata row-ID order, and retry temporary connection and server errors up to three times.
@@ -114,6 +115,7 @@ run these commands from the repository root:
 ```bash
 docker compose -f compose.data.yaml run --rm --build runner /bin/sh
 docker compose -f compose.data.yaml run --rm --build runner data-command ingest
+docker compose -f compose.data.yaml run --rm --build runner data-command ingest-rules
 docker compose -f compose.data.yaml run --rm --build runner data-command prepare
 docker compose -f compose.data.yaml run --rm --build runner data-command snapshot
 docker compose -f compose.data.yaml run --rm --build runner data-command status
@@ -121,11 +123,16 @@ docker compose -f compose.data.yaml run --rm --build runner data-command refresh
 ```
 
 `refresh` runs ingestion, preparation, and snapshot together in an authenticated
-GCS-mounted container. Snapshot adds and pushes the seven declared CSVs and
+GCS-mounted container. Snapshot adds and pushes the seven declared CSVs plus
+the LPC Rules PDF and
 copies updated pointers back to the checkout. It does not commit or tag Git;
 afterward, commit the pointers and create an annotated `data-...` tag. Never
 run `dvc checkout` against the live mounted path; restore historical data in an
 isolated workspace instead.
+
+`ingest-rules` downloads the official LPC Rules PDF to
+`gs://ac215-landmarkersai-data/rag/lpc_rules/`. The PDF is also a DVC output;
+the first `snapshot` creates its `.dvc` pointer automatically.
 
 Check the results with:
 

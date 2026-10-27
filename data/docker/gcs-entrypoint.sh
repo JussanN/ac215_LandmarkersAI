@@ -33,6 +33,12 @@ mkdir -p "$live_dir/raw" "$live_dir/prepared" "$live_dir/modeling"
 mkdir -p /app/data/datasets
 mount --bind "$live_dir" /app/data/datasets
 
+# RAG source documents live outside the mutable model-data prefix, but expose
+# them below the same pipeline path so DVC can snapshot their content safely.
+rag_dir="/mnt/gcs_data/rag"
+mkdir -p "$rag_dir/lpc_rules" /app/data/datasets/rag
+mount --bind "$rag_dir" /app/data/datasets/rag
+
 if [ "${DVC_DISPOSABLE_CACHE:-}" = "1" ]; then
     mkdir -p /tmp/dvc-cache
     # Global configuration lives in the disposable container filesystem.  Do

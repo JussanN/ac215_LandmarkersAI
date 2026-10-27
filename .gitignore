@@ -10,6 +10,7 @@ data/datasets/prepared/lpc_*.csv
 data/datasets/prepared/.*.tmp
 data/datasets/modeling/*.csv
 data/datasets/modeling/*.tmp
+data/datasets/rag/**/*.pdf
 __pycache__/
 .pytest_cache/
 .venv/

@@ -4,9 +4,9 @@ set -eu
 
 command="${1:-}"
 case "$command" in
-    shell|ingest|prepare|snapshot|status|refresh) ;;
+    shell|ingest|ingest-rules|prepare|snapshot|status|refresh) ;;
     *)
-        echo "Usage: sh docker-data.sh {shell|ingest|prepare|snapshot|status|refresh}" >&2
+        echo "Usage: sh docker-data.sh {shell|ingest|ingest-rules|prepare|snapshot|status|refresh}" >&2
         exit 2
         ;;
 esac
