@@ -14,7 +14,9 @@ cleaning and standardization
 prepared CSV files and model-ready time splits
 ```
 
-The current pipeline uses local CSV files and pandas. It does not currently use a cloud data warehouse or cloud processing service.
+Current pipeline CSVs live in GCS and are mounted into the dedicated batch
+container with GCS FUSE. Pipeline code still uses ordinary local paths and
+pandas; it does not call a GCS SDK.
 
 ## Data sources and downloads
 
@@ -82,21 +84,38 @@ Because of large percentage of unknown designations, future milestones will incl
 
 ## Storage and versioning
 
-Data files are stored locally in `data/datasets/raw`, `data/datasets/prepared`, and `data/datasets/modeling`. The CSV files are ignored by Git as indicated in the gitignore file.
+Current data live at `gs://ac215-landmarkersai-data/landmarkers-data/`, split
+between `raw`, `prepared`, and `modeling`. The bucket is mounted at
+`/mnt/gcs_data` inside the data runner, then its `landmarkers-data` prefix is
+bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
 
-DVC tracks each dataset through a nearby `.dvc` pointer file. The pointer records the file path, MD5 checksum, and size. It only provides metadata, not the dataset itself. To restore a dataset, the actual CSV or the relevant DVC cache/remote must be available. The checked `.dvc/config` has no configured remote. There is no GCS mount, GCS bucket, or cloud DVC remote in this repository today, but it is planned for future milestones. See 'Planned GCS move' section below.
+DVC tracks each dataset through a nearby `.dvc` pointer file. Immutable DVC
+objects are stored separately at `gs://ac215-landmarkersai-data/dvc-store`;
+the live GCS prefix is never the reproducibility reference. The runner stages
+the Git-owned pointers temporarily during a snapshot so they cannot remain in
+the live prefix.
 
 ## Running the data jobs with Docker
 
-Run these commands from the repository root:
+The normal GCS-backed release workflow is explicit. The repository and service
+account key must be siblings at `../secrets/data-service-account.json`. Run
+these commands from the repository root:
 
 ```bash
-docker compose --profile data-refresh build ingestion preparation
-docker compose --profile data-refresh run --rm ingestion
-docker compose --profile data-refresh run --rm preparation
+sh docker-data.sh shell
+sh docker-data.sh ingest
+sh docker-data.sh prepare
+sh docker-data.sh snapshot
+sh docker-data.sh status
+sh docker-data.sh refresh
 ```
 
-Run ingestion first because preparation needs the raw files. Both jobs can write to `data/datasets` and update DVC pointers after a successful run. Ingestion needs internet access to NYC Open Data. Neither data job needs environment variables.
+`refresh` runs ingestion, preparation, and snapshot together in an authenticated
+GCS-mounted container. Snapshot adds and pushes the seven declared CSVs and
+copies updated pointers back to the checkout. It does not commit or tag Git;
+afterward, commit the pointers and create an annotated `data-...` tag. Never
+run `dvc checkout` against the live mounted path; restore historical data in an
+isolated workspace instead.
 
 Check the results with:
 
@@ -105,10 +124,6 @@ ls -lh data/datasets/raw data/datasets/prepared data/datasets/modeling
 dvc status
 ```
 
-IMPORTANT: The `ingestion` and `preparation` services are optional jobs in the `data-refresh` profile, so they do not run during normal `docker compose up`. The separate `model-training` job is in the `training` profile. Model training is also optionl. See MODEL_REPORT.md for more information.
-
-## Planned GCP move
-
-Moving data storage and processing to GCP is a future plan, not a current feature. The current system is local CSV files, pandas, and DVC metadata. Any move will keep the current version behavior and the same data cleaning rules for the CatBoost model.
-
-![alt text](../data/gcs_image.png)
+IMPORTANT: These data commands are one-off jobs and do not run during normal
+`docker compose up`. The serving containers consume already approved data and
+model versions; they do not refresh or mutate the pipeline outputs.
