@@ -82,24 +82,58 @@ services:
       - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
     command: ["uv", "run", "--no-sync", "python", "-m", "src.chunker"]
 
-  # Optional one-shot jobs. They are excluded from normal `docker compose up`
-  # and persist their outputs in the repository through bind mounts.
+  # Optional GCS-backed data jobs. They are excluded from normal `docker compose up`.
+  # The runner mounts gs://ac215-landmarkersai-data/datasets at /app/data/datasets;
+  # its companion host checkout is used only for Git-owned DVC pointer files.
+  runner: &data-runner
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/docker/Dockerfile
+    environment: &data-runner-environment
+      GCS_BUCKET_NAME: ac215-landmarkersai-data
+      GCS_DATA_PREFIX: datasets
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
+      HOST_REPOSITORY_ROOT: /repository
+      DVC_DISPOSABLE_CACHE: "1"
+    volumes: &data-runner-volumes
+      - .:/app
+      - .:/repository
+      - ${HOME}/.config/gcloud/application_default_credentials.json:/credentials/application_default_credentials.json:ro
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    privileged: true
+
+  # Narrower one-off jobs are retained for diagnostics; use `runner data-command`
+  # for the normal release workflow.
   ingestion:
     profiles: ["data-refresh"]
     build:
       context: .
-      dockerfile: data/ingestion/Dockerfile
-    volumes:
-      - ./data/datasets:/app/data/datasets
+      dockerfile: data/docker/Dockerfile
+    environment: *data-runner-environment
+    volumes: *data-runner-volumes
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    privileged: true
     command: ["python", "-m", "data.ingestion.run_ingestion"]
 
   preparation:
     profiles: ["data-refresh"]
     build:
       context: .
-      dockerfile: data/preparation/Dockerfile
-    volumes:
-      - ./data/datasets:/app/data/datasets
+      dockerfile: data/docker/Dockerfile
+    environment: *data-runner-environment
+    volumes: *data-runner-volumes
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    privileged: true
     command:
       - /bin/sh
       - -c
@@ -108,6 +142,20 @@ services:
         python -m data.preparation.prepare_buildings &&
         python -m data.preparation.build_model_dataset &&
         chmod -R a+rX /app/data/datasets/prepared
+
+  dvc:
+    profiles: ["data-refresh"]
+    build:
+      context: .
+      dockerfile: data/docker/Dockerfile
+    environment: *data-runner-environment
+    volumes: *data-runner-volumes
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    privileged: true
+    command: ["data-command", "status"]
 
   model-training:
     profiles: ["training"]

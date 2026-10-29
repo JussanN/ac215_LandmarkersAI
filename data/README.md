@@ -113,13 +113,13 @@ example, Storage Object Admin when that level of access is appropriate). Then
 run these commands from the repository root:
 
 ```bash
-docker compose -f compose.data.yaml run --rm --build runner /bin/sh
-docker compose -f compose.data.yaml run --rm --build runner data-command ingest
-docker compose -f compose.data.yaml run --rm --build runner data-command ingest-rules
-docker compose -f compose.data.yaml run --rm --build runner data-command prepare
-docker compose -f compose.data.yaml run --rm --build runner data-command snapshot
-docker compose -f compose.data.yaml run --rm --build runner data-command status
-docker compose -f compose.data.yaml run --rm --build runner data-command refresh
+docker compose --profile data-refresh run --rm --build runner /bin/sh
+docker compose --profile data-refresh run --rm --build runner data-command ingest
+docker compose --profile data-refresh run --rm --build runner data-command ingest-rules
+docker compose --profile data-refresh run --rm --build runner data-command prepare
+docker compose --profile data-refresh run --rm --build runner data-command snapshot
+docker compose --profile data-refresh run --rm --build runner data-command status
+docker compose --profile data-refresh run --rm --build runner data-command refresh
 ```
 
 `refresh` runs ingestion, preparation, and snapshot together in an authenticated

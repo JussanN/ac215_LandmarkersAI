@@ -34,12 +34,12 @@ objects (for example, the bucket-level Storage Object Admin role when appropriat
 From the repository root, use the explicit release commands:
 
 ```sh
-docker compose -f compose.data.yaml run --rm --build runner data-command ingest
-docker compose -f compose.data.yaml run --rm --build runner data-command ingest-rules
-docker compose -f compose.data.yaml run --rm --build runner data-command prepare
-docker compose -f compose.data.yaml run --rm --build runner data-command snapshot
-docker compose -f compose.data.yaml run --rm --build runner data-command status
-docker compose -f compose.data.yaml run --rm --build runner data-command refresh
+docker compose --profile data-refresh run --rm --build runner data-command ingest
+docker compose --profile data-refresh run --rm --build runner data-command ingest-rules
+docker compose --profile data-refresh run --rm --build runner data-command prepare
+docker compose --profile data-refresh run --rm --build runner data-command snapshot
+docker compose --profile data-refresh run --rm --build runner data-command status
+docker compose --profile data-refresh run --rm --build runner data-command refresh
 ```
 
 `refresh` is the usual release path. `snapshot` copies updated `.dvc` pointers back to the checkout but deliberately does not create a Git commit or tag. After reviewing the change, commit it and create an annotated `data-YYYY-MM-DD`
@@ -108,13 +108,13 @@ The data release runner is intentionally separate from application startup.
 Run the complete GCS-backed refresh only when approving new data:
 
 ```bash
-docker compose -f compose.data.yaml run --rm --build runner data-command refresh
+docker compose --profile data-refresh run --rm --build runner data-command refresh
 ```
 
 To examine the authenticated mount without changing data:
 
 ```bash
-docker compose -f compose.data.yaml run --rm --build runner /bin/sh
+docker compose --profile data-refresh run --rm --build runner /bin/sh
 ```
 
 ### Step B - Extract the Historical Permits CSV

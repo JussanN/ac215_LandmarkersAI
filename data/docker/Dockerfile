@@ -26,6 +26,9 @@ RUN pip install --no-cache-dir uv
 COPY data/ingestion/pyproject.toml data/ingestion/uv.lock /tmp/ingestion/
 RUN uv sync --project /tmp/ingestion --locked --no-install-project
 
+COPY data/preparation/pyproject.toml data/preparation/uv.lock /tmp/preparation/
+RUN uv sync --project /tmp/preparation --locked --no-install-project
+
 COPY . /app
 # Compose mounts the checkout at /app, so the commands used as the image
 # entrypoint must live outside /app and cannot be symlinks back into it.

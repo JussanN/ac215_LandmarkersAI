@@ -19,6 +19,6 @@ if [ ! -r "$credentials" ]; then
 fi
 
 if [ "$command" = shell ]; then
-    exec docker compose -f compose.data.yaml run --rm --build runner /bin/sh
+    exec docker compose --profile data-refresh run --rm --build runner /bin/sh
 fi
-exec docker compose -f compose.data.yaml run --rm --build runner data-command "$command"
+exec docker compose --profile data-refresh run --rm --build runner data-command "$command"
