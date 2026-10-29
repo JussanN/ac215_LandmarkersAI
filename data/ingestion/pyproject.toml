@@ -8,3 +8,6 @@ dependencies = [
     "dvc",
     "dvc-gs",
 ]
+
+[dependency-groups]
+dev = ["pytest>=9.1.1"]
