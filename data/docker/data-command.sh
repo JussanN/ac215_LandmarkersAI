@@ -61,7 +61,6 @@ status() {
 prepare() {
     python -m data.preparation.prepare_permits
     python -m data.preparation.prepare_buildings
-    python -m data.preparation.build_model_dataset
 }
 
 ingest() {

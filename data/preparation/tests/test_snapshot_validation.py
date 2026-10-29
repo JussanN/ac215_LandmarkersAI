@@ -81,3 +81,32 @@ def test_snapshot_adds_only_shared_datasets(tmp_path: Path) -> None:
         "dvc push",
         "dvc status",
     ]
+
+
+def test_prepare_runs_only_shared_preparation_modules(tmp_path: Path) -> None:
+    commands = tmp_path / "commands.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    python = bin_dir / "python"
+    python.write_text("#!/bin/sh\necho python \"$@\" >> \"$CALL_LOG\"\n")
+    python.chmod(0o755)
+
+    script = Path(__file__).resolve().parents[3] / "data/docker/data-command.sh"
+    environment = {
+        **os.environ,
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "CALL_LOG": str(commands),
+    }
+    result = subprocess.run(
+        ["sh", str(script), "prepare"],
+        cwd=tmp_path,
+        env=environment,
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert commands.read_text().splitlines() == [
+        "python -m data.preparation.prepare_permits",
+        "python -m data.preparation.prepare_buildings",
+    ]
