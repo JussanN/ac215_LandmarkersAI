@@ -7,9 +7,6 @@ data/datasets/raw/lpc_permits.csv
 data/datasets/raw/lpc_buildings.csv
 data/datasets/prepared/lpc_permits.csv
 data/datasets/prepared/lpc_buildings.csv
-data/datasets/modeling/train.csv
-data/datasets/modeling/validation.csv
-data/datasets/modeling/test.csv
 data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf
 '
 RULES_PDF="data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf"
