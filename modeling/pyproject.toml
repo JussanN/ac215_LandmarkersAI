@@ -8,6 +8,7 @@ dependencies = [
     "pandas>=2.3.3",
     "scikit-learn>=1.7,<2",
     "scipy>=1.18.1",
+    "wandb>=0.31.0",
 ]
 
 [dependency-groups]

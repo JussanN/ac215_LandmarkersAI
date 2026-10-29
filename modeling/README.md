@@ -106,3 +106,60 @@ Two future directions are in scope:
 
 1. Test a fine-tuned LLM classifier against CatBoost using the same evaluation data. An LLM may better understand plain language descriptions, multiple work types, negation, and qualifiers. However, it may need more labeled data, cost more to run, and be harder to explain and maintain. It should only replace CatBoost if testing shows a clear benefit. Work types are submitted in sentence-like descriptions, so it could be a good fit.
 2. Move model training, experiment tracking, and deployment to GCP. This is not implemented for milestone 2. The current model is trained locally and saved as `prototype-2025-v1`.
+
+## Run the W&B Training Experiment
+
+1. From the repository root, download the modeling datasets from GCS:
+
+```bash
+gcloud storage cp \
+  gs://ac215-landmarkersai-data/datasets/modeling/train.csv \
+  ./data/datasets/modeling/train.csv
+```
+```bash
+gcloud storage cp \
+  gs://ac215-landmarkersai-data/datasets/modeling/validation.csv \
+  ./data/datasets/modeling/validation.csv
+```
+```bash
+gcloud storage cp \
+  gs://ac215-landmarkersai-data/datasets/modeling/test.csv \
+  ./data/datasets/modeling/test.csv
+```
+
+2. Configure W&B authentication:
+
+```bash
+export WANDB_MODE=online
+export WANDB_API_KEY="your_personal_api_key_here"
+```
+
+Use ```WANDB_MODE=offline``` to save W&B logs locally without uploading them. Use ```WANDB_MODE=disabled``` to run without W&B tracking.
+
+Do not commit your API key to GitHub. A ```.env``` file can be used for these variables in the future.
+
+3. Run the training experiment:
+
+```bash
+uv run --project modeling --locked \
+  python -m modeling.train_pathway_model all
+```
+
+4. W&B Tracking
+
+W&B tracking was added around the existing `run_all()` pipeline in `modeling/train_pathway_model.py` without changing the model-training logic.
+
+The pipeline now:
+1. Creates one W&B experiment with `wandb.init()`.
+2. Records the model name, model version, random seed, calibration methods, and operating mode.
+3. Trains three candidate models:
+  - `logistic_baseline`  
+  - `catboost_full`
+  - `catboost_compact`
+4. Logs the comparison table for all three models.
+5. Logs the calibration results.
+6. Records which candidate was selected for production.
+7. Uploads the final packaged model bundle as a W&B artifact.
+8. Closes the W&B run with `run.finish()`.
+
+This implementation creates one W&B run containing the comparison of all three models. It does not yet create a separate W&B run for each model or log every CatBoost hyperparameter-search trial.

@@ -21,3 +21,6 @@ data/tests/*
 
 # Secrets
 .env
+
+# wandb
+wandb/
