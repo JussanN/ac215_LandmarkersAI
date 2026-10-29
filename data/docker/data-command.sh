@@ -36,6 +36,7 @@ unstage_pointers() {
 }
 
 snapshot() {
+    python -m data.preparation.validation
     stage_pointers
     trap unstage_pointers EXIT INT TERM
     for dataset in $DATASETS; do

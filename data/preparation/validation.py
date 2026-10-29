@@ -8,6 +8,7 @@ prepared outputs, and invalid normalized-date fields.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -46,6 +47,7 @@ DATE_STATUS_COLUMNS = (
     ("issue_date_parsed", "issue_date_parse_status"),
 )
 VALID_DATE_STATUSES = {"VALID", "MISSING", "INVALID"}
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
@@ -165,3 +167,25 @@ def validate_shared_data(paths: SharedDataPaths) -> dict[str, dict[str, int]]:
         name: asdict(summary) if isinstance(summary, DatasetSummary) else summary
         for name, summary in report.items()
     }
+
+
+def default_shared_data_paths() -> SharedDataPaths:
+    """Return the ordinary repository locations used by the shared runner."""
+    datasets = REPO_ROOT / "data/datasets"
+    return SharedDataPaths(
+        raw_permits=datasets / "raw/lpc_permits.csv",
+        raw_buildings=datasets / "raw/lpc_buildings.csv",
+        prepared_permits=datasets / "prepared/lpc_permits.csv",
+        prepared_buildings=datasets / "prepared/lpc_buildings.csv",
+        rules_pdf=datasets / "rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+    )
+
+
+def main() -> None:
+    """Validate the shared runner's current files before a DVC snapshot."""
+    report = validate_shared_data(default_shared_data_paths())
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
