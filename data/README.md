@@ -2,7 +2,10 @@
 
 ## Workflow
 
-This pipeline builds the data used by the LPC review-pathway prototype. It downloads public LPC data, keeps the original records, adds cleaned fields, and creates separate data files for model training, validation, and testing.
+This shared pipeline builds the versioned LPC source data used by the prototype.
+It downloads public LPC data, keeps the original records, and adds cleaned
+fields. Model training splits are prepared separately; shared refreshes do not
+create or update them.
 
 ```text
 NYC Open Data
@@ -11,7 +14,9 @@ raw permit and building CSV files
     ↓
 cleaning and standardization
     ↓
-prepared CSV files and model-ready time splits
+prepared CSV files and rules PDF
+    ↓
+validated DVC snapshot
 ```
 
 Current pipeline CSVs live in GCS and are mounted into the dedicated batch
@@ -33,9 +38,6 @@ pandas; it does not call a GCS SDK.
 | `data/datasets/raw/lpc_buildings.csv` | Complete LPC building source snapshot |
 | `data/datasets/prepared/lpc_permits.csv` | Raw permit columns plus normalized columns |
 | `data/datasets/prepared/lpc_buildings.csv` | Raw building columns plus normalized identifiers and designations |
-| `data/datasets/modeling/train.csv` | Training rows |
-| `data/datasets/modeling/validation.csv` | Validation rows |
-| `data/datasets/modeling/test.csv` | Test rows |
 | `data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf` | Official LPC Rules source for RAG |
 
 
@@ -53,7 +55,9 @@ The buildings download includes the full source dataset. The checked snapshot ha
 - is_individual_landmark = True
 - is_historic_district = True
 
-`data/preparation/build_model_dataset.py` filters prepared permits and writes files for the model:
+`data/preparation/build_model_dataset.py` contains the existing model-split logic. Shared refreshes no longer run it or update model-split files. The legacy `train.csv`, `validation.csv`, and `test.csv` files and their `.dvc` pointers remain available unchanged until the separate Phase 3 dataset-preparation workflow replaces them.
+
+The existing builder filters prepared permits and writes files for the model:
 
 | File | Received-date period | Checked rows / Commission rows |
 | --- | --- | ---: |
@@ -85,16 +89,10 @@ Because of large percentage of unknown designations, future milestones will incl
 
 ## Storage and versioning
 
-Current data live at `gs://ac215-landmarkersai-data/datasets/`, split
-between `raw`, `prepared`, and `modeling`. The bucket is mounted at
-`/mnt/gcs_data` inside the data runner, then its `datasets` prefix is
-bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
+Shared data live at `gs://ac215-landmarkersai-data/datasets/`, split between `raw`, `prepared`, and `rag`. The bucket is mounted at `/mnt/gcs_data` inside the data runner, then its `datasets` prefix is bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
 
-DVC tracks each dataset through a nearby `.dvc` pointer file. Immutable DVC
-objects are stored separately at `gs://ac215-landmarkersai-data/dvc-store`;
-the live GCS prefix is never the reproducibility reference. The runner stages
-the Git-owned pointers temporarily during a snapshot so they cannot remain in
-the live prefix.
+DVC snapshots the two raw CSVs, two prepared CSVs, and rules PDF through nearby `.dvc` pointer files. Immutable DVC objects are stored separately at `gs://ac215-landmarkersai-data/dvc-store`. The live GCS prefix is never the
+reproducibility reference. The live GCS folder holds actual data files. The .dvc pointer files belong in Git, not in that live data folder.
 
 ## Running the data jobs with Docker
 
@@ -105,39 +103,19 @@ in with their own Google account, once per local machine:
 gcloud auth application-default login
 ```
 
-This creates the user ADC file at
-`~/.config/gcloud/application_default_credentials.json`, which
-Compose mounts this file read-only into the runner. Grant each user an IAM role
-on the bucket that can list, read, create, update, and delete objects (for
-example, Storage Object Admin when that level of access is appropriate). Then
-run these commands from the repository root:
+This creates the user ADC file at `~/.config/gcloud/application_default_credentials.json`, which Compose mounts this file read-only into the runner. Grant each user an IAM role on the bucket that can list, read, create, update, and delete objects (for example, Storage Object Admin when that level of access is appropriate). Then
+refresh approved shared data from the repository root. The launcher checks for ADC credentials and uses the canonical Compose runner:
 
 ```bash
-docker compose --profile data-refresh run --rm --build runner /bin/sh
-docker compose --profile data-refresh run --rm --build runner data-command ingest
-docker compose --profile data-refresh run --rm --build runner data-command ingest-rules
-docker compose --profile data-refresh run --rm --build runner data-command prepare
-docker compose --profile data-refresh run --rm --build runner data-command snapshot
-docker compose --profile data-refresh run --rm --build runner data-command status
-docker compose --profile data-refresh run --rm --build runner data-command refresh
+sh docker-data.sh refresh
 ```
 
-`refresh` runs ingestion, preparation, and snapshot together in an authenticated
-GCS-mounted container. Snapshot adds and pushes the seven declared CSVs plus
-the LPC Rules PDF and
-copies updated pointers back to the checkout. It does not commit or tag Git;
-afterward, commit the pointers and create an annotated `data-...` tag. Never
-run `dvc checkout` against the live mounted path; restore historical data in an
-isolated workspace instead.
-
-`ingest-rules` downloads the official LPC Rules PDF to
-`gs://ac215-landmarkersai-data/datasets/rag/lpc_rules/`. The PDF is also a DVC
-output; the first `snapshot` creates its `.dvc` pointer automatically.
+`refresh` runs ingestion, shared preparation, validation, and snapshot together in an authenticated GCS-mounted container. Snapshot validates the current files before it adds and pushes the two raw CSVs, two prepared CSVs, and rules PDF. Then it copies updated pointers back to the checkout. It does not commit or tag Git. After review, commit the pointers and create an annotated `data-...` tag. Never run `dvc checkout` against the live mounted path; restore historical data in an isolated workspace instead.
 
 Check the results with:
 
 ```bash
-ls -lh data/datasets/raw data/datasets/prepared data/datasets/modeling
+ls -lh data/datasets/raw data/datasets/prepared data/datasets/rag/lpc_rules
 dvc status
 ```
 
