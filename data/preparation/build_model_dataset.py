@@ -76,6 +76,8 @@ def build_model_datasets(
     prepared: Path,
     outputs: Mapping[str, Path],
     splits: SplitDates,
+    *,
+    sort_by: tuple[str, ...] = (),
 ) -> DatasetBuildSummary:
     """Build train, validation, and test CSVs from one prepared-permits file.
 
@@ -110,10 +112,15 @@ def build_model_datasets(
     if empty_splits:
         raise ValueError(f"The selected dates produced empty sets: {', '.join(empty_splits)}")
 
-    split_rows = {
-        split: write_csv(pd.DataFrame(rows[split], dtype=object), Path(outputs[split]))
-        for split in OUTPUTS
-    }
+    split_rows = {}
+    for split in OUTPUTS:
+        frame = pd.DataFrame(rows[split], dtype=object)
+        if sort_by:
+            missing = set(sort_by) - set(frame.columns)
+            if missing:
+                raise ValueError(f"Cannot sort model output by missing columns: {sorted(missing)}")
+            frame = frame.sort_values(list(sort_by), kind="stable").reset_index(drop=True)
+        split_rows[split] = write_csv(frame, Path(outputs[split]))
     return DatasetBuildSummary(split_rows=split_rows, eligibility_counts=dict(counts))
 
 
