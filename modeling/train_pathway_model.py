@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import pickle
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from .calibration import (
     threshold_metrics,
     threshold_table,
 )
+from .dataset_manifest import load_dataset_manifest, manifest_dataset_paths
 from .feature_selection import logistic_pipeline
 from .model_features import ModelFeatureTransformer
 from .predictor import PathwayPredictor
@@ -78,17 +80,40 @@ def period_label(period: list[str]) -> str:
     return f"{period[0]} to {period[1]} (exclusive)"
 
 
-def load_data(config: dict) -> dict[str, pd.DataFrame]:
-    """Read the train, validation, and development-test CSVs."""
-    paths = {
-        "train": config["data_directory"] / "train.csv",
-        "validation": config["data_directory"] / "validation.csv",
-        "development_test": config["data_directory"] / "test.csv",
-    }
+def load_data(config: dict, dataset_manifest: Path | None = None) -> dict[str, pd.DataFrame]:
+    """Read verified manifest datasets, or the temporary legacy fixed paths."""
+    if dataset_manifest is None:
+        warnings.warn(
+            "Training from data/datasets/modeling is a temporary legacy path; "
+            "use --dataset-manifest for new dataset-preparation runs.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        paths = {
+            "train": config["data_directory"] / "train.csv",
+            "validation": config["data_directory"] / "validation.csv",
+            "development_test": config["data_directory"] / "test.csv",
+        }
+    else:
+        paths = manifest_dataset_paths(dataset_manifest)
     return {
         name: pd.read_csv(path, dtype=str, keep_default_na=False)
         for name, path in paths.items()
     }
+
+
+def apply_manifest_periods(config: dict, manifest: dict) -> dict:
+    """Use split boundaries from the dataset contract, not training settings."""
+    try:
+        splits = manifest["dataset_preparation"]["resolved_config"]["splits"]
+        periods = {
+            "train": [splits["train_start"], splits["validation_start"]],
+            "validation": [splits["validation_start"], splits["test_start"]],
+            "development_test": [splits["test_start"], splits["test_end"]],
+        }
+    except (KeyError, TypeError) as error:
+        raise ValueError("Dataset manifest is missing resolved split dates") from error
+    return {**config, "periods": periods}
 
 
 def encode_target(frame: pd.DataFrame, config: dict) -> pd.Series:
@@ -684,6 +709,7 @@ def package_model(
     comparison: pd.DataFrame,
     thresholds: dict,
     config: dict,
+    dataset_manifest: dict | None = None,
 ) -> Path:
     """Save the selected model, calibrator, schema, and thresholds together."""
     directory = config["model_directory"]
@@ -724,6 +750,8 @@ def package_model(
         "categorical_handling": "CatBoost native string categories",
         "parameters": candidate.parameters,
     }
+    if dataset_manifest is not None:
+        metadata["dataset_manifest"] = dataset_manifest
     metadata = apply_prototype_metadata(metadata, prototype)
     (directory / "model_metadata.json").write_text(json.dumps(metadata, indent=2))
     (directory / "feature_schema.json").write_text(
@@ -744,12 +772,19 @@ def package_model(
 
 
 
-def run_all(config_path: Path = DEFAULT_CONFIG) -> Path:
+def run_all(
+    config_path: Path = DEFAULT_CONFIG,
+    dataset_manifest_path: Path | None = None,
+) -> Path:
     """Train candidates, choose with 2024 data, inspect 2025, and save one bundle."""
     config = load_config(config_path)
+    dataset_manifest = None
+    if dataset_manifest_path is not None:
+        dataset_manifest = load_dataset_manifest(dataset_manifest_path)
+        config = apply_manifest_periods(config, dataset_manifest)
     output = config["evaluation_directory"]
     output.mkdir(parents=True, exist_ok=True)
-    data = load_data(config)
+    data = load_data(config, dataset_manifest_path)
     validate_temporal_data(data, config)
     target = {split: encode_target(frame, config) for split, frame in data.items()}
     full_transformer, compact_transformer = load_feature_sets(data["train"], config)
@@ -817,7 +852,7 @@ def run_all(config_path: Path = DEFAULT_CONFIG) -> Path:
     unknown.to_csv(output / "unknown_worktype_diagnostics.csv", index=False)
     # Reload the saved bundle once to catch a mismatch between training and inference.
     bundle = package_model(
-        selected, comparison, threshold_document, config,
+        selected, comparison, threshold_document, config, dataset_manifest,
     )
     loaded = PathwayPredictor(bundle)
     sample_input = {
@@ -839,6 +874,7 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["all", "predict"])
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--dataset-manifest", type=Path)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--input-json", type=Path)
     parser.add_argument("--operating-mode")
@@ -849,7 +885,7 @@ def main() -> None:
     """Run training or score one saved JSON application."""
     args = arguments()
     if args.command == "all":
-        run_all(args.config)
+        run_all(args.config, args.dataset_manifest)
         return
     if args.bundle is None or args.input_json is None:
         raise SystemExit("predict requires --bundle and --input-json")

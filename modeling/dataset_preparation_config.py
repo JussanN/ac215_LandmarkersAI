@@ -48,6 +48,24 @@ class DatasetPreparationConfig:
             "TEST": self.test_filename,
         }
 
+    def to_dict(self) -> dict:
+        """Return the fully resolved, JSON-safe preparation settings."""
+        return {
+            "random_seed": self.random_seed,
+            "splits": {
+                "train_start": self.train_start.isoformat(),
+                "validation_start": self.validation_start.isoformat(),
+                "test_start": self.test_start.isoformat(),
+                "test_end": self.test_end.isoformat(),
+            },
+            "output": {
+                "train_filename": self.train_filename,
+                "validation_filename": self.validation_filename,
+                "test_filename": self.test_filename,
+                "sort_by": list(self.sort_by),
+            },
+        }
+
 
 def _date(value: object, name: str) -> date:
     if not isinstance(value, str):
