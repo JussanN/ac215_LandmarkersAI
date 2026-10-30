@@ -2,7 +2,10 @@
 
 import argparse
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
+from typing import Mapping
 
 import pandas as pd
 
@@ -19,6 +22,14 @@ OUTPUTS = {
     "VALIDATION": REPO_ROOT / "data/datasets/modeling/validation.csv",
     "TEST": REPO_ROOT / "data/datasets/modeling/test.csv",
 }
+
+
+@dataclass(frozen=True)
+class DatasetBuildSummary:
+    """Counts produced by one model-dataset build."""
+
+    split_rows: dict[str, int]
+    eligibility_counts: dict[object, int]
 
 
 def iso_date(value: str) -> date:
@@ -61,26 +72,29 @@ def model_row(record: dict) -> dict:
     }
 
 
-def main() -> None:
-    """Filter prepared permits and write the three modeling CSVs."""
-    args = arguments()
-    splits = SplitDates(
-        train_start=args.train_start,
-        validation_start=args.validation_start,
-        test_start=args.test_start,
-        test_end=args.test_end,
-    )
+def build_model_datasets(
+    prepared: Path,
+    outputs: Mapping[str, Path],
+    splits: SplitDates,
+) -> DatasetBuildSummary:
+    """Build train, validation, and test CSVs from one prepared-permits file.
+
+    The existing model-policy rules remain the sole source of temporal split,
+    label-maturity, repeated-docket, and leakage safeguards.
+    """
+    if set(outputs) != set(OUTPUTS):
+        raise ValueError("Outputs must include TRAIN, VALIDATION, and TEST")
     if load_review_mapping().state != "approved":
         raise ValueError("Approve the regulation_type mapping before building model data")
 
     docket_counts = pd.read_csv(
-        PREPARED, usecols=["docket"], dtype=str, keep_default_na=False,
+        prepared, usecols=["docket"], dtype=str, keep_default_na=False,
     )["docket"].value_counts()
     repeated_dockets = set(docket_counts[docket_counts > 1].index)
-    rows = {split: [] for split in OUTPUTS}
+    rows = {split: [] for split in outputs}
     counts = Counter()
 
-    for frame in pd.read_csv(PREPARED, dtype=str, keep_default_na=False, chunksize=5000):
+    for frame in pd.read_csv(prepared, dtype=str, keep_default_na=False, chunksize=5000):
         for record in frame.to_dict("records"):
             split, reason = eligibility(record, repeated_dockets, splits)
             counts.update([reason or "ELIGIBLE"])
@@ -92,14 +106,30 @@ def main() -> None:
             rows[split].append(row)
             counts.update([(split, row["review_type"])])
 
-    empty_splits = [split.lower() for split in OUTPUTS if not rows[split]]
+    empty_splits = [split.lower() for split in outputs if not rows[split]]
     if empty_splits:
         raise ValueError(f"The selected dates produced empty sets: {', '.join(empty_splits)}")
 
+    split_rows = {
+        split: write_csv(pd.DataFrame(rows[split], dtype=object), Path(outputs[split]))
+        for split in OUTPUTS
+    }
+    return DatasetBuildSummary(split_rows=split_rows, eligibility_counts=dict(counts))
+
+
+def main() -> None:
+    """Build the legacy model-split files using the current default paths."""
+    args = arguments()
+    splits = SplitDates(
+        train_start=args.train_start,
+        validation_start=args.validation_start,
+        test_start=args.test_start,
+        test_end=args.test_end,
+    )
+    summary = build_model_datasets(PREPARED, OUTPUTS, splits)
     for split, output in OUTPUTS.items():
-        count = write_csv(pd.DataFrame(rows[split], dtype=object), output)
-        print(f"{split.title()}: {count:,} rows in {output}")
-    for key, value in sorted(counts.items(), key=lambda item: str(item[0])):
+        print(f"{split.title()}: {summary.split_rows[split]:,} rows in {output}")
+    for key, value in sorted(summary.eligibility_counts.items(), key=lambda item: str(item[0])):
         print(f"{key}: {value:,}")
 
 
