@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pickle
 import warnings
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import wandb
 from catboost import CatBoostClassifier
 from sklearn.metrics import (
     average_precision_score,
@@ -693,9 +695,6 @@ def package_model(
     )
     return directory
 
-
-
-
 def run_all(
     config_path: Path = DEFAULT_CONFIG,
     dataset_manifest_path: Path | None = None,
@@ -706,6 +705,20 @@ def run_all(
     if dataset_manifest_path is not None:
         dataset_manifest = load_dataset_manifest(dataset_manifest_path)
         config = apply_manifest_periods(config, dataset_manifest)
+
+    run = wandb.init(
+        entity="jussan-sbn-harvard-university",
+        project="landmarkers-ai",
+        mode=os.getenv("WANDB_MODE", "online"),
+        name=f"{config['model_name']}-{config['model_version']}",
+        config={
+            "model_name": config["model_name"],
+            "model_version": config["model_version"],
+            "random_seed": config["random_seed"],
+            "calibration_methods": config["calibration_methods"],
+            "default_operating_mode": config["default_operating_mode"],
+        },
+    )
     output = config["evaluation_directory"]
     output.mkdir(parents=True, exist_ok=True)
     data = load_data(config, dataset_manifest_path)
@@ -713,6 +726,7 @@ def run_all(
     target = {split: encode_target(frame, config) for split, frame in data.items()}
     full_transformer, compact_transformer = load_feature_sets(data["train"], config)
 
+    # Train the three candidate models
     logistic = train_logistic(data, target, full_transformer, config)
     full = train_catboost(
         "catboost_full", "full", data, target, full_transformer, config,
@@ -732,8 +746,27 @@ def run_all(
     comparison = model_comparison(candidates, target, config)
     comparison.to_csv(output / "model_comparison.csv", index=False)
 
+    # wandb: log the comparison metrics for all three candidate models
+    run.log({
+        "model_comparison": wandb.Table(
+            dataframe=comparison,
+        ),
+    })
+
+    # wandb: log the calibration results
+    run.log({
+        "calibration_results": wandb.Table(
+            dataframe=calibration,
+        ),
+    })
+
+
     # All model choices use validation results; 2025 is reported after selection.
     selected = choose_production_candidate(candidates, comparison, config)
+
+    # wandb: record which candidate model was selected for production.
+    run.summary["selected_candidate"] = selected.name
+
     threshold_options = selected.operating_modes
     grid_settings = config["threshold_grid"]
     grid = np.linspace(
@@ -755,6 +788,7 @@ def run_all(
         "development_test": selected.test_probability,
     }
 
+     # Robustness analyses
     borough = borough_robustness(data, target, probability, default_threshold, config)
     borough.to_csv(output / "borough_robustness.csv", index=False)
     geographic = geographic_robustness(
@@ -782,6 +816,26 @@ def run_all(
         config,
         dataset_manifest,
     )
+
+    # wandb: create an artifact for the final selected model bundle.
+    model_artifact = wandb.Artifact(
+        name=f"{config['model_name']}-{config['model_version']}",
+        type="model",
+        metadata={
+            "selected_candidate": selected.name,
+            "feature_schema_version": config[
+                "feature_schema_version"
+            ],
+        },
+    )
+
+    # wandb: add all files in the model bundle to the artifact.
+    model_artifact.add_dir(str(bundle))
+
+    # wandb: upload the model artifact to the experiment.
+    run.log_artifact(model_artifact)
+
+    # Verify deterministic inference after packaging
     loaded = PathwayPredictor(bundle)
     sample_input = {
         feature: data["validation"].iloc[0][feature]
@@ -790,10 +844,16 @@ def run_all(
     first = loaded.predict(sample_input)
     second = loaded.predict(sample_input)
     if first != second:
+        # wandb: close the run before reporting the failure.
+        run.finish()
         raise ValueError("Packaged inference is not deterministic")
     print(f"Model evaluation: {output}")
     print(f"Packaged model: {bundle}")
     print(f"Selected candidate: {selected.name}")
+
+    # wandb: close and finalize the experiment run.
+    run.finish()
+
     return bundle
 
 
