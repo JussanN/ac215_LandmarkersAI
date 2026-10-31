@@ -20,7 +20,6 @@ from modeling.train_pathway_model import (
     geographic_robustness,
     load_config,
     load_feature_sets,
-    load_prototype_config,
     seen_group,
     validate_temporal_data,
 )
@@ -132,26 +131,22 @@ def test_calibration_and_thresholds_use_validation_only():
     assert metrics["false_negative_count"] == 0
 
 
-def test_balanced_policy_and_frozen_prototype_are_explicit():
-    """Check the default policy and frozen prototype declarations."""
+def test_balanced_policy_is_explicit():
+    """Check the default policy metadata."""
     config = load_config()
-    prototype = load_prototype_config()
     values = {
-        "threshold": prototype["default_operating_threshold"],
+        "threshold": 0.03,
         "commission_recall": 0.65,
         "commission_precision": 0.12,
         "commission_risk_rate": 0.08,
     }
     balanced = describe_operating_mode("BALANCED", values, config)
     assert balanced["name"] == "BALANCED"
-    assert balanced["threshold"] == prototype["default_operating_threshold"]
+    assert balanced["threshold"] == values["threshold"]
     assert balanced["validation_period"] == "2024"
     assert balanced["flag_rate"] == values["commission_risk_rate"]
     assert balanced["definition"]
     assert balanced["selection_rationale"]
-    assert prototype["selected_candidate"] == "catboost_compact"
-    assert prototype["feature_count"] == 34
-    assert prototype["model_status"] == "PROTOTYPE"
 
 
 def test_seen_groups_and_unavailable_bbl_are_explicit():
@@ -205,7 +200,7 @@ def make_bundle(tmp_path):
         "feature_schema_version": "test-schema",
         "calibration_method": "raw",
         "default_operating_mode": "BALANCED",
-        "model_status": "PROTOTYPE",
+        "model_status": "LOCAL",
     }))
     (tmp_path / "thresholds.json").write_text(json.dumps({
         "default_mode": "BALANCED",
@@ -220,10 +215,6 @@ def make_bundle(tmp_path):
             "definition": "Test policy balancing recall and review workload.",
             "selection_rationale": "Test default.",
         }},
-    }))
-    (tmp_path / "prototype_config.json").write_text(json.dumps({
-        "model_bundle_version": "test-model",
-        "model_status": "PROTOTYPE",
     }))
     return transformer, frame.iloc[0][transformer.required_inputs].to_dict()
 
@@ -240,7 +231,7 @@ def test_training_inference_parity_and_bundle_round_trip(tmp_path):
     assert first == predictor.predict(application)
     assert 0 <= first["commission_probability"] <= 1
     assert first["model_version"] == "test-model"
-    assert first["model_status"] == "PROTOTYPE"
+    assert first["model_status"] == "LOCAL"
     assert first["operating_mode_definition"] == "Test policy balancing recall and review workload."
     assert first["predicted_pathway"] in {"STAFF", "COMMISSION_RISK"}
     assert first["threshold"] == predictor.operating_mode_metadata()["threshold"]

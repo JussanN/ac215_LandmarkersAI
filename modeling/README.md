@@ -80,7 +80,7 @@ For this reason, it remains a `PROTOTYPE` and will be tested on new 2026 data if
 
 The model tests three ways to adjust predicted probabilities: raw, sigmoid, and isotonic calibration. It uses five-fold testing within the 2024 validation data. It keeps methods with PR-AUC close to the raw model, then chooses the method with better probability accuracy. Sigmoid calibration was selected.
 
-The sigmoid calibrator is trained on all 2024 predictions and then used unchanged for 2025 predictions. The saved model bundle includes the CatBoost model, calibration file, feature schema, thresholds, metadata, work-type rule hashes, and prototype settings.
+The sigmoid calibrator is trained on all 2024 predictions and then used unchanged for 2025 predictions. The saved model bundle includes the CatBoost model, calibration file, feature schema, thresholds, metadata, and work-type rule hashes.
 
 `BALANCED` is the default prediction mode. Its threshold is `0.0314013487` and it was chosen to find about 65% of 2024 Commission cases.
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from modeling.prepare_datasets import prepare_datasets
+from modeling.prepare_datasets import git_commit, prepare_datasets
 
 
 def write_prepared_permits(path: Path) -> None:
@@ -51,3 +51,12 @@ def test_preparation_writes_deterministic_csvs_and_manifest(tmp_path: Path):
     assert manifest["source"]["prepared_permits"]["dvc_hash"] == "source-hash"
     assert manifest["outputs"]["train"]["rows"] == 1
     assert manifest["outputs"]["train"]["columns"][0] == "review_type"
+
+
+def test_git_commit_falls_back_when_git_is_unavailable(monkeypatch):
+    def missing_git(*args, **kwargs):
+        raise FileNotFoundError
+
+    monkeypatch.setattr("modeling.prepare_datasets.subprocess.run", missing_git)
+
+    assert git_commit() == "UNKNOWN"

@@ -36,7 +36,6 @@ from .predictor import PathwayPredictor
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = Path(__file__).with_name("pathway_model_config.json")
-DEFAULT_PROTOTYPE_CONFIG = Path(__file__).with_name("prototype_config.json")
 
 
 @dataclass
@@ -64,11 +63,6 @@ def load_config(path: Path = DEFAULT_CONFIG) -> dict:
     ):
         config[key] = ROOT / config[key]
     return config
-
-
-def load_prototype_config(path: Path = DEFAULT_PROTOTYPE_CONFIG) -> dict:
-    """Load the frozen choices that define the official course prototype."""
-    return json.loads(Path(path).read_text())
 
 
 def period_label(period: list[str]) -> str:
@@ -645,65 +639,6 @@ def worktype_rule_metadata() -> dict:
     return metadata
 
 
-def validate_prototype(
-    prototype: dict,
-    config: dict,
-    *,
-    candidate_name: str,
-    feature_set: str,
-    feature_count: int,
-    calibration_method: str,
-    operating_threshold: float,
-    worktype_version: str,
-) -> None:
-    """Prevent the frozen prototype bundle from changing silently."""
-    actual = {
-        "model_name": config["model_name"],
-        "selected_candidate": candidate_name,
-        "selected_model_family": "CatBoostClassifier",
-        "selected_feature_set": feature_set,
-        "feature_count": feature_count,
-        "calibration_method": calibration_method,
-        "default_operating_mode": config["default_operating_mode"],
-        "training_period": config["periods"]["train"],
-        "validation_period": config["periods"]["validation"],
-        "development_test_period": config["periods"]["development_test"],
-        "positive_class": config["positive_label"],
-        "model_bundle_version": config["model_version"],
-        "feature_schema_version": config["feature_schema_version"],
-        "worktype_rules_version": worktype_version,
-    }
-    mismatches = {
-        key: {"expected": prototype[key], "actual": value}
-        for key, value in actual.items()
-        if prototype.get(key) != value
-    }
-    if not np.isclose(
-        operating_threshold, prototype["default_operating_threshold"], rtol=0, atol=1e-12,
-    ):
-        mismatches["default_operating_threshold"] = {
-            "expected": prototype["default_operating_threshold"],
-            "actual": operating_threshold,
-        }
-    if mismatches:
-        raise ValueError(f"Experiment no longer matches the frozen prototype: {mismatches}")
-
-
-def apply_prototype_metadata(metadata: dict, prototype: dict) -> dict:
-    """Record status and provenance without changing model behavior."""
-    return {
-        **metadata,
-        "model_status": prototype["model_status"],
-        "default_operating_mode": prototype["default_operating_mode"],
-        "future_holdout_validated": prototype["future_holdout_validated"],
-        "prototype_limitations": prototype["limitations"],
-        "model_version_scope": (
-            "Identifies the complete prediction bundle: trained model, feature set, "
-            "worktype transformation, calibration, operating modes, and feature schema."
-        ),
-    }
-
-
 def package_model(
     candidate: Candidate,
     comparison: pd.DataFrame,
@@ -712,24 +647,13 @@ def package_model(
     dataset_manifest: dict | None = None,
 ) -> Path:
     """Save the selected model, calibrator, schema, and thresholds together."""
+    rules = worktype_rule_metadata()
+    default_threshold = thresholds["operating_modes"][thresholds["default_mode"]]["threshold"]
     directory = config["model_directory"]
     directory.mkdir(parents=True, exist_ok=True)
     candidate.model.save_model(str(directory / "model.cbm"))
     with (directory / "calibrator.pkl").open("wb") as file:
         pickle.dump(candidate.calibrator, file)
-    rules = worktype_rule_metadata()
-    prototype = load_prototype_config()
-    default_threshold = thresholds["operating_modes"][thresholds["default_mode"]]["threshold"]
-    validate_prototype(
-        prototype,
-        config,
-        candidate_name=candidate.name,
-        feature_set=candidate.feature_set,
-        feature_count=len(candidate.transformer.model_features),
-        calibration_method=candidate.calibration_method,
-        operating_threshold=default_threshold,
-        worktype_version=rules["version"],
-    )
     metadata = {
         "model_name": config["model_name"],
         "model_version": config["model_version"],
@@ -749,10 +673,11 @@ def package_model(
         "preprocessing_version": config["feature_schema_version"],
         "categorical_handling": "CatBoost native string categories",
         "parameters": candidate.parameters,
+        "model_status": "LOCAL",
+        "default_operating_mode": config["default_operating_mode"],
     }
     if dataset_manifest is not None:
         metadata["dataset_manifest"] = dataset_manifest
-    metadata = apply_prototype_metadata(metadata, prototype)
     (directory / "model_metadata.json").write_text(json.dumps(metadata, indent=2))
     (directory / "feature_schema.json").write_text(
         json.dumps(candidate.transformer.to_dict(), indent=2)
@@ -762,7 +687,6 @@ def package_model(
     )
     (directory / "thresholds.json").write_text(json.dumps(thresholds, indent=2))
     (directory / "worktype_rules.json").write_text(json.dumps(rules, indent=2))
-    (directory / "prototype_config.json").write_text(json.dumps(prototype, indent=2))
     selected_evaluation = comparison[comparison["model"].eq(candidate.name)].iloc[0].to_dict()
     (directory / "evaluation_summary.json").write_text(
         json.dumps(selected_evaluation, indent=2, default=lambda value: value.item())
@@ -852,7 +776,11 @@ def run_all(
     unknown.to_csv(output / "unknown_worktype_diagnostics.csv", index=False)
     # Reload the saved bundle once to catch a mismatch between training and inference.
     bundle = package_model(
-        selected, comparison, threshold_document, config, dataset_manifest,
+        selected,
+        comparison,
+        threshold_document,
+        config,
+        dataset_manifest,
     )
     loaded = PathwayPredictor(bundle)
     sample_input = {

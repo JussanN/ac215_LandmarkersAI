@@ -7,7 +7,11 @@ import pandas as pd
 import pytest
 
 from modeling.dataset_manifest import sha256_file
-from modeling.train_pathway_model import apply_manifest_periods, load_data, load_config
+from modeling.train_pathway_model import (
+    apply_manifest_periods,
+    load_data,
+    load_config,
+)
 
 
 def write_manifest(tmp_path: Path) -> Path:

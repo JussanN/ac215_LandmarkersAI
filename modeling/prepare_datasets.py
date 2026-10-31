@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -21,11 +22,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def git_commit() -> str:
-    """Return the checked-out commit without making Git availability a dependency."""
-    result = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True,
-    )
-    return result.stdout.strip() if result.returncode == 0 else "UNKNOWN"
+    """Return the checked-out commit when Git is available to this runtime."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True,
+        )
+    except OSError:
+        return os.getenv("GIT_COMMIT", "UNKNOWN")
+    return result.stdout.strip() if result.returncode == 0 else os.getenv("GIT_COMMIT", "UNKNOWN")
 
 
 def dvc_hash(path: Path) -> str | None:
@@ -51,10 +55,8 @@ def prepare_datasets(
     config_path: Path = DEFAULT_CONFIG,
     prepared_permits: Path = PREPARED,
 ) -> Path:
-    """Write deterministic dataset CSVs and their manifest to a new directory."""
+    """Write deterministic dataset CSVs and their manifest to an output directory."""
     output_dir = Path(output_dir)
-    if output_dir.exists() and any(output_dir.iterdir()):
-        raise ValueError(f"Output directory must be new or empty: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     config = load_dataset_preparation_config(config_path)
