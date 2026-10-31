@@ -157,16 +157,6 @@ services:
     privileged: true
     command: ["data-command", "status"]
 
-  model-training:
-    profiles: ["training"]
-    build:
-      context: .
-      dockerfile: modeling/Dockerfile
-    volumes:
-      - ./data:/app/data:ro
-      - ./artifacts:/app/artifacts
-    command: ["python", "-m", "modeling.train_pathway_model", "all"]
-
 networks:
   app-net:
     name: app-net

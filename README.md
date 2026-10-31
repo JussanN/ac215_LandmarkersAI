@@ -160,12 +160,3 @@ docker compose down
 ```
 
 The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.
-
-## Model Training
-
-The `model-training` service is an optional one-shot job in the `training` profile. Run it after preparation when you intend to retrain the pathway model and update the generated artifacts:
-
-```bash
-docker compose --profile training build model-training
-docker compose --profile training run --rm model-training
-```
