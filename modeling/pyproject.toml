@@ -5,6 +5,7 @@ description = "Local staff-versus-Commission model training"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "catboost>=1.2.10",
+    "google-cloud-aiplatform>=1.130.0",
     "pandas>=2.3.3",
     "pydantic>=2,<3",
     "scikit-learn>=1.7,<2",
