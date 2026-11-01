@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +18,27 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def validate_dataset_csv(path: Path, output: dict, split: str) -> None:
+    """Verify the manifest's CSV schema and row count as well as its hash."""
+    columns = output["columns"]
+    rows = output["rows"]
+    if not isinstance(columns, list) or not all(isinstance(column, str) for column in columns):
+        raise ValueError(f"Dataset manifest has invalid {split} columns")
+    if not isinstance(rows, int) or rows < 0:
+        raise ValueError(f"Dataset manifest has invalid {split} row count")
+    with Path(path).open(newline="") as source:
+        reader = csv.reader(source)
+        try:
+            header = next(reader)
+        except StopIteration as error:
+            raise ValueError(f"Dataset CSV is empty: {path}") from error
+        if header != columns:
+            raise ValueError(f"Dataset header does not match manifest: {path}")
+        actual_rows = sum(1 for _ in reader)
+    if actual_rows != rows:
+        raise ValueError(f"Dataset row count does not match manifest: {path}")
 
 
 def load_dataset_manifest(path: Path) -> dict:
@@ -39,6 +61,7 @@ def load_dataset_manifest(path: Path) -> dict:
             raise ValueError(f"Dataset manifest output is missing: {dataset}")
         if sha256_file(dataset) != output["sha256"]:
             raise ValueError(f"Dataset checksum does not match manifest: {dataset}")
+        validate_dataset_csv(dataset, output, split)
     required = {"git_commit", "source", "dataset_preparation", "outputs"}
     if not required <= set(manifest):
         raise ValueError("Dataset manifest is missing lineage fields")

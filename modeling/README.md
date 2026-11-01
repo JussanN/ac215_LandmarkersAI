@@ -21,9 +21,17 @@ The prototype estimates `P(Commission review | application information)` for LPC
 ```bash
 uv sync --project modeling --locked
 uv run --project modeling --locked python -m modeling.feature_selection
-uv run --project modeling --locked python -m modeling.train_pathway_model all
+uv run --project modeling --locked python -m modeling.prepare_datasets \
+  --output-dir artifacts/datasets/<dataset-id>
+uv run --project modeling --locked python -m modeling.train_pathway_model all \
+  --dataset-manifest artifacts/datasets/<dataset-id>/dataset_manifest.json
 uv run --project modeling --locked python -m pytest -q modeling/tests
 ```
+
+Training requires `--dataset-manifest`. It verifies each split's SHA-256, header,
+and row count before reading data and takes its temporal periods from the manifest.
+`--allow-legacy-input` exists only as a temporary migration escape hatch for the
+fixed `data/datasets/modeling` paths.
 
 Inputs comprise five categorical fields (`feature_borough`, `feature_borough_block`, and three designation flags) plus training-derived work-token indicators. The full schema has 161 features; the selected compact schema has 34. Feature selection reports the proposed-work group as the dominant signal: work-only validation PR-AUC was 0.3321, versus 0.0189 for location-only and 0.3569 for the full leakage-safe configuration. Its leading SHAP associations include `work_interior`, work modifiers, and `unknown_worktype_present`; these are predictive associations, not causal explanations.
 
@@ -109,22 +117,12 @@ Two future directions are in scope:
 
 ## Run the W&B Training Experiment
 
-1. From the repository root, download the modeling datasets from GCS:
+1. From the repository root, prepare a manifest-backed dataset from the selected
+prepared-data checkout:
 
 ```bash
-gcloud storage cp \
-  gs://ac215-landmarkersai-data/datasets/modeling/train.csv \
-  ./data/datasets/modeling/train.csv
-```
-```bash
-gcloud storage cp \
-  gs://ac215-landmarkersai-data/datasets/modeling/validation.csv \
-  ./data/datasets/modeling/validation.csv
-```
-```bash
-gcloud storage cp \
-  gs://ac215-landmarkersai-data/datasets/modeling/test.csv \
-  ./data/datasets/modeling/test.csv
+uv run --project modeling --locked python -m modeling.prepare_datasets \
+  --output-dir artifacts/datasets/<dataset-id>
 ```
 
 2. Configure W&B authentication:
@@ -142,7 +140,8 @@ Do not commit your API key to GitHub. A ```.env``` file can be used for these va
 
 ```bash
 uv run --project modeling --locked \
-  python -m modeling.train_pathway_model all
+  python -m modeling.train_pathway_model all \
+  --dataset-manifest artifacts/datasets/<dataset-id>/dataset_manifest.json
 ```
 
 4. W&B Tracking
