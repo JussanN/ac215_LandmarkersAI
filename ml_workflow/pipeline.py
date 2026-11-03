@@ -1,7 +1,5 @@
 """Vertex AI Pipeline definition for LandmarkersAI."""
 
-from __future__ import annotations
-
 import argparse
 import os
 
@@ -17,25 +15,26 @@ from kfp.dsl import (
 )
 
 
-# This image must be pushed to Artifact Registry.
+# The image must already exist in Artifact Registry.
 PIPELINE_IMAGE_URI = os.environ["PIPELINE_IMAGE_URI"]
 
 
 @dsl.container_component
 def preprocessing_component(
     prepared_permits_uri: str,
+    prepared_buildings_uri: str,
     prepared_dataset: Output[Dataset],
 ):
-    """
-    Pipeline step 1.
+    """Download data and create the modeling dataset."""
 
-    Downloads the prepared permit data and runs:
-    - modeling.prepare_datasets
-    - modeling.feature_selection
-    """
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
+            "uv",
+            "run",
+            "--project",
+            "modeling",
+            "--locked",
             "python",
             "-m",
             "ml_workflow.component_runner",
@@ -44,6 +43,8 @@ def preprocessing_component(
         args=[
             "--prepared-permits-uri",
             prepared_permits_uri,
+            "--prepared-buildings-uri",
+            prepared_buildings_uri,
             "--output-dir",
             prepared_dataset.path,
         ],
@@ -54,16 +55,18 @@ def preprocessing_component(
 def training_component(
     prepared_dataset: Input[Dataset],
     model_output: Output[Model],
-    evaluation_output: Output[Dataset],
+    evaluation_output: Output[Artifact],
 ):
-    """
-    Pipeline step 2.
+    """Train and package the LandmarkersAI model."""
 
-    Runs the existing train_pathway_model.py implementation.
-    """
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
+            "uv",
+            "run",
+            "--project",
+            "modeling",
+            "--locked",
             "python",
             "-m",
             "ml_workflow.component_runner",
@@ -83,13 +86,19 @@ def training_component(
 @dsl.container_component
 def evaluation_component(
     model: Input[Model],
-    evaluation: Input[Dataset],
+    evaluation: Input[Artifact],
     report: Output[Artifact],
 ):
-    """Pipeline step 3: create the final evaluation report."""
+    """Create the final evaluation report."""
+
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
+            "uv",
+            "run",
+            "--project",
+            "modeling",
+            "--locked",
             "python",
             "-m",
             "ml_workflow.component_runner",
@@ -109,10 +118,13 @@ def evaluation_component(
 @dsl.pipeline(name="landmarkers-ai-training-pipeline")
 def landmarkers_pipeline(
     prepared_permits_uri: str,
+    prepared_buildings_uri: str,
 ):
     """Connect preprocessing, training, and evaluation."""
+
     preprocessing_task = preprocessing_component(
         prepared_permits_uri=prepared_permits_uri,
+        prepared_buildings_uri=prepared_buildings_uri,
     )
 
     training_task = training_component(
@@ -130,7 +142,8 @@ def landmarkers_pipeline(
 
 
 def compile_pipeline(output_path: str) -> None:
-    """Compile the Python pipeline into a YAML template."""
+    """Compile the pipeline into a YAML template."""
+
     compiler.Compiler().compile(
         pipeline_func=landmarkers_pipeline,
         package_path=output_path,
@@ -145,8 +158,10 @@ def run_pipeline(
     region: str,
     pipeline_root: str,
     prepared_permits_uri: str,
+    prepared_buildings_uri: str,
 ) -> None:
-    """Submit the compiled pipeline to Vertex AI."""
+    """Submit the pipeline to the selected Vertex project and region."""
+
     aiplatform.init(
         project=project,
         location=region,
@@ -155,9 +170,12 @@ def run_pipeline(
     job = aiplatform.PipelineJob(
         display_name="landmarkers-ai-training-pipeline",
         template_path=template_path,
+        project=project,
+        location=region,
         pipeline_root=pipeline_root,
         parameter_values={
             "prepared_permits_uri": prepared_permits_uri,
+            "prepared_buildings_uri": prepared_buildings_uri,
         },
         enable_caching=False,
     )
@@ -167,6 +185,7 @@ def run_pipeline(
 
 def main() -> None:
     """Compile or submit the pipeline."""
+
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -177,10 +196,22 @@ def main() -> None:
         "--output",
         default="ml_workflow/pipeline.yaml",
     )
-    parser.add_argument("--project")
-    parser.add_argument("--region", default="us-central1")
-    parser.add_argument("--pipeline-root")
-    parser.add_argument("--prepared-permits-uri")
+    parser.add_argument(
+        "--project",
+    )
+    parser.add_argument(
+        "--region",
+        default="us-central1",
+    )
+    parser.add_argument(
+        "--pipeline-root",
+    )
+    parser.add_argument(
+        "--prepared-permits-uri",
+    )
+    parser.add_argument(
+        "--prepared-buildings-uri",
+    )
 
     args = parser.parse_args()
 
@@ -192,6 +223,7 @@ def main() -> None:
         "project": args.project,
         "pipeline-root": args.pipeline_root,
         "prepared-permits-uri": args.prepared_permits_uri,
+        "prepared-buildings-uri": args.prepared_buildings_uri,
     }
 
     missing = [
@@ -212,6 +244,7 @@ def main() -> None:
         region=args.region,
         pipeline_root=args.pipeline_root,
         prepared_permits_uri=args.prepared_permits_uri,
+        prepared_buildings_uri=args.prepared_buildings_uri,
     )
 
 

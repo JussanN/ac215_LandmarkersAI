@@ -9,15 +9,17 @@ export GCP_REGION="${GCP_REGION:-us-central1}"
 
 # Artifact Registry image used by all pipeline components.
 export PIPELINE_IMAGE_URI=\
-"${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/landmarkers/ml-workflow:latest"
+"${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/landmarkersai/ml-workflow:latest"
 
 # Vertex pipeline artifact location.
-export PIPELINE_ROOT=\
-"gs://ac215-landmarkersai-data/pipeline-root"
+export PIPELINE_ROOT="${PIPELINE_ROOT:-gs://ac215-2542-jussa-pipeline/pipeline-root}"
 
 # This is the input required by prepare_datasets.py.
 export PREPARED_PERMITS_URI=\
-"gs://ac215-landmarkersai-data/datasets/prepared/lpc_permits.csv"
+"gs://ac215-landmarkersai-data-test/datasets/prepared/lpc_permits.csv"
+
+export PREPARED_BUILDINGS_URI=\
+"gs://ac215-landmarkersai-data-test/datasets/prepared/lpc_buildings.csv"
 
 echo "Running local modeling tests..."
 
@@ -56,6 +58,7 @@ uv run --project modeling --locked \
   --project "${GCP_PROJECT}" \
   --region "${GCP_REGION}" \
   --pipeline-root "${PIPELINE_ROOT}" \
-  --prepared-permits-uri "${PREPARED_PERMITS_URI}"
+  --prepared-permits-uri "${PREPARED_PERMITS_URI}" \
+  --prepared-buildings-uri "${PREPARED_BUILDINGS_URI}"
 
 echo "Pipeline completed."

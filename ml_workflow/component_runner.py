@@ -1,9 +1,10 @@
-"""Commands executed inside the Vertex Pipeline containers."""
+"""Commands executed inside Vertex AI Pipeline containers."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -13,9 +14,22 @@ from urllib.parse import urlparse
 from google.cloud import storage
 
 
+def get_repository_root() -> Path:
+    """Return /app in Docker or the repository root during local testing."""
+    return Path(
+        os.getenv(
+            "REPOSITORY_ROOT",
+            Path(__file__).resolve().parents[1],
+        )
+    )
+
+
 def download_gcs_file(uri: str, destination: Path) -> None:
     """Download one GCS object to the local container filesystem."""
     parsed = urlparse(uri)
+
+    if parsed.scheme != "gs":
+        raise ValueError(f"Expected a gs:// URI, received: {uri}")
 
     client = storage.Client()
     bucket = client.bucket(parsed.netloc)
@@ -28,7 +42,7 @@ def download_gcs_file(uri: str, destination: Path) -> None:
 
 
 def run_command(command: list[str], working_directory: Path) -> None:
-    """Run an existing project command and stop if it fails."""
+    """Run a command and stop the pipeline if it fails."""
     print("Running:", " ".join(command))
 
     subprocess.run(
@@ -40,38 +54,40 @@ def run_command(command: list[str], working_directory: Path) -> None:
 
 def preprocess(
     prepared_permits_uri: str,
+    prepared_buildings_uri: str,
     output_dir: Path,
 ) -> None:
-    """
-    Download prepared permits and create the modeling dataset.
+    """Download prepared data and create modeling datasets."""
 
-    Steps:
-    1. Download the prepared permit CSV from GCS.
-    2. Run prepare_datasets.py.
-    3. Copy the generated splits to the location expected
-       by feature_selection.py.
-    4. Run feature selection.
-    """
-    repository_root = Path("/app")
+    repository_root = get_repository_root()
 
-    prepared_permits = (
+    prepared_dir = (
         repository_root
         / "data"
         / "datasets"
         / "prepared"
-        / "lpc_permits.csv"
     )
 
-    # Download the prepared permit data from GCS.
+    # These are the two inputs required by prepare_datasets.py.
+    permits_path = prepared_dir / "lpc_permits.csv"
+    buildings_path = prepared_dir / "lpc_buildings.csv"
+
+    prepared_dir.mkdir(parents=True, exist_ok=True)
+
+    # Download both prepared datasets from GCS.
     download_gcs_file(
         prepared_permits_uri,
-        prepared_permits,
+        permits_path,
     )
 
-    # Create the pipeline output directory.
+    download_gcs_file(
+        prepared_buildings_uri,
+        buildings_path,
+    )
+
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # First create train.csv, validation.csv, test.csv,
+    # Create train.csv, validation.csv, test.csv,
     # and dataset_manifest.json.
     run_command(
         [
@@ -84,17 +100,17 @@ def preprocess(
         repository_root,
     )
 
-    # feature_selection.py currently expects the split files
-    # in data/datasets/modeling/.
+    # feature_selection.py currently reads from this fixed directory.
     modeling_dir = (
         repository_root
         / "data"
         / "datasets"
         / "modeling"
     )
+
     modeling_dir.mkdir(parents=True, exist_ok=True)
 
-    # Copy the generated splits to that expected location.
+    # Copy generated splits to the expected location.
     for filename in (
         "train.csv",
         "validation.csv",
@@ -105,7 +121,7 @@ def preprocess(
             modeling_dir / filename,
         )
 
-    # Now feature selection can read the generated splits.
+    # Run the existing feature-selection code.
     run_command(
         [
             sys.executable,
@@ -115,32 +131,130 @@ def preprocess(
         repository_root,
     )
 
+    # Pass feature recommendations between components
+    recommendations_source = (
+        repository_root
+        / "artifacts"
+        / "feature_selection"
+        / "final_feature_recommendations.csv"
+        )
+
+    if not recommendations_source.is_file():
+        raise FileNotFoundError(
+            f"Missing feature recommendations: "
+            f"{recommendations_source}"
+        )
+
+    shutil.copy2(
+        recommendations_source,
+        output_dir / "final_feature_recommendations.csv",
+    )
+
     print(f"Prepared dataset written to {output_dir}")
 
 
+def train(
+    dataset_dir: Path,
+    model_dir: Path,
+    evaluation_dir: Path,
+) -> None:
+    """Run the existing LandmarkersAI training pipeline."""
+
+    from modeling.train_pathway_model import (
+        DEFAULT_CONFIG,
+        run_all,
+    )
+
+    dataset_manifest = dataset_dir / "dataset_manifest.json"
+
+    if not dataset_manifest.is_file():
+        raise FileNotFoundError(
+            f"Missing dataset manifest: {dataset_manifest}"
+        )
+
+    model_dir.mkdir(parents=True, exist_ok=True)
+    evaluation_dir.mkdir(parents=True, exist_ok=True)
+
+    recommendations_source = (
+    dataset_dir / "final_feature_recommendations.csv"
+    )
+
+    if not recommendations_source.is_file():
+        raise FileNotFoundError(
+            "Feature recommendations were not passed "
+            "from preprocessing."
+        )
+
+    recommendations_destination = (
+        get_repository_root()
+        / "artifacts"
+        / "feature_selection"
+        / "final_feature_recommendations.csv"
+    )
+
+    recommendations_destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    shutil.copy2(
+        recommendations_source,
+        recommendations_destination,
+    )
+
+    # Disable W&B for the first Vertex test.
+    # Set WANDB_MODE=online later if Vertex should log experiments.
+    os.environ.setdefault("WANDB_MODE", "disabled")
+
+    # Reuse the existing model-training implementation.
+    run_all(
+        DEFAULT_CONFIG,
+        dataset_manifest,
+        model_directory=model_dir,
+        evaluation_directory=evaluation_dir,
+    )
+
+    print(f"Model written to {model_dir}")
+    print(f"Evaluation written to {evaluation_dir}")
+
+
 def evaluate(
-    model_directory: Path,
+    model_dir: Path,
+    evaluation_dir: Path,
     output_path: Path,
 ) -> None:
-    """
-    Create a simple evaluation report.
+    """Create one JSON report from the training outputs."""
 
-    The training code already creates evaluation artifacts.
-    This step collects them into one JSON report.
-    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    summary_path = model_directory / "evaluation_summary.json"
+    possible_summary_paths = [
+        evaluation_dir / "evaluation_summary.json",
+        model_dir / "evaluation_summary.json",
+    ]
 
-    if summary_path.exists():
+    summary_path = next(
+        (
+            path
+            for path in possible_summary_paths
+            if path.is_file()
+        ),
+        None,
+    )
+
+    if summary_path is not None:
         report = json.loads(summary_path.read_text())
     else:
         report = {
             "status": "completed",
-            "files": sorted(
-                file.name
-                for file in model_directory.rglob("*")
-                if file.is_file()
+            "model_files": sorted(
+                str(path.relative_to(model_dir))
+                for path in model_dir.rglob("*")
+                if path.is_file()
+            ),
+            "evaluation_files": sorted(
+                str(path.relative_to(evaluation_dir))
+                for path in evaluation_dir.rglob("*")
+                if path.is_file()
             ),
         }
 
@@ -152,9 +266,9 @@ def evaluate(
 
 
 def main() -> None:
-    """Select which pipeline command to execute."""
-    parser = argparse.ArgumentParser()
+    """Select the pipeline step to execute."""
 
+    parser = argparse.ArgumentParser()
     subcommands = parser.add_subparsers(
         dest="command",
         required=True,
@@ -166,14 +280,40 @@ def main() -> None:
         required=True,
     )
     preprocess_parser.add_argument(
+        "--prepared-buildings-uri",
+        required=True,
+    )
+    preprocess_parser.add_argument(
         "--output-dir",
+        required=True,
+        type=Path,
+    )
+
+    train_parser = subcommands.add_parser("train")
+    train_parser.add_argument(
+        "--dataset-dir",
+        required=True,
+        type=Path,
+    )
+    train_parser.add_argument(
+        "--model-dir",
+        required=True,
+        type=Path,
+    )
+    train_parser.add_argument(
+        "--evaluation-dir",
         required=True,
         type=Path,
     )
 
     evaluate_parser = subcommands.add_parser("evaluate")
     evaluate_parser.add_argument(
-        "--model-directory",
+        "--model-dir",
+        required=True,
+        type=Path,
+    )
+    evaluate_parser.add_argument(
+        "--evaluation-dir",
         required=True,
         type=Path,
     )
@@ -188,12 +328,21 @@ def main() -> None:
     if args.command == "preprocess":
         preprocess(
             prepared_permits_uri=args.prepared_permits_uri,
+            prepared_buildings_uri=args.prepared_buildings_uri,
             output_dir=args.output_dir,
+        )
+
+    elif args.command == "train":
+        train(
+            dataset_dir=args.dataset_dir,
+            model_dir=args.model_dir,
+            evaluation_dir=args.evaluation_dir,
         )
 
     elif args.command == "evaluate":
         evaluate(
-            model_directory=args.model_directory,
+            model_dir=args.model_dir,
+            evaluation_dir=args.evaluation_dir,
             output_path=args.output,
         )
 
