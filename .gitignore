@@ -28,3 +28,4 @@ data/tests/*
 
 # wandb
 wandb/
+ml-workflow/config.env

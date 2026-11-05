@@ -41,6 +41,105 @@ def download_gcs_file(uri: str, destination: Path) -> None:
     print(f"Downloaded {uri} to {destination}")
 
 
+def parse_gcs_uri(uri: str) -> tuple[str, str]:
+    """Return the bucket and object prefix from a GCS URI."""
+    parsed = urlparse(uri)
+    if parsed.scheme != "gs" or not parsed.netloc:
+        raise ValueError(f"Expected a gs:// URI, received: {uri}")
+    return parsed.netloc, parsed.path.strip("/")
+
+
+def upload_file(uri: str, source: Path) -> None:
+    """Upload one local file to a GCS object URI using ADC."""
+    bucket_name, object_name = parse_gcs_uri(uri)
+    if not object_name:
+        raise ValueError(f"GCS object URI must include an object name: {uri}")
+    storage.Client().bucket(bucket_name).blob(object_name).upload_from_filename(source)
+
+
+def upload_directory(directory: Path, prefix_uri: str) -> None:
+    """Upload one flat dataset directory without overwriting an existing prefix."""
+    bucket_name, prefix = parse_gcs_uri(prefix_uri)
+    bucket = storage.Client().bucket(bucket_name)
+    prefix = prefix.rstrip("/")
+    existing = next(bucket.list_blobs(prefix=f"{prefix}/"), None)
+    if existing is not None:
+        raise FileExistsError(
+            f"Dataset destination already contains objects: {prefix_uri}"
+        )
+    for source in sorted(Path(directory).iterdir()):
+        if source.is_file():
+            bucket.blob(f"{prefix}/{source.name}").upload_from_filename(source)
+
+
+def prepare_data(
+    raw_output_uri: str,
+    prepared_output_uri: str,
+    prepared_permits_output: Path,
+    prepared_buildings_output: Path,
+) -> None:
+    """Run LandmarkersAI preparation and publish prepared source files."""
+    prepared_permits_output.parent.mkdir(parents=True, exist_ok=True)
+    prepared_buildings_output.parent.mkdir(parents=True, exist_ok=True)
+    repository_root = get_repository_root()
+    raw_dir = repository_root / "data" / "datasets" / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    run_command([sys.executable, "-m", "data.ingestion.run_ingestion"], repository_root)
+    run_command([sys.executable, "-m", "data.preparation.prepare_permits"], repository_root)
+    run_command([sys.executable, "-m", "data.preparation.prepare_buildings"], repository_root)
+
+    raw_prefix = raw_output_uri.rstrip("/")
+    prepared_dir = repository_root / "data" / "datasets" / "prepared"
+    upload_file(f"{raw_prefix}/lpc_permits.csv", raw_dir / "lpc_permits.csv")
+    upload_file(f"{raw_prefix}/lpc_buildings.csv", raw_dir / "lpc_buildings.csv")
+    permits = prepared_dir / "lpc_permits.csv"
+    buildings = prepared_dir / "lpc_buildings.csv"
+    prepared_prefix = prepared_output_uri.rstrip("/")
+    upload_file(f"{prepared_prefix}/lpc_permits.csv", permits)
+    upload_file(f"{prepared_prefix}/lpc_buildings.csv", buildings)
+    prepared_permits_output.write_text(f"{prepared_prefix}/lpc_permits.csv\n")
+    prepared_buildings_output.write_text(f"{prepared_prefix}/lpc_buildings.csv\n")
+
+
+def process_data(
+    prepared_permits_uri: str,
+    prepared_buildings_uri: str,
+    dataset_uri: str,
+    output_dir: Path,
+    dataset_uri_output: Path,
+) -> None:
+    """Create, validate, and publish one immutable temporal dataset version."""
+    dataset_uri_output.parent.mkdir(parents=True, exist_ok=True)
+    repository_root = get_repository_root()
+    prepared_dir = repository_root / "data" / "datasets" / "prepared"
+    prepared_dir.mkdir(parents=True, exist_ok=True)
+    download_gcs_file(prepared_permits_uri, prepared_dir / "lpc_permits.csv")
+    download_gcs_file(prepared_buildings_uri, prepared_dir / "lpc_buildings.csv")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    run_command(
+        [sys.executable, "-m", "modeling.prepare_datasets", "--output-dir", str(output_dir)],
+        repository_root,
+    )
+    modeling_dir = repository_root / "data" / "datasets" / "modeling"
+    modeling_dir.mkdir(parents=True, exist_ok=True)
+    for filename in ("train.csv", "validation.csv", "test.csv"):
+        shutil.copy2(output_dir / filename, modeling_dir / filename)
+    run_command([sys.executable, "-m", "modeling.feature_selection"], repository_root)
+    recommendations = repository_root / "artifacts" / "feature_selection" / "final_feature_recommendations.csv"
+    if not recommendations.is_file():
+        raise FileNotFoundError(f"Missing feature recommendations: {recommendations}")
+    shutil.copy2(recommendations, output_dir / recommendations.name)
+
+    # Re-validate the complete object set before publication.
+    from modeling.dataset_manifest import load_dataset_manifest
+
+    load_dataset_manifest(output_dir / "dataset_manifest.json")
+    upload_directory(output_dir, dataset_uri)
+    dataset_uri_output.write_text(dataset_uri.rstrip("/") + "/\n")
+    print(f"Published immutable training dataset: {dataset_uri}")
+
+
 def run_command(command: list[str], working_directory: Path) -> None:
     """Run a command and stop the pipeline if it fails."""
     print("Running:", " ".join(command))
@@ -157,6 +256,7 @@ def train(
     dataset_dir: Path,
     model_dir: Path,
     evaluation_dir: Path,
+    dataset_uri: str | None = None,
 ) -> None:
     """Run the existing LandmarkersAI training pipeline."""
 
@@ -216,6 +316,8 @@ def train(
 
     print(f"Model written to {model_dir}")
     print(f"Evaluation written to {evaluation_dir}")
+    if dataset_uri:
+        print(f"Training dataset handoff: {dataset_uri}")
 
 
 def evaluate(
@@ -289,6 +391,19 @@ def main() -> None:
         type=Path,
     )
 
+    prepare_parser = subcommands.add_parser("prepare")
+    prepare_parser.add_argument("--raw-output-uri", required=True)
+    prepare_parser.add_argument("--prepared-output-uri", required=True)
+    prepare_parser.add_argument("--prepared-permits-output", required=True, type=Path)
+    prepare_parser.add_argument("--prepared-buildings-output", required=True, type=Path)
+
+    process_parser = subcommands.add_parser("process")
+    process_parser.add_argument("--prepared-permits-uri", required=True)
+    process_parser.add_argument("--prepared-buildings-uri", required=True)
+    process_parser.add_argument("--dataset-uri", required=True)
+    process_parser.add_argument("--output-dir", required=True, type=Path)
+    process_parser.add_argument("--dataset-uri-output", required=True, type=Path)
+
     train_parser = subcommands.add_parser("train")
     train_parser.add_argument(
         "--dataset-dir",
@@ -305,6 +420,7 @@ def main() -> None:
         required=True,
         type=Path,
     )
+    train_parser.add_argument("--dataset-uri")
 
     evaluate_parser = subcommands.add_parser("evaluate")
     evaluate_parser.add_argument(
@@ -325,7 +441,24 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    if args.command == "preprocess":
+    if args.command == "prepare":
+        prepare_data(
+            raw_output_uri=args.raw_output_uri,
+            prepared_output_uri=args.prepared_output_uri,
+            prepared_permits_output=args.prepared_permits_output,
+            prepared_buildings_output=args.prepared_buildings_output,
+        )
+
+    elif args.command == "process":
+        process_data(
+            prepared_permits_uri=args.prepared_permits_uri,
+            prepared_buildings_uri=args.prepared_buildings_uri,
+            dataset_uri=args.dataset_uri,
+            output_dir=args.output_dir,
+            dataset_uri_output=args.dataset_uri_output,
+        )
+
+    elif args.command == "preprocess":
         preprocess(
             prepared_permits_uri=args.prepared_permits_uri,
             prepared_buildings_uri=args.prepared_buildings_uri,
@@ -337,6 +470,7 @@ def main() -> None:
             dataset_dir=args.dataset_dir,
             model_dir=args.model_dir,
             evaluation_dir=args.evaluation_dir,
+            dataset_uri=args.dataset_uri,
         )
 
     elif args.command == "evaluate":

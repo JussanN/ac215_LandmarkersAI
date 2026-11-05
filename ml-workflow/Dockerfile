@@ -20,11 +20,11 @@ RUN uv sync \
 # Copy the existing modeling and data code.
 COPY data/ data/
 COPY modeling/ modeling/
-COPY ml_workflow/ ml_workflow/
+COPY ml-workflow/ ml-workflow/
 
 # Finish installing the project environment.
 RUN uv sync \
     --project modeling \
     --locked
 
-CMD ["python", "-m", "ml_workflow.component_runner"]
+CMD ["python", "ml-workflow/component_runner.py"]

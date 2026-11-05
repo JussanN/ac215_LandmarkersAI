@@ -12,6 +12,7 @@ from kfp.dsl import (
     Input,
     Model,
     Output,
+    OutputPath,
 )
 
 
@@ -20,33 +21,51 @@ PIPELINE_IMAGE_URI = os.environ["PIPELINE_IMAGE_URI"]
 
 
 @dsl.container_component
-def preprocessing_component(
-    prepared_permits_uri: str,
-    prepared_buildings_uri: str,
-    prepared_dataset: Output[Dataset],
+def data_preparation_component(
+    raw_output_uri: str,
+    prepared_output_uri: str,
+    prepared_permits_uri: OutputPath(str),
+    prepared_buildings_uri: OutputPath(str),
 ):
-    """Download data and create the modeling dataset."""
+    """Run approved LandmarkersAI preparation and publish prepared inputs."""
 
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
-            "uv",
-            "run",
-            "--project",
-            "modeling",
-            "--locked",
-            "python",
-            "-m",
-            "ml_workflow.component_runner",
-            "preprocess",
+            "uv", "run", "--project", "modeling", "--locked", "python",
+            "ml-workflow/component_runner.py", "prepare",
         ],
         args=[
-            "--prepared-permits-uri",
-            prepared_permits_uri,
-            "--prepared-buildings-uri",
-            prepared_buildings_uri,
-            "--output-dir",
-            prepared_dataset.path,
+            "--raw-output-uri", raw_output_uri,
+            "--prepared-output-uri", prepared_output_uri,
+            "--prepared-permits-output", prepared_permits_uri,
+            "--prepared-buildings-output", prepared_buildings_uri,
+        ],
+    )
+
+
+@dsl.container_component
+def data_processing_component(
+    prepared_permits_uri: str,
+    prepared_buildings_uri: str,
+    dataset_uri: str,
+    prepared_dataset: Output[Dataset],
+    dataset_uri_output: OutputPath(str),
+):
+    """Build temporal splits, validate the manifest, and publish the dataset."""
+
+    return ContainerSpec(
+        image=PIPELINE_IMAGE_URI,
+        command=[
+            "uv", "run", "--project", "modeling", "--locked", "python",
+            "ml-workflow/component_runner.py", "process",
+        ],
+        args=[
+            "--prepared-permits-uri", prepared_permits_uri,
+            "--prepared-buildings-uri", prepared_buildings_uri,
+            "--dataset-uri", dataset_uri,
+            "--output-dir", prepared_dataset.path,
+            "--dataset-uri-output", dataset_uri_output,
         ],
     )
 
@@ -54,6 +73,7 @@ def preprocessing_component(
 @dsl.container_component
 def training_component(
     prepared_dataset: Input[Dataset],
+    dataset_uri: str,
     model_output: Output[Model],
     evaluation_output: Output[Artifact],
 ):
@@ -68,13 +88,14 @@ def training_component(
             "modeling",
             "--locked",
             "python",
-            "-m",
-            "ml_workflow.component_runner",
+            "ml-workflow/component_runner.py",
             "train",
         ],
         args=[
             "--dataset-dir",
             prepared_dataset.path,
+            "--dataset-uri",
+            dataset_uri,
             "--model-dir",
             model_output.path,
             "--evaluation-dir",
@@ -100,8 +121,7 @@ def evaluation_component(
             "modeling",
             "--locked",
             "python",
-            "-m",
-            "ml_workflow.component_runner",
+            "ml-workflow/component_runner.py",
             "evaluate",
         ],
         args=[
@@ -117,20 +137,26 @@ def evaluation_component(
 
 @dsl.pipeline(name="landmarkers-ai-training-pipeline")
 def landmarkers_pipeline(
-    prepared_permits_uri: str,
-    prepared_buildings_uri: str,
+    raw_output_uri: str,
+    prepared_output_uri: str,
+    dataset_uri: str,
 ):
-    """Connect preprocessing, training, and evaluation."""
+    """Connect preparation, processing, training, and evaluation."""
 
-    preprocessing_task = preprocessing_component(
-        prepared_permits_uri=prepared_permits_uri,
-        prepared_buildings_uri=prepared_buildings_uri,
+    preparation_task = data_preparation_component(
+        raw_output_uri=raw_output_uri,
+        prepared_output_uri=prepared_output_uri,
+    )
+
+    processing_task = data_processing_component(
+        prepared_permits_uri=preparation_task.outputs["prepared_permits_uri"],
+        prepared_buildings_uri=preparation_task.outputs["prepared_buildings_uri"],
+        dataset_uri=dataset_uri,
     )
 
     training_task = training_component(
-        prepared_dataset=preprocessing_task.outputs[
-            "prepared_dataset"
-        ],
+        prepared_dataset=processing_task.outputs["prepared_dataset"],
+        dataset_uri=processing_task.outputs["dataset_uri_output"],
     )
 
     evaluation_component(
@@ -157,8 +183,9 @@ def run_pipeline(
     project: str,
     region: str,
     pipeline_root: str,
-    prepared_permits_uri: str,
-    prepared_buildings_uri: str,
+    raw_output_uri: str,
+    prepared_output_uri: str,
+    dataset_uri: str,
 ) -> None:
     """Submit the pipeline to the selected Vertex project and region."""
 
@@ -174,8 +201,9 @@ def run_pipeline(
         location=region,
         pipeline_root=pipeline_root,
         parameter_values={
-            "prepared_permits_uri": prepared_permits_uri,
-            "prepared_buildings_uri": prepared_buildings_uri,
+            "raw_output_uri": raw_output_uri,
+            "prepared_output_uri": prepared_output_uri,
+            "dataset_uri": dataset_uri,
         },
         enable_caching=False,
     )
@@ -194,7 +222,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--output",
-        default="ml_workflow/pipeline.yaml",
+        default="ml-workflow/pipeline.yaml",
     )
     parser.add_argument(
         "--project",
@@ -207,10 +235,13 @@ def main() -> None:
         "--pipeline-root",
     )
     parser.add_argument(
-        "--prepared-permits-uri",
+        "--raw-output-uri",
     )
     parser.add_argument(
-        "--prepared-buildings-uri",
+        "--prepared-output-uri",
+    )
+    parser.add_argument(
+        "--dataset-uri",
     )
 
     args = parser.parse_args()
@@ -222,8 +253,9 @@ def main() -> None:
     required_values = {
         "project": args.project,
         "pipeline-root": args.pipeline_root,
-        "prepared-permits-uri": args.prepared_permits_uri,
-        "prepared-buildings-uri": args.prepared_buildings_uri,
+        "raw-output-uri": args.raw_output_uri,
+        "prepared-output-uri": args.prepared_output_uri,
+        "dataset-uri": args.dataset_uri,
     }
 
     missing = [
@@ -243,8 +275,9 @@ def main() -> None:
         project=args.project,
         region=args.region,
         pipeline_root=args.pipeline_root,
-        prepared_permits_uri=args.prepared_permits_uri,
-        prepared_buildings_uri=args.prepared_buildings_uri,
+        raw_output_uri=args.raw_output_uri,
+        prepared_output_uri=args.prepared_output_uri,
+        dataset_uri=args.dataset_uri,
     )
 
 
