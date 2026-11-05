@@ -115,6 +115,23 @@ Two future directions are in scope:
 1. Test a fine-tuned LLM classifier against CatBoost using the same evaluation data. An LLM may better understand plain language descriptions, multiple work types, negation, and qualifiers. However, it may need more labeled data, cost more to run, and be harder to explain and maintain. It should only replace CatBoost if testing shows a clear benefit. Work types are submitted in sentence-like descriptions, so it could be a good fit.
 2. Move model training, experiment tracking, and deployment to GCP. This is not implemented for milestone 2. The current model is trained locally and saved as `prototype-2025-v1`.
 
+## Build and publish the Vertex trainer
+
+The trainer archive is self-contained: it includes `trainer.task`, the
+LandmarkersAI modeling code, required normalization rules, configuration, and
+the approved feature recommendations. Build it with an immutable GCS URI:
+
+```bash
+export TRAINER_PACKAGE_URI=\
+"gs://ac215-landmarkersai-data/models/trainer/git-<commit-sha>/trainer.tar.gz"
+sh modeling/package-trainer.sh
+```
+
+The command creates `trainer.tar.gz`, uploads it with `gsutil`, and prints its
+SHA-256 checksum. Use a new Git-SHA-based URI when you need an immutable
+published trainer version. It does not require a repository checkout when Vertex later runs
+`python -m trainer.task`.
+
 ## Run the W&B Training Experiment
 
 1. From the repository root, prepare a manifest-backed dataset from the selected
