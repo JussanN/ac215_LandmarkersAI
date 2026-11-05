@@ -1,0 +1,17 @@
+{
+  "instances": [
+    {
+      "model_inputs": {
+        "feature_work_tokens": "actions_replace;facade_locations_primary_facade;historic_status_historic;work_windows_doors",
+        "feature_borough": "MANHATTAN",
+        "feature_borough_block": "UNKNOWN",
+        "feature_is_individual_landmark": "UNKNOWN",
+        "feature_is_historic_district": "UNKNOWN",
+        "feature_is_scenic_landmark": "UNKNOWN"
+      }
+    }
+  ],
+  "parameters": {
+    "operating_mode": "BALANCED"
+  }
+}
