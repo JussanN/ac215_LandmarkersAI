@@ -9,6 +9,7 @@ setup(
     packages=find_packages(),
     install_requires=[
         "catboost==1.2.10",
+        "google-cloud-storage==3.17.1",
         "numpy==2.5.3",
         "pandas==3.0.6",
         "scikit-learn==1.9.1",

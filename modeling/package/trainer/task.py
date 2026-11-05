@@ -3,14 +3,24 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+import os
+import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 def arguments() -> argparse.Namespace:
     """Read the explicit inputs used by one packaged training task."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset-manifest", required=True, type=Path)
-    parser.add_argument("--model-dir", required=True, type=Path)
+    parser.add_argument("--dataset-manifest", type=Path)
+    parser.add_argument("--dataset-uri")
+    parser.add_argument("--model-dir", required=True)
+    parser.add_argument("--evaluation-dir")
+    parser.add_argument("--run-metadata-uri")
+    parser.add_argument("--trainer-version")
+    parser.add_argument("--run-id")
     parser.add_argument("--config", type=Path)
     return parser.parse_args()
 
@@ -30,10 +40,142 @@ def run_existing_training(
     )
 
 
+def parse_gcs_uri(uri: str) -> tuple[str, str]:
+    """Return a GCS bucket and object path."""
+    parsed = urlparse(uri)
+    if parsed.scheme != "gs" or not parsed.netloc:
+        raise ValueError(f"Expected a gs:// URI, received: {uri}")
+    return parsed.netloc, parsed.path.lstrip("/")
+
+
+def storage_client():
+    """Create the ADC-backed storage client only when cloud execution starts."""
+    from google.cloud import storage
+
+    return storage.Client()
+
+
+def download_object(uri: str, destination: Path) -> None:
+    """Download one GCS object to a local path."""
+    bucket_name, object_name = parse_gcs_uri(uri)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    storage_client().bucket(bucket_name).blob(object_name).download_to_filename(destination)
+
+
+def upload_directory(directory: Path, prefix_uri: str) -> None:
+    """Upload every file in a local output directory to a GCS prefix."""
+    bucket_name, prefix = parse_gcs_uri(prefix_uri)
+    prefix = prefix.rstrip("/")
+    bucket = storage_client().bucket(bucket_name)
+    for source in sorted(Path(directory).rglob("*")):
+        if source.is_file():
+            relative = source.relative_to(directory).as_posix()
+            bucket.blob(f"{prefix}/{relative}").upload_from_filename(source)
+
+
+def upload_file(source: Path, uri: str) -> None:
+    """Upload one local file to one exact GCS URI."""
+    bucket_name, object_name = parse_gcs_uri(uri)
+    storage_client().bucket(bucket_name).blob(object_name).upload_from_filename(source)
+
+
+def download_dataset(dataset_uri: str, destination: Path) -> Path:
+    """Download and manifest-validate one GCS dataset into local temporary storage."""
+    from modeling.dataset_manifest import load_dataset_manifest
+
+    destination.mkdir(parents=True, exist_ok=True)
+    manifest_path = destination / "dataset_manifest.json"
+    download_object(f"{dataset_uri.rstrip('/')}/dataset_manifest.json", manifest_path)
+    manifest = json.loads(manifest_path.read_text())
+    for output in manifest["outputs"].values():
+        name = output["path"]
+        download_object(f"{dataset_uri.rstrip('/')}/{name}", destination / name)
+    load_dataset_manifest(manifest_path)
+    return manifest_path
+
+
+def run_cloud_training(
+    dataset_uri: str,
+    model_output_uri: str,
+    evaluation_output_uri: str,
+    run_metadata_uri: str,
+    trainer_version: str,
+    run_id: str,
+    config_path: Path | None,
+) -> None:
+    """Download, validate, train locally, and upload all Vertex job outputs."""
+    from modeling.train_pathway_model import (
+        DEFAULT_CONFIG,
+        apply_manifest_periods,
+        load_config,
+        load_data,
+        run_all,
+        validate_temporal_data,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="landmarkers-training-") as temporary:
+        work = Path(temporary)
+        manifest_path = download_dataset(dataset_uri, work / "dataset")
+        manifest = json.loads(manifest_path.read_text())
+        config = load_config(config_path or DEFAULT_CONFIG)
+        config = apply_manifest_periods(config, manifest)
+        data = load_data(config, manifest_path)
+        validate_temporal_data(data, config)
+
+        model_dir = work / "model"
+        evaluation_dir = work / "evaluation"
+        run_all(
+            config_path or DEFAULT_CONFIG,
+            manifest_path,
+            model_directory=model_dir,
+            evaluation_directory=evaluation_dir,
+        )
+
+        upload_directory(model_dir, model_output_uri)
+        upload_directory(evaluation_dir, evaluation_output_uri)
+        metadata = {
+            "run_id": run_id,
+            "trainer_version": trainer_version,
+            "dataset_uri": dataset_uri,
+            "dataset_manifest_git_commit": manifest.get("git_commit"),
+            "dataset_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            "model_output_uri": model_output_uri,
+            "evaluation_output_uri": evaluation_output_uri,
+            "vertex_job_id": os.getenv("CLOUD_ML_JOB_ID"),
+            "model_config": str(config_path or DEFAULT_CONFIG),
+        }
+        metadata_path = work / "run_metadata.json"
+        metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+        upload_file(metadata_path, run_metadata_uri)
+
+
 def main() -> None:
     """Run the packaged task with the same manifest-aware training implementation."""
     args = arguments()
-    bundle = run_existing_training(args.dataset_manifest, args.model_dir, args.config)
+    if args.dataset_uri:
+        required = {
+            "--evaluation-dir": args.evaluation_dir,
+            "--run-metadata-uri": args.run_metadata_uri,
+            "--trainer-version": args.trainer_version,
+            "--run-id": args.run_id,
+        }
+        missing = [name for name, value in required.items() if not value]
+        if missing:
+            raise ValueError("Missing required Vertex arguments: " + ", ".join(missing))
+        run_cloud_training(
+            dataset_uri=args.dataset_uri,
+            model_output_uri=args.model_dir,
+            evaluation_output_uri=args.evaluation_dir,
+            run_metadata_uri=args.run_metadata_uri,
+            trainer_version=args.trainer_version,
+            run_id=args.run_id,
+            config_path=args.config,
+        )
+        return
+
+    if not args.dataset_manifest:
+        raise ValueError("Provide --dataset-uri for Vertex execution")
+    bundle = run_existing_training(args.dataset_manifest, Path(args.model_dir), args.config)
     print(f"Packaged model: {bundle}")
 
 

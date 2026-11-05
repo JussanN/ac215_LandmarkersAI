@@ -6,11 +6,8 @@ import os
 from google.cloud import aiplatform
 from kfp import compiler, dsl
 from kfp.dsl import (
-    Artifact,
     ContainerSpec,
     Dataset,
-    Input,
-    Model,
     Output,
     OutputPath,
 )
@@ -72,12 +69,15 @@ def data_processing_component(
 
 @dsl.container_component
 def training_component(
-    prepared_dataset: Input[Dataset],
     dataset_uri: str,
-    model_output: Output[Model],
-    evaluation_output: Output[Artifact],
+    trainer_package_uri: str,
+    trainer_version: str,
+    model_output_uri: str,
+    project: str,
+    region: str,
+    staging_bucket: str,
 ):
-    """Train and package the LandmarkersAI model."""
+    """Submit the manifest-driven packaged trainer to Vertex AI."""
 
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
@@ -88,49 +88,24 @@ def training_component(
             "modeling",
             "--locked",
             "python",
-            "ml-workflow/component_runner.py",
-            "train",
+            "-m",
+            "modeling.cli",
         ],
         args=[
-            "--dataset-dir",
-            prepared_dataset.path,
             "--dataset-uri",
             dataset_uri,
-            "--model-dir",
-            model_output.path,
-            "--evaluation-dir",
-            evaluation_output.path,
-        ],
-    )
-
-
-@dsl.container_component
-def evaluation_component(
-    model: Input[Model],
-    evaluation: Input[Artifact],
-    report: Output[Artifact],
-):
-    """Create the final evaluation report."""
-
-    return ContainerSpec(
-        image=PIPELINE_IMAGE_URI,
-        command=[
-            "uv",
-            "run",
+            "--trainer-package-uri",
+            trainer_package_uri,
+            "--trainer-version",
+            trainer_version,
+            "--model-output-uri",
+            model_output_uri,
             "--project",
-            "modeling",
-            "--locked",
-            "python",
-            "ml-workflow/component_runner.py",
-            "evaluate",
-        ],
-        args=[
-            "--model-dir",
-            model.path,
-            "--evaluation-dir",
-            evaluation.path,
-            "--output",
-            report.path,
+            project,
+            "--region",
+            region,
+            "--staging-bucket",
+            staging_bucket,
         ],
     )
 
@@ -140,8 +115,14 @@ def landmarkers_pipeline(
     raw_output_uri: str,
     prepared_output_uri: str,
     dataset_uri: str,
+    trainer_package_uri: str,
+    trainer_version: str,
+    model_output_uri: str,
+    project: str,
+    region: str,
+    staging_bucket: str,
 ):
-    """Connect preparation, processing, training, and evaluation."""
+    """Connect preparation, processing, and packaged training."""
 
     preparation_task = data_preparation_component(
         raw_output_uri=raw_output_uri,
@@ -155,16 +136,15 @@ def landmarkers_pipeline(
     )
 
     training_task = training_component(
-        prepared_dataset=processing_task.outputs["prepared_dataset"],
         dataset_uri=processing_task.outputs["dataset_uri_output"],
+        trainer_package_uri=trainer_package_uri,
+        trainer_version=trainer_version,
+        model_output_uri=model_output_uri,
+        project=project,
+        region=region,
+        staging_bucket=staging_bucket,
     )
-
-    evaluation_component(
-        model=training_task.outputs["model_output"],
-        evaluation=training_task.outputs[
-            "evaluation_output"
-        ],
-    )
+    training_task.after(processing_task)
 
 
 def compile_pipeline(output_path: str) -> None:
@@ -186,6 +166,10 @@ def run_pipeline(
     raw_output_uri: str,
     prepared_output_uri: str,
     dataset_uri: str,
+    trainer_package_uri: str,
+    trainer_version: str,
+    model_output_uri: str,
+    staging_bucket: str,
 ) -> None:
     """Submit the pipeline to the selected Vertex project and region."""
 
@@ -204,6 +188,12 @@ def run_pipeline(
             "raw_output_uri": raw_output_uri,
             "prepared_output_uri": prepared_output_uri,
             "dataset_uri": dataset_uri,
+            "trainer_package_uri": trainer_package_uri,
+            "trainer_version": trainer_version,
+            "model_output_uri": model_output_uri,
+            "project": project,
+            "region": region,
+            "staging_bucket": staging_bucket,
         },
         enable_caching=False,
     )
@@ -243,6 +233,10 @@ def main() -> None:
     parser.add_argument(
         "--dataset-uri",
     )
+    parser.add_argument("--trainer-package-uri")
+    parser.add_argument("--trainer-version")
+    parser.add_argument("--model-output-uri")
+    parser.add_argument("--staging-bucket")
 
     args = parser.parse_args()
 
@@ -256,6 +250,10 @@ def main() -> None:
         "raw-output-uri": args.raw_output_uri,
         "prepared-output-uri": args.prepared_output_uri,
         "dataset-uri": args.dataset_uri,
+        "trainer-package-uri": args.trainer_package_uri,
+        "trainer-version": args.trainer_version,
+        "model-output-uri": args.model_output_uri,
+        "staging-bucket": args.staging_bucket,
     }
 
     missing = [
@@ -278,6 +276,10 @@ def main() -> None:
         raw_output_uri=args.raw_output_uri,
         prepared_output_uri=args.prepared_output_uri,
         dataset_uri=args.dataset_uri,
+        trainer_package_uri=args.trainer_package_uri,
+        trainer_version=args.trainer_version,
+        model_output_uri=args.model_output_uri,
+        staging_bucket=args.staging_bucket,
     )
 
 

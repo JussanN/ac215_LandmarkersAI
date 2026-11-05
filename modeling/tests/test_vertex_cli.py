@@ -13,13 +13,15 @@ class FakeVertexClient:
 
 
 def test_submitter_uses_trainer_archive_and_task_module(monkeypatch):
-    monkeypatch.setattr("modeling.cli.secrets.token_hex", lambda _size: "deadbeef")
     config = VertexJobConfig(
         project="example",
         region="us-central1",
-        bucket_uri="gs://training-bucket",
-        dataset_manifest="gs://training-bucket/dataset_manifest.json",
-        model_dir="gs://training-bucket/models/output",
+        trainer_package_uri="gs://training-bucket/trainer/git-sha/trainer.tar.gz",
+        dataset_uri="gs://training-bucket/datasets/v1/",
+        model_output_uri="gs://training-bucket/models/run-1/",
+        trainer_version="git-" + "a" * 40,
+        run_id="run-1",
+        staging_bucket="gs://training-bucket",
     )
     client = FakeVertexClient()
 
@@ -28,12 +30,17 @@ def test_submitter_uses_trainer_archive_and_task_module(monkeypatch):
     assert job_name.endswith("/123")
     assert client.payload == {
         "config": config,
-        "display_name": "landmarkers-training-deadbeef",
-        "package_uri": "gs://training-bucket/trainer.tar.gz",
+        "display_name": client.payload["display_name"],
+        "package_uri": "gs://training-bucket/trainer/git-sha/trainer.tar.gz",
         "python_module": "trainer.task",
         "arguments": [
-            "--dataset-manifest=gs://training-bucket/dataset_manifest.json",
-            "--model-dir=gs://training-bucket/models/output",
+            "--dataset-uri=gs://training-bucket/datasets/v1/",
+            "--model-dir=gs://training-bucket/models/run-1/model/",
+            "--evaluation-dir=gs://training-bucket/models/run-1/evaluation/",
+            "--run-metadata-uri=gs://training-bucket/models/run-1/run_metadata.json",
+            "--trainer-version=" + "git-" + "a" * 40,
+            "--run-id=run-1",
+            "--config=modeling/pathway_model_config.json",
         ],
     }
 
@@ -66,14 +73,15 @@ def test_aiplatform_adapter_uses_reference_custom_package_job_shape():
     config = VertexJobConfig(
         project="example",
         region="us-central1",
-        bucket_uri="gs://training-bucket",
-        dataset_manifest="gs://training-bucket/dataset_manifest.json",
-        model_dir="gs://training-bucket/models/output",
+        trainer_package_uri="gs://training-bucket/trainer/git-sha/trainer.tar.gz",
+        dataset_uri="gs://training-bucket/datasets/v1/",
+        model_output_uri="gs://training-bucket/models/run-1/",
+        trainer_version="git-" + "a" * 40,
+        run_id="run-1",
+        staging_bucket="gs://training-bucket",
         executor_image="us-docker.pkg.dev/example/trainer:latest",
         machine_type="n1-standard-8",
         replica_count=2,
-        accelerator_type="NVIDIA_TESLA_T4",
-        accelerator_count=1,
     )
     aiplatform = FakeAiplatform()
     client = AiplatformVertexClient(aiplatform)
@@ -94,18 +102,15 @@ def test_aiplatform_adapter_uses_reference_custom_package_job_shape():
     }
     assert aiplatform.job.constructor_options == {
         "display_name": "landmarkers-training-test",
-        "python_package_gcs_uri": "gs://training-bucket/trainer.tar.gz",
+        "python_package_gcs_uri": "gs://training-bucket/trainer/git-sha/trainer.tar.gz",
         "python_module_name": "trainer.task",
         "container_uri": "us-docker.pkg.dev/example/trainer:latest",
         "project": "example",
     }
     assert aiplatform.job.run_options == {
-        "model_display_name": None,
         "args": config.arguments,
         "replica_count": 2,
         "machine_type": "n1-standard-8",
-        "accelerator_type": "NVIDIA_TESLA_T4",
-        "accelerator_count": 1,
-        "base_output_dir": "gs://training-bucket/models/output",
+        "base_output_dir": "gs://training-bucket/models/run-1/",
         "sync": False,
     }

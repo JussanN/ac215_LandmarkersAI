@@ -19,6 +19,8 @@ export GCS_PIPELINE_ROOT="${GCS_PIPELINE_ROOT:-gs://ac215-landmarkersai-data/pip
 : "${TRAINER_PACKAGE_URI:?Set TRAINER_PACKAGE_URI in ml-workflow/config.env}"
 : "${DATASET_URI:?Set DATASET_URI in ml-workflow/config.env}"
 : "${MODEL_OUTPUT_URI:?Set MODEL_OUTPUT_URI in ml-workflow/config.env}"
+export TRAINER_VERSION="${TRAINER_VERSION:-git-$(git rev-parse HEAD)}"
+export RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-${TRAINER_VERSION#git-}}"
 
 # Temporary compatibility aliases for reference-shaped commands.
 export GCS_BUCKET_URI="${GCS_BUCKET_URI:-$GCS_DATA_BUCKET}"
@@ -75,6 +77,10 @@ uv run --project modeling --locked \
   --pipeline-root "${GCS_PIPELINE_ROOT}" \
   --raw-output-uri "${RAW_OUTPUT_URI}" \
   --prepared-output-uri "${PREPARED_OUTPUT_URI}" \
-  --dataset-uri "${DATASET_URI}"
+  --dataset-uri "${DATASET_URI}" \
+  --trainer-package-uri "${TRAINER_PACKAGE_URI}" \
+  --trainer-version "${TRAINER_VERSION}" \
+  --model-output-uri "${MODEL_OUTPUT_URI}" \
+  --staging-bucket "${GCS_DATA_BUCKET}"
 
 echo "Pipeline completed."
