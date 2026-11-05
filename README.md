@@ -18,7 +18,7 @@ See [data/README.md](data/README.md) for the current data workflow and modeling 
 
 ## Data pipeline and release runner
 
-The LPC batch pipeline is separate from normal application startup. Its current CSV outputs live in the private GCS bucket `gs://ac215-landmarkersai-data/datasets/`. Immutable DVC objects live at `gs://ac215-landmarkersai-data/dvc-store`. A dedicated Docker runner mounts the live prefix with GCS FUSE at `/app/data/datasets`, so the Python pipeline uses ordinary filesystem paths.
+The LPC batch pipeline is separate from normal application startup. Its current CSV outputs live in the private GCS bucket `gs://landmarkersai/datasets/`. Immutable DVC objects live at `gs://landmarkersai/dvc-store`. A dedicated Docker runner mounts the live prefix with GCS FUSE at `/app/data/datasets`, so the Python pipeline uses ordinary filesystem paths.
 
 The runner uses each developer's Google user Application Default Credentials (ADC), not a data service-account key. Before using it on a machine, sign in once with the Google account that has the required bucket permissions:
 

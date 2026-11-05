@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+REPOSITORY_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+cd "$REPOSITORY_ROOT"
+
 # Load local, non-secret overrides when present.
-CONFIG_FILE="${CONFIG_FILE:-$(dirname "$0")/config.env}"
+CONFIG_FILE="${CONFIG_FILE:-$SCRIPT_DIR/config.env}"
 if [ -f "$CONFIG_FILE" ]; then
   # shellcheck disable=SC1090
   . "$CONFIG_FILE"
@@ -11,14 +15,16 @@ fi
 # Phase 1 canonical configuration.
 export GCP_PROJECT="${GCP_PROJECT:-apcomp-215-508000}"
 export GCP_REGION="${GCP_REGION:-us-central1}"
-export GCS_DATA_BUCKET="${GCS_DATA_BUCKET:-gs://ac215-landmarkersai-data}"
-export GCS_PIPELINE_ROOT="${GCS_PIPELINE_ROOT:-gs://ac215-landmarkersai-data/pipeline-root/}"
+export GCS_DATA_BUCKET="gs://landmarkersai"
+export GCS_PIPELINE_ROOT="gs://landmarkersai/pipeline-root/"
 
 export TRAINER_VERSION="${TRAINER_VERSION:-current}"
 export RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
-export TRAINER_PACKAGE_URI="${TRAINER_PACKAGE_URI:-${GCS_DATA_BUCKET}/models/trainer/trainer.tar.gz}"
-export DATASET_URI="${DATASET_URI:-${GCS_DATA_BUCKET}/datasets/model-training/}"
-export MODEL_OUTPUT_URI="${MODEL_OUTPUT_URI:-${GCS_DATA_BUCKET}/models/lpc-pathway/}"
+# Fixed artifact locations for this first pipeline iteration. Do not inherit
+# stale artifact URI overrides from another workflow.
+export TRAINER_PACKAGE_URI="${GCS_DATA_BUCKET}/models/trainer/trainer.tar.gz"
+export DATASET_URI="${GCS_DATA_BUCKET}/datasets/model-training/"
+export MODEL_OUTPUT_URI="${GCS_DATA_BUCKET}/models/"
 
 # Temporary compatibility aliases for reference-shaped commands.
 export GCS_BUCKET_URI="${GCS_BUCKET_URI:-$GCS_DATA_BUCKET}"
@@ -71,6 +77,20 @@ uv run --project modeling --locked \
   --output-dir ml-workflow
 
 echo "Submitting Vertex Pipeline..."
+
+if ! grep -q "Name: landmarkers-ai-full-pipeline" ml-workflow/pipeline.yaml; then
+  echo "Refusing to submit a non-LandmarkersAI pipeline template." >&2
+  exit 1
+fi
+if grep -qi "cheese" ml-workflow/pipeline.yaml; then
+  echo "Refusing to submit a cheese-app pipeline template." >&2
+  exit 1
+fi
+
+echo "Pipeline template: ml-workflow/pipeline.yaml"
+echo "Trainer package: ${TRAINER_PACKAGE_URI}"
+echo "Dataset URI: ${DATASET_URI}"
+echo "Model output URI: ${MODEL_OUTPUT_URI}"
 
 uv run --project modeling --locked \
   python ml-workflow/pipeline.py \

@@ -76,6 +76,7 @@ class VertexJobConfig:
             f"--run-metadata-uri={self.metadata_uri}",
             f"--trainer-version={self.trainer_version}",
             f"--run-id={self.run_id}",
+            f"--project={self.project}",
             f"--config={self.config_path}",
         ]
 
@@ -130,7 +131,8 @@ class AiplatformVertexClient:
             replica_count=config.replica_count,
             machine_type=config.machine_type,
             base_output_dir=config.model_output_uri,
-            sync=False,
+            sync=True,
+            service_account="ml-workflow@apcomp-215-508000.iam.gserviceaccount.com",
         )
         return job.resource_name
 

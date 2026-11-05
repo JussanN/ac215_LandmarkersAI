@@ -257,7 +257,35 @@ def run_pipeline(
         enable_caching=False,
     )
 
-    job.run(sync=True)
+    job.run(
+        sync=True,
+        service_account="ml-workflow@apcomp-215-508000.iam.gserviceaccount.com",
+    )
+
+
+def run_stage(
+    stage: str,
+    template_path: str,
+    project: str,
+    region: str,
+    pipeline_root: str,
+    parameter_values: dict[str, str],
+) -> None:
+    """Submit one independently runnable pipeline stage."""
+    aiplatform.init(project=project, location=region)
+    job = aiplatform.PipelineJob(
+        display_name=f"landmarkers-ai-{stage}-pipeline",
+        template_path=template_path,
+        project=project,
+        location=region,
+        pipeline_root=pipeline_root,
+        parameter_values=parameter_values,
+        enable_caching=False,
+    )
+    job.run(
+        sync=True,
+        service_account="ml-workflow@apcomp-215-508000.iam.gserviceaccount.com",
+    )
 
 
 def main() -> None:
@@ -267,7 +295,7 @@ def main() -> None:
 
     parser.add_argument(
         "command",
-        choices=["compile", "run"],
+        choices=["compile", "run", "run-stage"],
     )
     parser.add_argument(
         "--output",
@@ -300,11 +328,77 @@ def main() -> None:
     parser.add_argument("--trainer-version")
     parser.add_argument("--model-output-uri")
     parser.add_argument("--staging-bucket")
+    parser.add_argument(
+        "--stage",
+        choices=["preparation", "processing", "training"],
+    )
+    parser.add_argument("--prepared-permits-uri")
+    parser.add_argument("--prepared-buildings-uri")
 
     args = parser.parse_args()
 
     if args.command == "compile":
         compile_pipeline(args.output, args.output_dir)
+        return
+
+    if args.command == "run-stage":
+        required_stage_values = {
+            "project": args.project,
+            "region": args.region,
+            "pipeline-root": args.pipeline_root,
+            "stage": args.stage,
+        }
+        if args.stage == "preparation":
+            required_stage_values.update({
+                "raw-output-uri": args.raw_output_uri,
+                "prepared-output-uri": args.prepared_output_uri,
+            })
+        elif args.stage == "processing":
+            required_stage_values.update({
+                "prepared-permits-uri": args.prepared_permits_uri,
+                "prepared-buildings-uri": args.prepared_buildings_uri,
+                "dataset-uri": args.dataset_uri,
+            })
+        elif args.stage == "training":
+            required_stage_values.update({
+                "dataset-uri": args.dataset_uri,
+                "trainer-package-uri": args.trainer_package_uri,
+                "trainer-version": args.trainer_version,
+                "model-output-uri": args.model_output_uri,
+                "staging-bucket": args.staging_bucket,
+            })
+        missing = [name for name, value in required_stage_values.items() if not value]
+        if missing:
+            parser.error("Missing required stage arguments: " + ", ".join(missing))
+
+        stage_parameters = {
+            "preparation": {
+                "raw_output_uri": args.raw_output_uri,
+                "prepared_output_uri": args.prepared_output_uri,
+            },
+            "processing": {
+                "prepared_permits_uri": args.prepared_permits_uri,
+                "prepared_buildings_uri": args.prepared_buildings_uri,
+                "dataset_uri": args.dataset_uri,
+            },
+            "training": {
+                "dataset_uri": args.dataset_uri,
+                "trainer_package_uri": args.trainer_package_uri,
+                "trainer_version": args.trainer_version,
+                "model_output_uri": args.model_output_uri,
+                "project": args.project,
+                "region": args.region,
+                "staging_bucket": args.staging_bucket,
+            },
+        }[args.stage]
+        run_stage(
+            stage=args.stage,
+            template_path=f"ml-workflow/{args.stage}.yaml",
+            project=args.project,
+            region=args.region,
+            pipeline_root=args.pipeline_root,
+            parameter_values=stage_parameters,
+        )
         return
 
     required_values = {

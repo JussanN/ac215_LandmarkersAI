@@ -123,7 +123,7 @@ the approved feature recommendations. Build it with an immutable GCS URI:
 
 ```bash
 export TRAINER_PACKAGE_URI=\
-"gs://ac215-landmarkersai-data/models/trainer/git-<commit-sha>/trainer.tar.gz"
+"gs://landmarkersai/models/trainer/trainer.tar.gz"
 sh modeling/package-trainer.sh
 ```
 

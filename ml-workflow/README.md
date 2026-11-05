@@ -37,21 +37,22 @@ The canonical Phase 1 configuration is:
 ```bash
 export GCP_PROJECT="apcomp-215-508000"
 export GCP_REGION="us-central1"
-export GCS_DATA_BUCKET="gs://ac215-landmarkersai-data"
-export GCS_PIPELINE_ROOT="gs://ac215-landmarkersai-data/pipeline-root/"
-export TRAINER_PACKAGE_URI="gs://ac215-landmarkersai-data/models/trainer/trainer.tar.gz"
-export DATASET_URI="gs://ac215-landmarkersai-data/datasets/model-training/"
-export MODEL_OUTPUT_URI="gs://ac215-landmarkersai-data/models/lpc-pathway/"
+export GCS_DATA_BUCKET="gs://landmarkersai"
+export GCS_PIPELINE_ROOT="gs://landmarkersai/pipeline-root/"
+export TRAINER_PACKAGE_URI="gs://landmarkersai/models/trainer/trainer.tar.gz"
+export DATASET_URI="gs://landmarkersai/datasets/model-training/"
+export MODEL_OUTPUT_URI="gs://landmarkersai/models/"
 
 # Dataset versioning is provided by the committed DVC pointers and the
 # manifest hashes, not by adding a timestamp to the GCS path.
+
 ```
 
 The following prepared files must already exist (change the bucket to the ones you are using):
 
 ```text
-gs://ac215-landmarkersai-data/datasets/prepared/lpc_permits.csv
-gs://ac215-landmarkersai-data/datasets/prepared/lpc_buildings.csv
+gs://landmarkersai/datasets/prepared/lpc_permits.csv
+gs://landmarkersai/datasets/prepared/lpc_buildings.csv
 ```
 
 ### Enable Required Google Cloud APIs
@@ -87,7 +88,7 @@ gcloud auth configure-docker \
 Set the pipeline artifact location:
 
 ```bash
-export GCS_PIPELINE_ROOT="gs://ac215-landmarkersai-data/pipeline-root/"
+export GCS_PIPELINE_ROOT="gs://landmarkersai/pipeline-root/"
 ```
 
 Then run:
@@ -113,6 +114,42 @@ Data preparation → Data processing → Packaged Vertex training
 
 The generated stage templates are `preparation.yaml`, `processing.yaml`, and
 `training.yaml`. The combined template is `pipeline.yaml`.
+
+Each stage can also be submitted independently. Compile the templates first,
+then run the stage you want with `run-stage`:
+
+```bash
+# Preparation only
+uv run --project modeling --locked python ml-workflow/pipeline.py run-stage \
+  --stage preparation \
+  --project "$GCP_PROJECT" \
+  --region "$GCP_REGION" \
+  --pipeline-root "$GCS_PIPELINE_ROOT" \
+  --raw-output-uri "${GCS_DATA_BUCKET}/datasets/raw/" \
+  --prepared-output-uri "${GCS_DATA_BUCKET}/datasets/prepared/"
+
+# Processing only, after prepared files exist in GCS
+uv run --project modeling --locked python ml-workflow/pipeline.py run-stage \
+  --stage processing \
+  --project "$GCP_PROJECT" \
+  --region "$GCP_REGION" \
+  --pipeline-root "$GCS_PIPELINE_ROOT" \
+  --prepared-permits-uri "${GCS_DATA_BUCKET}/datasets/prepared/lpc_permits.csv" \
+  --prepared-buildings-uri "${GCS_DATA_BUCKET}/datasets/prepared/lpc_buildings.csv" \
+  --dataset-uri "${GCS_DATA_BUCKET}/datasets/model-training/"
+
+# Training only, after the processed dataset exists
+uv run --project modeling --locked python ml-workflow/pipeline.py run-stage \
+  --stage training \
+  --project "$GCP_PROJECT" \
+  --region "$GCP_REGION" \
+  --pipeline-root "$GCS_PIPELINE_ROOT" \
+  --dataset-uri "${GCS_DATA_BUCKET}/datasets/model-training/" \
+  --trainer-package-uri "${GCS_DATA_BUCKET}/models/trainer/trainer.tar.gz" \
+  --trainer-version current \
+  --model-output-uri "${GCS_DATA_BUCKET}/models/" \
+  --staging-bucket "$GCS_DATA_BUCKET"
+```
 ```
 
 ### Inspect Pipeline Artifacts
@@ -121,7 +158,7 @@ Pipeline artifacts can be inspected with:
 
 ```bash
 gcloud storage ls --recursive \
-  gs://ac215-landmarkersai-data/pipeline-root/
+  gs://landmarkersai/pipeline-root/
 ```
 
 The model bundle, evaluation outputs, and `run_metadata.json` are stored under

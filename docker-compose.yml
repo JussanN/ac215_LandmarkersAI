@@ -83,7 +83,7 @@ services:
     command: ["uv", "run", "--no-sync", "python", "-m", "src.chunker"]
 
   # Optional GCS-backed data jobs. They are excluded from normal `docker compose up`.
-  # The runner mounts gs://ac215-landmarkersai-data/datasets at /app/data/datasets;
+  # The runner mounts gs://landmarkersai/datasets at /app/data/datasets;
   # its companion host checkout is used only for Git-owned DVC pointer files.
   runner: &data-runner
     profiles: ["data-refresh"]
@@ -91,7 +91,7 @@ services:
       context: .
       dockerfile: data/docker/Dockerfile
     environment: &data-runner-environment
-      GCS_BUCKET_NAME: ac215-landmarkersai-data
+      GCS_BUCKET_NAME: landmarkersai
       GCS_DATA_PREFIX: datasets
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
       HOST_REPOSITORY_ROOT: /repository

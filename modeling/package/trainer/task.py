@@ -11,6 +11,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
+WANDB_SECRET_ID = "wandb-api-key"
+
+
 def arguments() -> argparse.Namespace:
     """Read the explicit inputs used by one packaged training task."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -21,6 +24,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--run-metadata-uri")
     parser.add_argument("--trainer-version")
     parser.add_argument("--run-id")
+    parser.add_argument("--project")
     parser.add_argument("--config", type=Path)
     return parser.parse_args()
 
@@ -53,6 +57,51 @@ def storage_client():
     from google.cloud import storage
 
     return storage.Client()
+
+
+def configure_wandb(project_id: str | None = None) -> None:
+    """Load the W&B key from Secret Manager for cloud training."""
+    if os.getenv("WANDB_API_KEY"):
+        return
+
+    import google.auth
+    from google.cloud import secretmanager
+
+    credentials, detected_project = google.auth.default()
+    project = (
+        project_id
+        or os.getenv("GCP_PROJECT")
+        or os.getenv("GOOGLE_CLOUD_PROJECT")
+        or detected_project
+    )
+    if not project:
+        raise RuntimeError(
+            "Cannot load the W&B API key: no Google Cloud project is configured."
+        )
+
+    secret_id = os.getenv("WANDB_SECRET_ID", WANDB_SECRET_ID)
+    secret_name = f"projects/{project}/secrets/{secret_id}/versions/latest"
+    if hasattr(credentials, "with_quota_project"):
+        credentials = credentials.with_quota_project(project)
+    client = secretmanager.SecretManagerServiceClient(credentials=credentials)
+    response = client.access_secret_version(request={"name": secret_name})
+    api_key = response.payload.data.decode("utf-8").strip()
+    if not api_key:
+        raise RuntimeError(f"Secret Manager secret {secret_id!r} is empty.")
+    os.environ["WANDB_API_KEY"] = api_key
+
+
+def resolve_config_path(config_path: Path | None) -> Path | None:
+    """Resolve a config path from the worker directory or this package."""
+    if config_path is None or config_path.is_absolute():
+        return config_path
+    if config_path.exists():
+        return config_path
+
+    package_config = Path(__file__).resolve().parents[1] / config_path
+    if package_config.exists():
+        return package_config
+    return config_path
 
 
 def download_object(uri: str, destination: Path) -> None:
@@ -101,6 +150,7 @@ def run_cloud_training(
     run_metadata_uri: str,
     trainer_version: str,
     run_id: str,
+    project_id: str | None,
     config_path: Path | None,
 ) -> None:
     """Download, validate, train locally, and upload all Vertex job outputs."""
@@ -115,9 +165,11 @@ def run_cloud_training(
 
     with tempfile.TemporaryDirectory(prefix="landmarkers-training-") as temporary:
         work = Path(temporary)
+        configure_wandb(project_id)
         manifest_path = download_dataset(dataset_uri, work / "dataset")
         manifest = json.loads(manifest_path.read_text())
-        config = load_config(config_path or DEFAULT_CONFIG)
+        resolved_config = resolve_config_path(config_path)
+        config = load_config(resolved_config or DEFAULT_CONFIG)
         config = apply_manifest_periods(config, manifest)
         data = load_data(config, manifest_path)
         validate_temporal_data(data, config)
@@ -125,7 +177,7 @@ def run_cloud_training(
         model_dir = work / "model"
         evaluation_dir = work / "evaluation"
         run_all(
-            config_path or DEFAULT_CONFIG,
+            resolved_config or DEFAULT_CONFIG,
             manifest_path,
             model_directory=model_dir,
             evaluation_directory=evaluation_dir,
@@ -169,6 +221,7 @@ def main() -> None:
             run_metadata_uri=args.run_metadata_uri,
             trainer_version=args.trainer_version,
             run_id=args.run_id,
+            project_id=args.project,
             config_path=args.config,
         )
         return

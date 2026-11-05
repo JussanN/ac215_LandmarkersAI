@@ -40,6 +40,7 @@ def test_submitter_uses_trainer_archive_and_task_module(monkeypatch):
             "--run-metadata-uri=gs://training-bucket/models/run-1/run_metadata.json",
             "--trainer-version=" + "git-" + "a" * 40,
             "--run-id=run-1",
+            "--project=example",
             "--config=modeling/pathway_model_config.json",
         ],
     }
@@ -112,5 +113,6 @@ def test_aiplatform_adapter_uses_reference_custom_package_job_shape():
         "replica_count": 2,
         "machine_type": "n1-standard-8",
         "base_output_dir": "gs://training-bucket/models/run-1/",
-        "sync": False,
+        "sync": True,
+        "service_account": "ml-workflow@apcomp-215-508000.iam.gserviceaccount.com",
     }

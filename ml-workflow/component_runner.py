@@ -58,15 +58,10 @@ def upload_file(uri: str, source: Path) -> None:
 
 
 def upload_directory(directory: Path, prefix_uri: str) -> None:
-    """Upload one flat dataset directory without overwriting an existing prefix."""
+    """Upload one flat dataset directory to the configured GCS prefix."""
     bucket_name, prefix = parse_gcs_uri(prefix_uri)
     bucket = storage.Client().bucket(bucket_name)
     prefix = prefix.rstrip("/")
-    existing = next(bucket.list_blobs(prefix=f"{prefix}/"), None)
-    if existing is not None:
-        raise FileExistsError(
-            f"Dataset destination already contains objects: {prefix_uri}"
-        )
     for source in sorted(Path(directory).iterdir()):
         if source.is_file():
             bucket.blob(f"{prefix}/{source.name}").upload_from_filename(source)

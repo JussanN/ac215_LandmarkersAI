@@ -89,9 +89,9 @@ Because of large percentage of unknown designations, future milestones will incl
 
 ## Storage and versioning
 
-Shared data live at `gs://ac215-landmarkersai-data/datasets/`, split between `raw`, `prepared`, and `rag`. The bucket is mounted at `/mnt/gcs_data` inside the data runner, then its `datasets` prefix is bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
+Shared data live at `gs://landmarkersai/datasets/`, split between `raw`, `prepared`, and `rag`. The bucket is mounted at `/mnt/gcs_data` inside the data runner, then its `datasets` prefix is bind-mounted to `/app/data/datasets`. The CSVs remain ignored by Git.
 
-DVC snapshots the two raw CSVs, two prepared CSVs, and rules PDF through nearby `.dvc` pointer files. Immutable DVC objects are stored separately at `gs://ac215-landmarkersai-data/dvc-store`. The live GCS prefix is never the
+DVC snapshots the two raw CSVs, two prepared CSVs, and rules PDF through nearby `.dvc` pointer files. Immutable DVC objects are stored separately at `gs://landmarkersai/dvc-store`. The live GCS prefix is never the
 reproducibility reference. The live GCS folder holds actual data files. The .dvc pointer files belong in Git, not in that live data folder.
 
 ## Running the data jobs with Docker
