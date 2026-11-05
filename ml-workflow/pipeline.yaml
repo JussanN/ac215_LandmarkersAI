@@ -1,10 +1,16 @@
 # PIPELINE DEFINITION
-# Name: landmarkers-ai-training-pipeline
-# Description: Connect preparation, processing, training, and evaluation.
+# Name: landmarkers-ai-full-pipeline
+# Description: Connect preparation, processing, and packaged training.
 # Inputs:
 #    dataset_uri: str
+#    model_output_uri: str
 #    prepared_output_uri: str
+#    project: str
 #    raw_output_uri: str
+#    region: str
+#    staging_bucket: str
+#    trainer_package_uri: str
+#    trainer_version: str
 components:
   comp-data-preparation-component:
     executorLabel: exec-data-preparation-component
@@ -39,45 +45,24 @@ components:
       parameters:
         dataset_uri_output:
           parameterType: STRING
-  comp-evaluation-component:
-    executorLabel: exec-evaluation-component
-    inputDefinitions:
-      artifacts:
-        evaluation:
-          artifactType:
-            schemaTitle: system.Artifact
-            schemaVersion: 0.0.1
-        model:
-          artifactType:
-            schemaTitle: system.Model
-            schemaVersion: 0.0.1
-    outputDefinitions:
-      artifacts:
-        report:
-          artifactType:
-            schemaTitle: system.Artifact
-            schemaVersion: 0.0.1
   comp-training-component:
     executorLabel: exec-training-component
     inputDefinitions:
-      artifacts:
-        prepared_dataset:
-          artifactType:
-            schemaTitle: system.Dataset
-            schemaVersion: 0.0.1
       parameters:
         dataset_uri:
           parameterType: STRING
-    outputDefinitions:
-      artifacts:
-        evaluation_output:
-          artifactType:
-            schemaTitle: system.Artifact
-            schemaVersion: 0.0.1
-        model_output:
-          artifactType:
-            schemaTitle: system.Model
-            schemaVersion: 0.0.1
+        model_output_uri:
+          parameterType: STRING
+        project:
+          parameterType: STRING
+        region:
+          parameterType: STRING
+        staging_bucket:
+          parameterType: STRING
+        trainer_package_uri:
+          parameterType: STRING
+        trainer_version:
+          parameterType: STRING
 deploymentSpec:
   executors:
     exec-data-preparation-component:
@@ -124,36 +109,23 @@ deploymentSpec:
         - ml-workflow/component_runner.py
         - process
         image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
-    exec-evaluation-component:
-      container:
-        args:
-        - --model-dir
-        - '{{$.inputs.artifacts[''model''].path}}'
-        - --evaluation-dir
-        - '{{$.inputs.artifacts[''evaluation''].path}}'
-        - --output
-        - '{{$.outputs.artifacts[''report''].path}}'
-        command:
-        - uv
-        - run
-        - --project
-        - modeling
-        - --locked
-        - python
-        - ml-workflow/component_runner.py
-        - evaluate
-        image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
     exec-training-component:
       container:
         args:
-        - --dataset-dir
-        - '{{$.inputs.artifacts[''prepared_dataset''].path}}'
         - --dataset-uri
         - '{{$.inputs.parameters[''dataset_uri'']}}'
-        - --model-dir
-        - '{{$.outputs.artifacts[''model_output''].path}}'
-        - --evaluation-dir
-        - '{{$.outputs.artifacts[''evaluation_output''].path}}'
+        - --trainer-package-uri
+        - '{{$.inputs.parameters[''trainer_package_uri'']}}'
+        - --trainer-version
+        - '{{$.inputs.parameters[''trainer_version'']}}'
+        - --model-output-uri
+        - '{{$.inputs.parameters[''model_output_uri'']}}'
+        - --project
+        - '{{$.inputs.parameters[''project'']}}'
+        - --region
+        - '{{$.inputs.parameters[''region'']}}'
+        - --staging-bucket
+        - '{{$.inputs.parameters[''staging_bucket'']}}'
         command:
         - uv
         - run
@@ -161,12 +133,12 @@ deploymentSpec:
         - modeling
         - --locked
         - python
-        - ml-workflow/component_runner.py
-        - train
+        - -m
+        - modeling.cli
         image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
 pipelineInfo:
-  description: Connect preparation, processing, training, and evaluation.
-  name: landmarkers-ai-training-pipeline
+  description: Connect preparation, processing, and packaged training.
+  name: landmarkers-ai-full-pipeline
 root:
   dag:
     tasks:
@@ -204,25 +176,6 @@ root:
                 producerTask: data-preparation-component
         taskInfo:
           name: data-processing-component
-      evaluation-component:
-        cachingOptions:
-          enableCache: true
-        componentRef:
-          name: comp-evaluation-component
-        dependentTasks:
-        - training-component
-        inputs:
-          artifacts:
-            evaluation:
-              taskOutputArtifact:
-                outputArtifactKey: evaluation_output
-                producerTask: training-component
-            model:
-              taskOutputArtifact:
-                outputArtifactKey: model_output
-                producerTask: training-component
-        taskInfo:
-          name: evaluation-component
       training-component:
         cachingOptions:
           enableCache: true
@@ -231,25 +184,44 @@ root:
         dependentTasks:
         - data-processing-component
         inputs:
-          artifacts:
-            prepared_dataset:
-              taskOutputArtifact:
-                outputArtifactKey: prepared_dataset
-                producerTask: data-processing-component
           parameters:
             dataset_uri:
               taskOutputParameter:
                 outputParameterKey: dataset_uri_output
                 producerTask: data-processing-component
+            model_output_uri:
+              componentInputParameter: model_output_uri
+            project:
+              componentInputParameter: project
+            region:
+              componentInputParameter: region
+            staging_bucket:
+              componentInputParameter: staging_bucket
+            trainer_package_uri:
+              componentInputParameter: trainer_package_uri
+            trainer_version:
+              componentInputParameter: trainer_version
         taskInfo:
           name: training-component
   inputDefinitions:
     parameters:
       dataset_uri:
         parameterType: STRING
+      model_output_uri:
+        parameterType: STRING
       prepared_output_uri:
         parameterType: STRING
+      project:
+        parameterType: STRING
       raw_output_uri:
+        parameterType: STRING
+      region:
+        parameterType: STRING
+      staging_bucket:
+        parameterType: STRING
+      trainer_package_uri:
+        parameterType: STRING
+      trainer_version:
         parameterType: STRING
 schemaVersion: 2.1.0
 sdkVersion: kfp-2.18.0

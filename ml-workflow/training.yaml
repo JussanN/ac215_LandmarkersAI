@@ -1,0 +1,106 @@
+# PIPELINE DEFINITION
+# Name: landmarkers-ai-training-pipeline
+# Description: Submit only the packaged LandmarkersAI trainer.
+# Inputs:
+#    dataset_uri: str
+#    model_output_uri: str
+#    project: str
+#    region: str
+#    staging_bucket: str
+#    trainer_package_uri: str
+#    trainer_version: str
+components:
+  comp-training-component:
+    executorLabel: exec-training-component
+    inputDefinitions:
+      parameters:
+        dataset_uri:
+          parameterType: STRING
+        model_output_uri:
+          parameterType: STRING
+        project:
+          parameterType: STRING
+        region:
+          parameterType: STRING
+        staging_bucket:
+          parameterType: STRING
+        trainer_package_uri:
+          parameterType: STRING
+        trainer_version:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-training-component:
+      container:
+        args:
+        - --dataset-uri
+        - '{{$.inputs.parameters[''dataset_uri'']}}'
+        - --trainer-package-uri
+        - '{{$.inputs.parameters[''trainer_package_uri'']}}'
+        - --trainer-version
+        - '{{$.inputs.parameters[''trainer_version'']}}'
+        - --model-output-uri
+        - '{{$.inputs.parameters[''model_output_uri'']}}'
+        - --project
+        - '{{$.inputs.parameters[''project'']}}'
+        - --region
+        - '{{$.inputs.parameters[''region'']}}'
+        - --staging-bucket
+        - '{{$.inputs.parameters[''staging_bucket'']}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - -m
+        - modeling.cli
+        image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
+pipelineInfo:
+  description: Submit only the packaged LandmarkersAI trainer.
+  name: landmarkers-ai-training-pipeline
+root:
+  dag:
+    tasks:
+      training-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-training-component
+        inputs:
+          parameters:
+            dataset_uri:
+              componentInputParameter: dataset_uri
+            model_output_uri:
+              componentInputParameter: model_output_uri
+            project:
+              componentInputParameter: project
+            region:
+              componentInputParameter: region
+            staging_bucket:
+              componentInputParameter: staging_bucket
+            trainer_package_uri:
+              componentInputParameter: trainer_package_uri
+            trainer_version:
+              componentInputParameter: trainer_version
+        taskInfo:
+          name: training-component
+  inputDefinitions:
+    parameters:
+      dataset_uri:
+        parameterType: STRING
+      model_output_uri:
+        parameterType: STRING
+      project:
+        parameterType: STRING
+      region:
+        parameterType: STRING
+      staging_bucket:
+        parameterType: STRING
+      trainer_package_uri:
+        parameterType: STRING
+      trainer_version:
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0

@@ -154,7 +154,7 @@ def environment_config() -> VertexJobConfig:
         trainer_package_uri=_required_environment("TRAINER_PACKAGE_URI"),
         dataset_uri=_required_environment("DATASET_URI"),
         model_output_uri=_required_environment("MODEL_OUTPUT_URI"),
-        trainer_version=os.getenv("TRAINER_VERSION", git_trainer_version()),
+        trainer_version=os.getenv("TRAINER_VERSION", "current"),
         run_id=os.getenv("RUN_ID", secrets.token_hex(8)),
         staging_bucket=_required_environment("GCS_DATA_BUCKET"),
         executor_image=os.getenv("EXECUTOR_IMAGE_URI", DEFAULT_EXECUTOR_IMAGE),

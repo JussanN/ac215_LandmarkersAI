@@ -110,7 +110,52 @@ def training_component(
     )
 
 
+@dsl.pipeline(name="landmarkers-ai-preparation-pipeline")
+def preparation_pipeline(raw_output_uri: str, prepared_output_uri: str):
+    """Run only LandmarkersAI data preparation."""
+    data_preparation_component(
+        raw_output_uri=raw_output_uri,
+        prepared_output_uri=prepared_output_uri,
+    )
+
+
+@dsl.pipeline(name="landmarkers-ai-processing-pipeline")
+def processing_pipeline(
+    prepared_permits_uri: str,
+    prepared_buildings_uri: str,
+    dataset_uri: str,
+):
+    """Run only temporal dataset processing and publication."""
+    data_processing_component(
+        prepared_permits_uri=prepared_permits_uri,
+        prepared_buildings_uri=prepared_buildings_uri,
+        dataset_uri=dataset_uri,
+    )
+
+
 @dsl.pipeline(name="landmarkers-ai-training-pipeline")
+def training_pipeline(
+    dataset_uri: str,
+    trainer_package_uri: str,
+    trainer_version: str,
+    model_output_uri: str,
+    project: str,
+    region: str,
+    staging_bucket: str,
+):
+    """Submit only the packaged LandmarkersAI trainer."""
+    training_component(
+        dataset_uri=dataset_uri,
+        trainer_package_uri=trainer_package_uri,
+        trainer_version=trainer_version,
+        model_output_uri=model_output_uri,
+        project=project,
+        region=region,
+        staging_bucket=staging_bucket,
+    )
+
+
+@dsl.pipeline(name="landmarkers-ai-full-pipeline")
 def landmarkers_pipeline(
     raw_output_uri: str,
     prepared_output_uri: str,
@@ -134,6 +179,7 @@ def landmarkers_pipeline(
         prepared_buildings_uri=preparation_task.outputs["prepared_buildings_uri"],
         dataset_uri=dataset_uri,
     )
+    processing_task.after(preparation_task)
 
     training_task = training_component(
         dataset_uri=processing_task.outputs["dataset_uri_output"],
@@ -147,13 +193,26 @@ def landmarkers_pipeline(
     training_task.after(processing_task)
 
 
-def compile_pipeline(output_path: str) -> None:
-    """Compile the pipeline into a YAML template."""
+def compile_pipeline(output_path: str, output_dir: str | None = None) -> None:
+    """Compile the combined and individual stage pipeline templates."""
 
     compiler.Compiler().compile(
         pipeline_func=landmarkers_pipeline,
         package_path=output_path,
     )
+
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+        stage_pipelines = {
+            "preparation.yaml": preparation_pipeline,
+            "processing.yaml": processing_pipeline,
+            "training.yaml": training_pipeline,
+        }
+        for filename, pipeline_func in stage_pipelines.items():
+            compiler.Compiler().compile(
+                pipeline_func=pipeline_func,
+                package_path=os.path.join(output_dir, filename),
+            )
 
     print(f"Pipeline compiled to {output_path}")
 
@@ -215,6 +274,10 @@ def main() -> None:
         default="ml-workflow/pipeline.yaml",
     )
     parser.add_argument(
+        "--output-dir",
+        default="ml-workflow",
+    )
+    parser.add_argument(
         "--project",
     )
     parser.add_argument(
@@ -241,7 +304,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "compile":
-        compile_pipeline(args.output)
+        compile_pipeline(args.output, args.output_dir)
         return
 
     required_values = {

@@ -14,13 +14,11 @@ export GCP_REGION="${GCP_REGION:-us-central1}"
 export GCS_DATA_BUCKET="${GCS_DATA_BUCKET:-gs://ac215-landmarkersai-data}"
 export GCS_PIPELINE_ROOT="${GCS_PIPELINE_ROOT:-gs://ac215-landmarkersai-data/pipeline-root/}"
 
-# Required immutable artifact identities. These must be supplied in config.env
-# or in the environment once a dataset/trainer/run has been selected.
-: "${TRAINER_PACKAGE_URI:?Set TRAINER_PACKAGE_URI in ml-workflow/config.env}"
-: "${DATASET_URI:?Set DATASET_URI in ml-workflow/config.env}"
-: "${MODEL_OUTPUT_URI:?Set MODEL_OUTPUT_URI in ml-workflow/config.env}"
-export TRAINER_VERSION="${TRAINER_VERSION:-git-$(git rev-parse HEAD)}"
-export RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-${TRAINER_VERSION#git-}}"
+export TRAINER_VERSION="${TRAINER_VERSION:-current}"
+export RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+export TRAINER_PACKAGE_URI="${TRAINER_PACKAGE_URI:-${GCS_DATA_BUCKET}/models/trainer/trainer.tar.gz}"
+export DATASET_URI="${DATASET_URI:-${GCS_DATA_BUCKET}/datasets/model-training/}"
+export MODEL_OUTPUT_URI="${MODEL_OUTPUT_URI:-${GCS_DATA_BUCKET}/models/lpc-pathway/}"
 
 # Temporary compatibility aliases for reference-shaped commands.
 export GCS_BUCKET_URI="${GCS_BUCKET_URI:-$GCS_DATA_BUCKET}"
@@ -43,6 +41,11 @@ echo "Running local modeling tests..."
 uv run --project modeling --locked \
   python -m pytest -q modeling/tests
 
+echo "Publishing trainer archive..."
+
+TRAINER_PACKAGE_URI="${TRAINER_PACKAGE_URI}" \
+  sh modeling/package-trainer.sh
+
 echo "Authenticating Docker..."
 
 gcloud auth configure-docker \
@@ -64,7 +67,8 @@ echo "Compiling Vertex Pipeline..."
 uv run --project modeling --locked \
   python ml-workflow/pipeline.py \
   compile \
-  --output ml-workflow/pipeline.yaml
+  --output ml-workflow/pipeline.yaml \
+  --output-dir ml-workflow
 
 echo "Submitting Vertex Pipeline..."
 
