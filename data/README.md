@@ -55,7 +55,7 @@ The buildings download includes the full source dataset. The checked snapshot ha
 - is_individual_landmark = True
 - is_historic_district = True
 
-`data/preparation/build_model_dataset.py` contains the existing model-split logic. Shared refreshes no longer run it or update model-split files. The legacy `train.csv`, `validation.csv`, and `test.csv` files and their `.dvc` pointers remain available unchanged until the separate Phase 3 dataset-preparation workflow replaces them.
+`data/preparation/build_model_dataset.py` contains the model-split logic used by the Vertex ML workflow. Shared refreshes do not run it or update model-split files. The processing stage runs the approved logic, validates the temporal splits, writes a dataset manifest, and publishes the selected training dataset to `gs://landmarkersai/datasets/model-training/`.
 
 The existing builder filters prepared permits and writes files for the model:
 

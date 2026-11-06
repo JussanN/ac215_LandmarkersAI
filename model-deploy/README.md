@@ -108,7 +108,7 @@ Use the `model-deploy/request.json` which containes the model's input and call t
 ```bash
 gcloud ai endpoints predict "$ENDPOINT_ID" \
   --project=YOUR_PROJECT \
-  --region=us-YOUR_REGION \
+  --region=us-central1 \
   --json-request=model-deploy/request.json
 ```
 
@@ -140,8 +140,19 @@ address and proposed work
 
 ## Cost reminder
 
-The deployed endpoint uses a running Vertex AI replica. Delete the endpoint
-when it is no longer needed:
+The deployed endpoint uses a running Vertex AI replica. Undeploy the model when
+you are finished testing to stop online-serving compute charges. Get the
+deployed model ID with `gcloud ai endpoints describe`, then run:
+
+```bash
+gcloud ai endpoints undeploy-model "$ENDPOINT_ID" \
+  --project=YOUR_PROJECT \
+  --region=YOUR_REGION \
+  --deployed-model-id=DEPLOYED_MODEL_ID
+```
+
+After all models are undeployed, delete the empty endpoint if it is no longer
+needed:
 
 ```bash
 gcloud ai endpoints delete "$ENDPOINT_ID" \

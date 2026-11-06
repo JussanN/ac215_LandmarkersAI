@@ -1,6 +1,10 @@
 # Review-pathway modeling
 
-This folder trains a prototype model that estimates the likelihood that an LPC permit application will require Commission review. The model converts that probability into either a Staff or Commission-risk label using a separately saved decision threshold. See ac215_LandmarkersAI/artifacts/models/lpc_pathway/prototype-2025-v1/thresholds.json.
+This folder contains the LandmarkersAI training implementation for estimating
+the likelihood that an LPC permit application will require Commission review.
+The model converts that probability into either a Staff or Commission-risk
+label using a separately saved decision threshold. The packaged Vertex trainer
+uploads its model bundle to `gs://landmarkersai/models/model/`.
 
 ## Problem, target, and data contract
 
@@ -16,7 +20,11 @@ The prototype estimates `P(Commission review | application information)` for LPC
 
 ## Pipeline and reproduction
 
-`modeling.train_pathway_model` reads the three modeling CSVs, expands `feature_work_tokens` to binary indicators, fits candidates, selects calibration and thresholds on 2024, evaluates 2025, and packages the selected bundle at `artifacts/models/lpc_pathway/prototype-2025-v1/`. `modeling.feature_selection` produces the recommendations used to define the compact feature set.
+`modeling.train_pathway_model` reads the three manifest-declared splits,
+expands `feature_work_tokens` to binary indicators, fits candidates, selects
+calibration and thresholds on 2024, evaluates 2025, and packages the selected
+bundle. `modeling.feature_selection` produces the recommendations used to
+define the compact feature set.
 
 ```bash
 uv sync --project modeling --locked
@@ -64,7 +72,10 @@ The model also tested three other settings:
 - 400 rounds, depth 6, learning rate 0.03, L2 regularization 5
 - 250 rounds, depth 7, learning rate 0.05, L2 regularization 10
 
-The training code disables CatBoost output files and detailed training logs. Reproducing the model requires the saved configuration, random seed, training data, feature schema, work-type rules, model file, and calibration file. This will be added for future milestones with model re-training and versioning.
+The training code disables CatBoost output files and detailed training logs.
+The packaged trainer records the dataset manifest identity, configuration,
+trainer version, Vertex job ID, model output URI, evaluation output URI, and
+run ID in `run_metadata.json`.
 
 ## Early experiments and results
 
@@ -113,7 +124,10 @@ Unknown work text is common: `unknown_worktype_present` appears in 18.0% of both
 Two future directions are in scope:
 
 1. Test a fine-tuned LLM classifier against CatBoost using the same evaluation data. An LLM may better understand plain language descriptions, multiple work types, negation, and qualifiers. However, it may need more labeled data, cost more to run, and be harder to explain and maintain. It should only replace CatBoost if testing shows a clear benefit. Work types are submitted in sentence-like descriptions, so it could be a good fit.
-2. Move model training, experiment tracking, and deployment to GCP. This is not implemented for milestone 2. The current model is trained locally and saved as `prototype-2025-v1`.
+2. Continue evaluating the prototype on new data and improve the work-type
+   rules or model only when evaluation supports the change. Cloud training,
+   W&B tracking, and optional Vertex deployment are implemented through
+   `ml-workflow` and `model-deploy`.
 
 ## Build and publish the Vertex trainer
 
@@ -151,7 +165,9 @@ export WANDB_API_KEY="your_personal_api_key_here"
 
 Use ```WANDB_MODE=offline``` to save W&B logs locally without uploading them. Use ```WANDB_MODE=disabled``` to run without W&B tracking.
 
-Do not commit your API key to GitHub. A ```.env``` file can be used for these variables in the future.
+Do not commit your API key to GitHub. A local `.env` file may provide these
+variables for local training. Vertex training retrieves the key from the
+`wandb-api-key` Secret Manager secret instead.
 
 3. Run the training experiment:
 

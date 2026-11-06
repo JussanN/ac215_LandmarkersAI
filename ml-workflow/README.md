@@ -32,7 +32,7 @@ gcloud auth application-default login
 gcloud config set project apcomp-215-508000
 ```
 
-The canonical Phase 1 configuration is:
+The canonical configuration is:
 
 ```bash
 export GCP_PROJECT="apcomp-215-508000"
@@ -47,6 +47,12 @@ export MODEL_OUTPUT_URI="gs://landmarkersai/models/"
 # manifest hashes, not by adding a timestamp to the GCS path.
 
 ```
+
+The packaged trainer retrieves the W&B API key from Secret Manager. Create the
+`wandb-api-key` secret from a local `.env` file, then grant
+`roles/secretmanager.secretAccessor` on that secret to
+`ml-workflow@apcomp-215-508000.iam.gserviceaccount.com`. The key is not passed
+through the pipeline or stored in the trainer archive.
 
 The following prepared files must already exist (change the bucket to the ones you are using):
 
@@ -162,6 +168,7 @@ gcloud storage ls --recursive \
 ```
 
 The model bundle, evaluation outputs, and `run_metadata.json` are stored under
-the generated model output URI. Deployment is intentionally deferred; add a
-LandmarkersAI-specific serving component only after the training pipeline is
-validated.
+the generated model output URI. Model deployment is separate from this
+training pipeline. After training, `model-deploy/run_deploy.sh` can register
+the GCS model bundle and deploy it to a Vertex AI endpoint when online serving
+is needed.

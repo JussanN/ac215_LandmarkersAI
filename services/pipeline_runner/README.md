@@ -6,9 +6,15 @@ This guide explains how to set up and execute the LandmarkersAI end-to-end renov
 
 ## 1. Prerequisites & GCP Secrets
 
-### Step 1: Configure the Service Account Key
+### Step 1: Configure Google Cloud ADC
 
-Create a `secrets/` folder outside the repository fokder and place your Google Cloud Platform (GCP) service account JSON key inside it. Ensure that this folder is excluded from Git.
+Authenticate with the Google account that has access to the project and its
+required GCS resources:
+
+```bash
+gcloud auth login
+gcloud auth application-default login
+gcloud config set project apcomp-215-508000
 ```
 
 ### Step 2: Set Environment Variables
@@ -17,10 +23,11 @@ Export your Google Cloud project configuration in your terminal session:
 
 ```bash
 export GCP_PROJECT="project_id"
-export GOOGLE_APPLICATION_CREDENTIALS="../secrets/YOUR_KEY.json"
+export GCP_PROJECT="apcomp-215-508000"
 ```
 
-**Note:** Adjust the credentials path to match the actual location of your service account JSON file relative to your current working directory.
+Do not add a service-account JSON key to the repository. The active user must
+have the permissions required by the individual pipeline steps.
 
 ---
 
