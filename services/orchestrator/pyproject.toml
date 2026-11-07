@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.115.0",
     "google-auth>=2.0.0",
     "google-cloud-storage>=2.0.0",
+    "google-cloud-aiplatform",
     "pandas>=2.2.0",
     "pydantic>=2.0",
     "requests>=2.31.0",
