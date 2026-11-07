@@ -1,7 +1,3 @@
-"""Orchestrator Gateway — coordinates Property Resolution, ML Pathway Prediction, and RAG.
-  Browser/Client  --localhost:8080-->  orchestrator  --http://property_resolver:8000--> property_resolver
-                                                     --http://rag_service:8001-->       rag_service
-"""
 import os
 import sys
 import json
@@ -10,42 +6,38 @@ from typing import Any
 import requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+import google.auth
+import google.auth.transport.requests
+from google.cloud import aiplatform
 
 from data.preparation.prepare_proposal import prepare_proposal
-from modeling.predictor import PathwayPredictor
 
 app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
 
-PROPERTY_RESOLVER_HOST = os.environ.get("PROPERTY_RESOLVER_HOST", "property_resolver")
-PROPERTY_RESOLVER_PORT = int(os.environ.get("PROPERTY_RESOLVER_PORT", "8000"))
-PROPERTY_RESOLVER_URL = f"http://{PROPERTY_RESOLVER_HOST}:{PROPERTY_RESOLVER_PORT}/resolve"
+PROPERTY_RESOLVER_URL = os.environ.get(
+    "PROPERTY_RESOLVER_URL", 
+    "https://property-resolver-service-1052649853824.us-central1.run.app/resolve"
+)
+RAG_SERVICE_URL = os.environ.get(
+    "RAG_SERVICE_URL", 
+    "https://rag-service-1052649853824.us-central1.run.app/generate"
+)
 
-RAG_SERVICE_HOST = os.environ.get("RAG_SERVICE_HOST", "rag_service")
-RAG_SERVICE_PORT = int(os.environ.get("RAG_SERVICE_PORT", "8001"))
-RAG_SERVICE_URL = f"http://{RAG_SERVICE_HOST}:{RAG_SERVICE_PORT}/query"
+ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/3420955057720393728"
+_endpoint: aiplatform.Endpoint | None = None
 
-MODEL_BUNDLE_PATH = Path(os.environ.get("MODEL_BUNDLE_PATH", "artifacts/models/lpc_pathway/prototype-2025-v1"))
-
-predictor: PathwayPredictor | None = None
-
-
-def get_predictor() -> PathwayPredictor:
-    """Lazy load or return initialized CatBoost predictor."""
-    global predictor
-    if predictor is None:
-        if not MODEL_BUNDLE_PATH.exists():
-            raise RuntimeError(f"Model bundle directory not found at {MODEL_BUNDLE_PATH.resolve()}")
-        predictor = PathwayPredictor(MODEL_BUNDLE_PATH)
-    return predictor
+def get_vertex_endpoint() -> aiplatform.Endpoint:
+    """Lazy initialize the cross-project Vertex AI endpoint."""
+    global _endpoint
+    if _endpoint is None:
+        aiplatform.init(project="apcomp-215-508000", location="us-central1")
+        _endpoint = aiplatform.Endpoint(ENDPOINT_NAME)
+    return _endpoint
 
 
-@app.on_event("startup")
-def startup_event():
-    try:
-        get_predictor()
-        print(f"[Orchestrator] Loaded model from {MODEL_BUNDLE_PATH}")
-    except Exception as exc:
-        print(f"[Orchestrator] Model loading deferred: {exc}")
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "orchestrator"}
 
 
 class AnalyzeRequest(BaseModel):
@@ -54,28 +46,59 @@ class AnalyzeRequest(BaseModel):
     operating_mode: str = "BALANCED"
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok", "service": "orchestrator"}
+def get_id_token(target_url: str) -> str:
+    """Automatically fetch a Google Cloud OIDC token for authenticated service-to-service calls."""
+    creds, _ = google.auth.default()
+    auth_req = google.auth.transport.requests.Request()
+    creds.refresh(auth_req)
+    return creds.token
 
 
 def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BALANCED") -> dict[str, Any]:
-    """Execute the full pipeline across Docker network ports."""
-    # Step 1: Call property_resolver container on its internal port
+    """Execute the full pipeline across Cloud Run microservices and Vertex AI."""
+    
+    # Step 1: Call property_resolver Cloud Run service securely
+    resolved_property = {"input_address": address, "status": "fallback"}
     try:
-        res = requests.post(PROPERTY_RESOLVER_URL, json={"address": address}, timeout=25)
-        resolved_property = res.json() if res.ok else {"input_address": address, "status": "fallback"}
+        token = get_id_token(PROPERTY_RESOLVER_URL)
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        res = requests.post(PROPERTY_RESOLVER_URL, json={"address": address}, headers=headers, timeout=25)
+        if res.ok:
+            resolved_property = res.json()
     except Exception as exc:
         print(f"Could not reach property_resolver at {PROPERTY_RESOLVER_URL}: {exc}")
-        resolved_property = {"input_address": address, "status": "offline_fallback"}
 
-    # Step 2: Run local feature preparation & CatBoost prediction
-    print(f"preparing proposal...")
+    # Step 2: Run local feature preparation & Vertex AI Endpoint prediction
+    print("Preparing proposal and calling Vertex AI Endpoint...")
     proposal = prepare_proposal(address, proposed_work)
-    pred_instance = get_predictor()
-    prediction = pred_instance.predict(proposal["model_inputs"], operating_mode=operating_mode)
+    instances = [proposal["model_inputs"]]
+    
+    try:
+        endpoint = get_vertex_endpoint()
+        prediction_response = endpoint.predict(instances=instances)
+        pred_result = prediction_response.predictions[0]
+        
+        prediction = {
+            "commission_probability": pred_result.get("commission_probability", 0.0),
+            "predicted_pathway": pred_result.get("predicted_pathway", "UNKNOWN"),
+            "threshold": pred_result.get("threshold", 0.0),
+            "operating_mode": operating_mode,
+            "model_status": "VERTEX_AI_ENDPOINT"
+        }
+    except Exception as exc:
+        print(f"Vertex AI endpoint prediction failed: {exc}")
+        prediction = {
+            "error": str(exc),
+            "model_status": "FAILED"
+        }
 
-    # Step 3: Call rag_service container on its internal port
+    # Step 3: Call rag_service Cloud Run service securely
+    rag_data = {
+        "retrieved_rules": "Service unreachable over network.",
+        "retrieved_permits": "Service unreachable over network.",
+        "report": "RAG service offline. Review pathway model completed successfully."
+    }
+    
     rag_payload = {
         "query": proposed_work,
         "property_context": {
@@ -90,15 +113,15 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     }
 
     try:
-        rag_res = requests.post(RAG_SERVICE_URL, json=rag_payload, timeout=60)
-        rag_data = rag_res.json() if rag_res.ok else {"report": f"RAG error: {rag_res.text}"}
+        token = get_id_token(RAG_SERVICE_URL)
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        rag_res = requests.post(RAG_SERVICE_URL, json=rag_payload, headers=headers, timeout=60)
+        if rag_res.ok:
+            rag_data = rag_res.json()
+        else:
+            rag_data = {"report": f"RAG error: {rag_res.text}"}
     except Exception as exc:
         print(f"Could not reach rag_service at {RAG_SERVICE_URL}: {exc}")
-        rag_data = {
-            "retrieved_rules": "Service unreachable over network.",
-            "retrieved_permits": "Service unreachable over network.",
-            "report": "RAG service offline. Review pathway model completed successfully."
-        }
 
     return {
         "property": proposal["property"],
@@ -118,18 +141,3 @@ def analyze(req: AnalyzeRequest) -> dict[str, Any]:
         return execute_pipeline(req.address, req.proposed_work, req.operating_mode)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
-
-
-if __name__ == "__main__":
-    test_addr = sys.argv[1] if len(sys.argv) > 1 else "420 West 45th St, New York, NY"
-    test_work = sys.argv[2] if len(sys.argv) > 2 else "Replace historic windows on primary facade"
-    print(f"Running pipeline for: {test_addr} | {test_work}")
-    result = execute_pipeline(test_addr, test_work)
-    print("\n" + "=" * 70)
-    print("FINAL REPORT")
-    print("=" * 70)
-
-    # Print the Gemini report as plain Markdown text,
-    print(result.get("report", "No report was generated."))
-
-    print("=" * 70)

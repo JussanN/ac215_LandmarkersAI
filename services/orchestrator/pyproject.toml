@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "catboost>=1.2.10",
     "fastapi>=0.115.0",
+    "google-auth>=2.0.0",
+    "google-cloud-storage>=2.0.0",
     "pandas>=2.2.0",
     "pydantic>=2.0",
     "requests>=2.31.0",
