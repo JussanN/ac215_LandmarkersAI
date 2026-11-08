@@ -1,96 +1,92 @@
-"""RAG Service Processor
+"""Serve the selected Chroma index and return explicit retrieval/generation failures."""  # Index construction remains an explicit preparation step.
 
-Listens on internal port (default 8001). Not published to host laptop.
-Receives query + property context from orchestrator over Docker network,
-queries local ChromaDB, calls Gemini LLM, and replies with report.
-"""
-from src.config import COLLECTION_NAME
-from src.config import CHROMA_DB_DIR
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
-import os
-import chromadb
-from google import genai
-
-from src.config import (
-    BENCHMARK_PATH,
-    GCP_LOCATION,
-    GCP_PROJECT,
-    GENERATIVE_MODEL,
-    SYSTEM_INSTRUCTION,
-)
-
-# CHROMA_PATH = os.getenv("CHROMA_PERSIST_DIR", "/app/rag_service/chroma_db")
-# GCP_PROJECT = os.environ.get("GCP_PROJECT")
+from http.server import BaseHTTPRequestHandler, HTTPServer  # Keep the existing small HTTP service.
+import json  # Decode requests and encode responses and manifests.
+import os  # Read the configured port and optional Chroma server mode.
+from src.config import CHROMA_DB_DIR, COLLECTION_NAME, GCP_LOCATION, GCP_PROJECT, GENERATIVE_MODEL, SYSTEM_INSTRUCTION  # Reuse the team's configuration and prompt.
+from src.vector_db import get_chroma_collection  # Use one shared connection helper for serving.
 
 
-def get_or_build_collection():
-    """Connects to ChromaDB, checks if the collection is empty, and auto-ingests if needed."""
-    # Use your robust connection logic (supports both local persistent & container modes)
-    chroma_host = os.getenv("CHROMA_SERVER_HOST", None)
-    
-    if chroma_host:
-        client = chromadb.HttpClient(
-            host=chroma_host,
-            port=int(os.getenv("CHROMA_SERVER_PORT", 8000))
-        )
-    else:
-        client = chromadb.PersistentClient(path=str(CHROMA_DB_DIR))
-        
-    # Try to get the collection and check if it has items
-    try:
-        col = client.get_collection(name=COLLECTION_NAME)
-        if col.count() > 0:
-            return col
-    except Exception:
-        pass
-
-    print("[rag_service] 'nyc_landmarks' collection missing or empty. Auto-running ingestion...")
-    try:
-        from src.chunker import run_full_ingestion
-        run_full_ingestion()
-        return client.get_collection(name="nyc_landmarks")
-    except Exception as exc:
-        print(f"[rag_service] Auto-ingestion warning: {exc}")
-        return client.get_or_create_collection(name="nyc_landmarks")
+def ready_collection():  # Open only an existing, nonempty collection and describe the selected artifact.
+    collection = get_chroma_collection(require_existing=True)  # Never build an index or create a collection during serving.
+    state = {"status": "ok", "service": "rag_service", "collection": COLLECTION_NAME, "count": collection.count()}  # Measure the live collection count.
+    if not os.getenv("CHROMA_SERVER_HOST"):  # An embedded index carries its producer manifest beside the database directory.
+        manifest = json.loads((CHROMA_DB_DIR.parent / "manifest.json").read_text(encoding="utf-8"))  # Read the manifest belonging to the selected index.
+        if manifest.get("status") != "complete" or manifest.get("collection") != COLLECTION_NAME or manifest.get("counts", {}).get("total") != state["count"]:  # Check that database and manifest describe the same completed index.
+            raise RuntimeError("Selected database count or collection does not match its completed index manifest")  # Fail clearly before generating any report.
+        state.update(data_version=manifest["data_version"], index_build_id=manifest["index_build_id"])  # Expose the selected artifact identity for the integration check.
+    return collection, state  # Return the measured readiness information and open collection.
 
 
-class RagHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/health" or self.path == "/":
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"status": "ok", "service": "rag_service"}).encode())
-            return
-        self.send_error(404)
+def generate_report(prompt):  # Keep the existing Gemini call in one replaceable boundary for local unit tests.
+    from google import genai  # Load the client only when a request actually needs generation.
+    client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)  # Resolve runtime ADC using the configured project.
+    response = client.models.generate_content(model=GENERATIVE_MODEL, contents=prompt, config=genai.types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.0))  # Preserve the existing model and generation settings.
+    if not isinstance(response.text, str) or not response.text.strip():  # Treat a missing model answer as an unsuccessful request.
+        raise RuntimeError("Gemini returned no report text")  # Prevent a blank report from being presented as a successful result.
+    return response.text  # Return the actual generated report.
 
-    def do_POST(self):
-        content_length = int(self.headers.get("Content-Length", 0))
-        raw_body = self.rfile.read(content_length)
-        payload = json.loads(raw_body) if raw_body else {}
 
-        query = payload.get("query", "")
-        property_context = payload.get("property_context", {})
-        prediction = payload.get("prediction", {})
+class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expected by the orchestrator.
+    def send_json(self, status, body):  # Send one complete JSON response with the intended HTTP status.
+        encoded = json.dumps(body).encode("utf-8")  # Serialize the response before writing HTTP headers.
+        self.send_response(status)  # Set success or failure explicitly.
+        self.send_header("Content-Type", "application/json")  # Tell clients how to parse the body.
+        self.send_header("Content-Length", str(len(encoded)))  # Describe the exact response size.
+        self.end_headers()  # Finish the HTTP headers.
+        self.wfile.write(encoded)  # Return the JSON body.
 
-        print(f"-> [rag_service] Received query: {query[:60]}...")
+    def do_GET(self):  # Check index readiness without calling Gemini.
+        if self.path not in ("/", "/health"):  # Keep the two existing readiness routes.
+            self.send_json(404, {"error": "NOT_FOUND"})  # Report an unknown route.
+            return  # Finish this request.
+        try:  # Convert an unusable index into an explicit unavailable response.
+            _, state = ready_collection()  # Verify the collection and its local manifest.
+        except Exception as exc:  # Keep the underlying diagnosis in the service logs.
+            print(f"[rag_service] Index readiness failed: {exc}", flush=True)  # Make the failure visible to the operator.
+            self.send_json(503, {"error": "RAG_INDEX_UNAVAILABLE"})  # Do not report a healthy index after a failure.
+            return  # Finish before sending a success response.
+        self.send_json(200, state)  # Return the observed count and artifact identity.
 
-        # 1. Query ChromaDB
-        retrieved_rules = "No rules found."
-        retrieved_permits = "No permits found."
-        try:
-            collection = get_or_build_collection()
-            rule_res = collection.query(query_texts=[query], n_results=2, where={"type": "rule"})
-            permit_res = collection.query(query_texts=[query], n_results=2, where={"type": "permit"})
-            if rule_res.get("documents") and rule_res["documents"][0]:
-                retrieved_rules = "\n---\n".join(rule_res["documents"][0])
-            if permit_res.get("documents") and permit_res["documents"][0]:
-                retrieved_permits = "\n---\n".join(permit_res["documents"][0])
-        except Exception as exc:
-            print(f"[rag_service] ChromaDB warning: {exc}")
+    def do_POST(self):  # Retrieve context and generate a report for the orchestrator's request.
+        if self.path not in ("/query", "/"):  # Support the orchestrator route and the earlier root-route client.
+            self.send_json(404, {"error": "NOT_FOUND"})  # Reject an unsupported route.
+            return  # Finish this request.
+        try:  # Validate the request before opening the database or calling Gemini.
+            length = int(self.headers.get("Content-Length", "0"))  # Read the declared body size.
+            if not 0 < length <= 1024 * 1024:  # Require a nonempty body within the service's one-MiB request limit.
+                raise ValueError("Expected a nonempty JSON request smaller than one MiB")  # Report an invalid request size.
+            payload = json.loads(self.rfile.read(length))  # Decode the request JSON.
+            if not isinstance(payload, dict):  # Require the documented JSON object shape.
+                raise ValueError("Expected a JSON object")  # Reject lists and scalar values.
+            query = payload.get("query", "")  # Read the user's proposed work or question.
+            property_context = payload.get("property_context", {})  # Keep property context optional.
+            prediction = payload.get("prediction", {})  # Keep the model prediction optional for a RAG-only smoke test.
+            if not isinstance(query, str) or not query.strip() or not isinstance(property_context, dict) or not isinstance(prediction, dict):  # Validate the fields used below.
+                raise ValueError("Expected a nonempty query and object-valued context and prediction")  # Avoid treating invalid input as a downstream service failure.
+            probability = prediction.get("commission_probability")  # Distinguish an absent prediction from a measured zero probability.
+            if probability is not None and (type(probability) not in (int, float) or not 0 <= probability <= 1):  # Require a valid numeric probability when supplied.
+                raise ValueError("commission_probability must be a number from zero to one")  # Keep the prompt's probability representation meaningful.
+        except (ValueError, UnicodeError) as exc:  # Handle malformed JSON, invalid fields, and invalid body sizes.
+            self.send_json(400, {"error": "INVALID_REQUEST", "message": str(exc)})  # Give clients an actionable input error.
+            return  # Finish before any retrieval or generation call.
 
-        # 2. Call Gemini
+        try:  # Retrieval must succeed before the model receives a prompt.
+            collection, index_state = ready_collection()  # Open the completed selected index.
+            rule_res = collection.query(query_texts=[query], n_results=2, where={"type": "rule"})  # Preserve the existing two-rule retrieval setting.
+            permit_res = collection.query(query_texts=[query], n_results=2, where={"type": "permit"})  # Preserve the existing two-permit retrieval setting.
+            rules = (rule_res.get("documents") or [[]])[0]  # Read the rule documents returned for this query.
+            permits = (permit_res.get("documents") or [[]])[0]  # Read the permit documents returned for this query.
+            if not rules and not permits:  # Avoid generating a report without any retrieved context.
+                raise RuntimeError("The selected index returned no rule or permit context")  # Surface the missing context as a retrieval failure.
+            retrieved_rules = "\n---\n".join(rules) if rules else "No rules found."  # Preserve the successful response's rule field.
+            retrieved_permits = "\n---\n".join(permits) if permits else "No permits found."  # Preserve the successful response's permit field.
+        except Exception as exc:  # Catch database, embedding, and readiness failures at the retrieval boundary.
+            print(f"[rag_service] Retrieval failed: {exc}", flush=True)  # Keep the operator's diagnosis in logs.
+            self.send_json(503, {"error": "RAG_RETRIEVAL_FAILED"})  # Tell the caller the report could not be produced.
+            return  # Ensure Gemini is not called after failed retrieval.
+
+        probability_text = "not supplied" if probability is None else f"{probability:.1%}"  # Avoid inventing a prediction for a RAG-only request.
         prompt_full = f"""
         You are an expert NYC Landmarks Preservation Commission (LPC) consultant.
 
@@ -99,7 +95,7 @@ class RagHandler(BaseHTTPRequestHandler):
 
         REVIEW PATHWAY PREDICTION:
         - Predicted Review Pathway: {prediction.get('predicted_pathway')}
-        - Commission Hearing Probability: {prediction.get('commission_probability', 0):.1%}
+        - Commission Hearing Probability: {probability_text}
         - Operating Mode: {prediction.get('operating_mode')}
 
         PROPOSED WORK:
@@ -112,61 +108,24 @@ class RagHandler(BaseHTTPRequestHandler):
         {retrieved_permits}
 
         TASK: Provide a structured compliance report explaining the pathway decision and rule citations.
-        """
-
-        try:
-
-            # 2. Initialize the LLM Client 
-            llm_client = genai.Client(
-                vertexai=True, 
-                project=GCP_PROJECT, 
-                location=GCP_LOCATION
-            )
-            # llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location="global")
-
-            # 7. RUN LLM 
-            response = llm_client.models.generate_content(
-                model=GENERATIVE_MODEL,
-                contents=prompt_full,
-                config=genai.types.GenerateContentConfig(
-                        system_instruction=SYSTEM_INSTRUCTION,
-                        temperature=0.0
-                )
-            )
-
-            # response = llm_client.models.generate_content(
-            #     model="gemini-3.1-flash-lite",
-            #     contents=prompt # todo: Jussan, change embedding and system prompt
-            # )
-            report_text = response.text
-        except Exception as exc:
-            print(f"[rag_service] Gemini warning: {exc}")
-            report_text = f"LLM generation warning: {exc}"
-
-        reply = {
-            "retrieved_rules": retrieved_rules,
-            "retrieved_permits": retrieved_permits,
-            "report": report_text,
-            "listen_port": self.server.server_address[1],
-            "sender_port": self.client_address[1],
-        }
-
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(json.dumps(reply).encode())
+        """  # Preserve the existing prompt structure and retrieved-context content.
+        try:  # Keep generation failure distinct from retrieval failure.
+            report_text = generate_report(prompt_full)  # Make one Gemini request with the retrieved context.
+        except Exception as exc:  # Handle provider errors and empty model answers.
+            print(f"[rag_service] Generation failed: {exc}", flush=True)  # Retain the diagnostic in logs.
+            self.send_json(502, {"error": "RAG_GENERATION_FAILED"})  # Do not encode a failed generation as a successful report.
+            return  # Finish before sending a success response.
+        reply = {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "report": report_text, "index": index_state, "listen_port": self.server.server_address[1], "sender_port": self.client_address[1]}  # Preserve existing success fields and add the selected index identity.
+        self.send_json(200, reply)  # Report success only after retrieval and generation both finish.
 
 
-port = int(os.environ.get("PORT", "8001"))
-server = HTTPServer(("", port), RagHandler)
-print(f"rag_service initializing vector database at: {CHROMA_DB_DIR}")
-try:
-    get_or_build_collection()
-    print("rag_service vector database initialization complete.")
-except Exception as e:
-    print(f"CRITICAL ERROR initializing vector database: {e}")
-    import traceback
-    traceback.print_exc()
-    raise e
-print(f"rag_service listening on port {server.server_address[1]} (internal only)")
-server.serve_forever()
+def main():  # Start the server only when the module is executed directly.
+    _, state = ready_collection()  # Fail at startup if the selected index cannot be used.
+    port = int(os.environ.get("PORT", "8001"))  # Preserve the existing internal port setting.
+    print(f"[rag_service] Ready: {json.dumps(state, sort_keys=True)}", flush=True)  # Record the loaded artifact identity for review.
+    with HTTPServer(("", port), RagHandler) as server:  # Release the listening socket when the process exits.
+        server.serve_forever()  # Process requests using the existing small HTTP server.
+
+
+if __name__ == "__main__":  # Keep imports safe for the focused behavior tests.
+    main()  # Run the actual service entry point.

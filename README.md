@@ -160,3 +160,10 @@ docker compose down
 ```
 
 The Chroma database remains available in its configured persistent volume unless the volume is explicitly removed.
+
+## RAG handoff for endpoint integration
+
+See [the RAG handoff guide](docs/M3_RAG_NICK_HANDOFF.md) for the selected
+snapshot, new-bucket restoration, HTTP API checks, and Nick's integration
+contract. Its helpers run and verify RAG independently of the legacy
+default Compose services; the existing root Compose configuration is retained.

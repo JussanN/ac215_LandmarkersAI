@@ -1,9 +1,11 @@
 [project]
 name = "rag-service"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.12" # Match the existing Docker image and the safe archive-extraction API.
 dependencies = [
-    "chromadb>=1.5.9",
+    "chromadb==1.5.9",  # Keep the tested database format and default embedding implementation.
+    "dvc[gs]==3.67.1",  # Retrieve the selected DVC-tracked CSV/PDF using the team's DVC version.
+    "google-cloud-storage==3.17.1",  # Upload finished snapshots using user Application Default Credentials.
     "langchain-community>=0.4.2",
     "langchain-experimental>=0.4.2",
     "langchain-google-genai>=4.4.0",

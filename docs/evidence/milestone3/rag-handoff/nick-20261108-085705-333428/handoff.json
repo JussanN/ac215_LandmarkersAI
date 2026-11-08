@@ -1,0 +1,79 @@
+{
+  "api": {
+    "deployed_https_url": null,
+    "health_method": "GET",
+    "health_path": "/health",
+    "internal_port": 8001,
+    "query_method": "POST",
+    "query_path": "/query",
+    "query_performs": "Chroma retrieval and Gemini report generation",
+    "root_compose_service_alias": "rag_service",
+    "standalone_docker_alias": "rag_handoff",
+    "tested_local_base_url": "http://127.0.0.1:18002",
+    "tested_serving_mode": "compose"
+  },
+  "code": {
+    "checkout_commit": "56e98c8cdd88db7fadddaab82154b37a63b2e5a0",
+    "image_source_hashes": {
+      "services/rag_service/Dockerfile": "7efd294f9143485d9620f9b9a47bb3bbda3ba30215c061200cbda2cdff266875",
+      "services/rag_service/pyproject.toml": "0a058dd9dbef21c6adfd276119dd8c3911950d6430c12b6b7e383da712c305ab",
+      "services/rag_service/src/__init__.py": "02f546bdd65fd3e9316fac0778df9a0f73f03c3000ffc7afcdfcc1f7ae05d36f",
+      "services/rag_service/src/agent.py": "1413fdacd1287af4051373f8bfd2eac1d32e0d17e765ff6becc0ca2456bea522",
+      "services/rag_service/src/app.py": "cd8e47f8d317ff3affc02c88352826ee9b8d88e820397bbb09ab6e1f396f0515",
+      "services/rag_service/src/chunker.py": "1f60ff4e02344429cbc81e26f799aedb54dd1d434b73fa0e1ccc3de70dfdad7b",
+      "services/rag_service/src/config.py": "cc2b9c7f8e3b3d28b211fb435db4e44ec9f561cb98ab17854942e42f47a91928",
+      "services/rag_service/src/rag_cloud.py": "782c085db17fe026f72c3024262160d347338c1c31367e2917aa1049c888c275",
+      "services/rag_service/src/rag_index.py": "d0124ae07eacd247ccede05363ae7420ef5f6a4119f5fb2d881063da181dc539",
+      "services/rag_service/src/rag_restore.py": "b6a977f8334b4cf352ba1940e08b1d2ce3bd3ef2f834a565e4c4bfeac889347e",
+      "services/rag_service/src/vector_db.py": "571383b75ce7b30031179c1d666ccfe906a0410154524a3ef3da01d86cf2b21a",
+      "services/rag_service/uv.lock": "4db1be0543c3d9eda84aab29faa6f16e3c95272e151cfdad8b3a0aa8d3fc3036"
+    },
+    "image_source_sha256": "016458d72635175f3e64b8d9b004f03a3316f95c47dcd67dc58e2060424d52a8",
+    "implementation_sha256": {
+      "scripts/check_rag_serving.py": "21294affa3103355f3790eb4c8d36b8e4b5527c8816c08757464c36eb8f8d7c5",
+      "services/rag_service/src/app.py": "cd8e47f8d317ff3affc02c88352826ee9b8d88e820397bbb09ab6e1f396f0515",
+      "services/rag_service/src/rag_restore.py": "b6a977f8334b4cf352ba1940e08b1d2ce3bd3ef2f834a565e4c4bfeac889347e",
+      "services/rag_service/src/vector_db.py": "571383b75ce7b30031179c1d666ccfe906a0410154524a3ef3da01d86cf2b21a"
+    },
+    "local_docker_image_id": "sha256:12b9d828c4f8c4be1274b7ef12e0e11e7ab048f760dc54886784c98ac15644bb",
+    "published_container_image": null,
+    "tested_checkout_commit": "56e98c8cdd88db7fadddaab82154b37a63b2e5a0",
+    "tested_working_tree_changed": true
+  },
+  "counts": {
+    "permit": 20000,
+    "rule": 1127,
+    "total": 21127
+  },
+  "created_utc": "2026-11-08T08:57:05.336936+00:00",
+  "data_version": "data-2026-10-26_v3",
+  "embedding": {
+    "chroma_version": "1.5.9",
+    "dimension": 384,
+    "model": "all-MiniLM-L6-v2"
+  },
+  "format_version": 1,
+  "index_build_id": "rag-20261101-174719-62c46847",
+  "integration_target": "milestone3-stage3-v3",
+  "manifest": {
+    "generation": 1794127841762576,
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+  },
+  "project": "apcomp-215-508000",
+  "snapshot": {
+    "bytes": 60428230,
+    "generation": 1794127841479918,
+    "md5": "490d9a89580f3b0d984430a3f4328a47",
+    "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+  },
+  "status": "NEW_BUCKET_LOCAL_RAG_HTTP_VERIFIED",
+  "validation": {
+    "actual_database_query": true,
+    "cloud_run_deployment": "not_established_by_this_check",
+    "direct_rag_http_and_gemini": true,
+    "full_orchestrator_analyze": "not_established_by_this_check",
+    "new_bucket_restore": true,
+    "retrieval_quality_benchmark": "not_established_by_this_check"
+  }
+}

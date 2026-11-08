@@ -30,3 +30,18 @@ data/tests/*
 wandb/
 ml-workflow/config.env
 model-deploy/config.env
+
+# Local RAG handoff runtime and credentials.
+/var/
+/services/rag_service/chroma_db/
+/services/rag_service/.cache/
+/services/rag_service/.venv/
+/services/rag_service/input-datasets/*.csv
+/services/rag_service/input-datasets/*.pdf
+/services/rag_service/input-datasets/*.zip
+/services/rag_service/input-datasets/*.tar.gz
+/.cache/chroma/
+/secrets/
+/credentials/
+**/application_default_credentials.json
+/.env

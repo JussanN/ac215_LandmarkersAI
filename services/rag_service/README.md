@@ -40,75 +40,46 @@ When no custom embedding function is specified, ChromaDB uses the local Sentence
 - **`test_loader.py`**: Checks whether the PDF and CSV files can be loaded.
 - **`verify_db.py`**: Checks whether the ChromaDB collection contains the expected PDF and permit data and supports similarity search.
 
-## 1. Prerequisites and GCP credentials
+## 1. Build the selected RAG release
 
-Create a `secrets/` folder outside the repository and place the Google Cloud service-account key inside it:
-
-```text
-parent-folder/
-├── secrets/
-│   └── llm-service-account.json
-└── ac215_LandmarkersAI/
-```
-
-Do not commit the `secrets/` folder or the JSON key to Git.
-
-From Git Bash, export the required environment variables:
+The operational workflow is documented in [the RAG cloud runbook](../../docs/M3_RAG_CLOUD.md).
+It preserves the existing repository-root command:
 
 ```bash
-export GCP_PROJECT="your-gcp-project-id"
-export GOOGLE_APPLICATION_CREDENTIALS="../secrets/llm-service-account.json"
+docker compose --profile rag-setup run --rm --build rag-index # Download selected DVC inputs, reuse the chunker, and verify/publish a snapshot.
 ```
 
-Adjust the credentials path if your secrets folder is in a different location.
+Run `bash scripts/configure_rag.sh` once after user ADC is configured, then
+`source var/rag-session.env` in each new shell. Initial configuration performs
+local verification; configure the output prefix and upload mode for publication.
+The source PDF/CSV are retrieved into temporary storage instead of committed
+under `input-datasets/`.
 
-## 2. Add the RAG source files
+The operational corpus is the complete selected PDF and up to 20,000 permits,
+in the CSV's existing order. The existing chunker keeps its batching and default
+`all-MiniLM-L6-v2` embedding. No Gemini generation call is made during indexing.
 
-Create the input directory if it does not exist:
+Completed outputs live under `chroma_db/runs/<build-id>/`. The `current` symlink
+selects a verified `index/`; the serving path is `chroma_db/current/chroma`.
+Stop the local RAG service before indexing and rebuild/recreate it afterward.
+Keep the same locked dependencies when restoring a snapshot.
 
-```bash
-mkdir -p services/rag_service/input-datasets
-```
+## 2. Inspect local and shared artifacts
 
-Download and place the following files in `services/rag_service/input-datasets/`:
+The local `validate-inputs`, `build`, and `verify` commands remain documented in
+[the earlier local-increment guide](../../docs/M3_RAG_LOCAL.md). The new `run`
+command connects them to versioned retrieval and publication. `publish` retries
+only cloud writes; `verify-upload` downloads and restores the published archive.
 
-- [Title 63 rules PDF](https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf)
-- [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview)
+The source tag/commit, input hashes, selected permit count, embedding settings,
+code/lockfile hashes, snapshot SHA-256, and exact GCS object generations are
+recorded in the manifests. Local and shared verification are reported separately.
 
-The permit CSV filename may contain a download date. The chunker supports the expected permit filename pattern configured in the project.
+## 3. Serving credentials
 
-## 3. Build the ChromaDB index
-
-Install the locked RAG dependencies:
-
-```bash
-uv sync --project services/rag_service --locked
-```
-
-Run the chunker:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m src.chunker
-```
-
-This reads the PDF and CSV, creates text chunks, generates embeddings with ChromaDB’s default embedding model, and stores the results in the `nyc_landmarks` collection.
-
-## 4. Test the RAG inputs and database
-
-Test whether the source files can be loaded:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.test_loader
-```
-
-Verify ChromaDB ingestion and similarity search:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.verify_db
-```
+Indexing uses a read-only mount of the user's Application Default Credentials.
+The existing application/Gemini credential setup remains in the root README;
+configure that separately before starting the serving container or evaluations.
 
 ## 5. Run the evaluations
 
@@ -127,3 +98,10 @@ uv run --directory services/rag_service --locked \
 ```
 
 The evaluation scripts require valid GCP credentials and access to the configured Gemini model.
+
+## Serving the published snapshot
+
+Follow [the serving integration guide](../../docs/M3_RAG_SERVING.md) to restore
+a manifest-selected snapshot and exercise the HTTP application. Serving requires
+an existing nonempty index; retrieval errors return HTTP 503 and generation
+errors return HTTP 502. Explicit indexing remains available through rag-index.

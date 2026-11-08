@@ -1,0 +1,7 @@
+{
+  "prediction": {},
+  "property_context": {
+    "test_purpose": "RAG integration smoke check; no real property or model prediction supplied."
+  },
+  "query": "Window repairs: summarize the retrieved LPC rules and historical permit examples. State when the supplied context is insufficient."
+}

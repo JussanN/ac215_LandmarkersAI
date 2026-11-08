@@ -1,0 +1,11 @@
+{
+  "body": {
+    "collection": "nyc_landmarks",
+    "count": 21127,
+    "data_version": "data-2026-10-26_v3",
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "service": "rag_service",
+    "status": "ok"
+  },
+  "http_status": 200
+}
