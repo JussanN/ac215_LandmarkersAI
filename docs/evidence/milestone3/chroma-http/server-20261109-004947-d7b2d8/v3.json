@@ -1,0 +1,45 @@
+{
+  "base_compose_sha256": "ee9569fc7c01d6f56554650ea838280fb44fdf348a86660324de86b08c2596f8",
+  "caller_check": "PENDING",
+  "checked_utc": "2026-11-09T00:42:39.858629+00:00",
+  "containers": {
+    "chroma": {
+      "id": "b2cf6b2f7335eace254e7a4d5f6675d3428011fb9905995d1f443e4011512031",
+      "started_at": "2026-11-09T00:41:35.269435151Z"
+    },
+    "rag_service": {
+      "id": "8f8a7382190cb553fbfc54dbd98b19abc21abbd7a3ec7581e9864321ab45982d",
+      "started_at": "2026-11-09T00:42:29.872943252Z"
+    }
+  },
+  "full_analyze_check": "NOT_ASSERTED",
+  "health": {
+    "collection": "nyc_landmarks",
+    "connection_mode": "http",
+    "count": 21127,
+    "data_version": "data-2026-10-26_v3",
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "manifest_check": "configured_manifest_and_live_count",
+    "service": "rag_service",
+    "status": "ok"
+  },
+  "image_id": "sha256:67336fc081bc84237c5776baad72bc56f17d5ab90b3ff8c3f6f637287ac2c59b",
+  "manifest": {
+    "generation": 1794127841762576,
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+  },
+  "override_sha256": "6aa8b465ee23f041789d9b01b81ea8c3dbef0295aef2448b0306580355bc3825",
+  "retrieved_ids": {
+    "permit": [
+      "permit_3735",
+      "permit_18900"
+    ],
+    "rule": [
+      "rule_368",
+      "rule_906"
+    ]
+  },
+  "selection": "2852bf022165cd43cdbcf5592322e0eb49ef7f8e0516f891cdb5635a5de9b993",
+  "stack_selection": "459c750883c753e5263820d2cd74e90b370cf5ddcd9b53ff530252e5b619e39d",
+  "status": "V3_CHROMA_HTTP_RETRIEVAL_PASSED"
+}

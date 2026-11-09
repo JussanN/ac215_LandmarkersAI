@@ -1,0 +1,17 @@
+docker-compose.chroma-http.yml
+docs/M3_CHROMA_HTTP.md
+docs/M3_CHROMA_HTTP_FILES.txt
+scripts/check_chroma_peer.py
+scripts/chroma_http_cloud.py
+scripts/chroma_http_stack.py
+scripts/chroma_http_v3.py
+scripts/nick_chroma_client.py
+services/rag_service/src/app.py
+services/rag_service/src/chroma_http_check.py
+services/rag_service/src/chroma_server.py
+services/rag_service/src/vector_db.py
+services/rag_service/tests/test_chroma_http_server.py
+services/rag_service/tests/test_chroma_http_serving.py
+tests/test_chroma_http_cloud.py
+tests/test_chroma_http_stack.py
+tests/test_chroma_http_v3.py

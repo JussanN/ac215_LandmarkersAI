@@ -1,0 +1,87 @@
+# Run this file through scripts/chroma_http_stack.py, which supplies the explicit session settings.
+# The separate project name keeps this increment away from the older embedded RAG stack.
+services:
+  chroma: # This process owns the restored Chroma database and serves its HTTP API.
+    image: "${CHROMA_HTTP_IMAGE:?Run the stack build step first}" # Use the exact locally recorded image ID.
+    user: "${CHROMA_HTTP_UID}:${CHROMA_HTTP_GID}" # Keep newly created database files owned by the WSL user.
+    init: true # Forward stop signals to the Chroma process cleanly.
+    labels:
+      org.landmarkersai.chroma-http.owner: "${CHROMA_HTTP_OWNER}" # Identify this checkout's resources.
+    environment:
+      HOME: /tmp/rag-home # Give the non-root runtime a writable temporary home.
+      UV_CACHE_DIR: /tmp/uv-cache # Keep uv's runtime files outside the application image.
+      PYTHONUNBUFFERED: "1" # Flush startup diagnostics immediately.
+      ANONYMIZED_TELEMETRY: "False" # Avoid optional telemetry during the demonstration.
+    volumes:
+      - type: bind # Persist the dedicated server index in this checkout's ignored runtime directory.
+        source: "${CHROMA_HTTP_WORK}"
+        target: /work
+    ports:
+      - "127.0.0.1:${CHROMA_HTTP_PORT}:8000" # Expose local Chroma separately from the RAG application port.
+    command: # Reuse the verified prepared directory; this service needs no user ADC mount.
+      - uv
+      - run
+      - --no-sync
+      - python
+      - -m
+      - src.chroma_server
+      - --restore-dir
+      - /work/server
+      - --require-prepared
+      - --port
+      - "8000"
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat', timeout=3).read()"] # Check the actual listening process without downloading embeddings.
+      interval: 5s # Allow the next service to start promptly once Chroma responds.
+      timeout: 5s # Bound a single health probe.
+      start_period: 15s # Give the Rust server time to load the index initially.
+      retries: 24 # Report persistent startup failure rather than waiting forever.
+    stop_grace_period: 30s # Let Chroma close database files before Docker escalates shutdown.
+
+  rag_http: # This application queries the separate Chroma service using HttpClient.
+    image: "${CHROMA_HTTP_IMAGE:?Run the stack build step first}" # Use the same locked Python/Chroma client version.
+    user: "${CHROMA_HTTP_UID}:${CHROMA_HTTP_GID}" # Share the writable embedding cache with the local checks.
+    init: true # Forward shutdown signals to the application.
+    labels:
+      org.landmarkersai.chroma-http.owner: "${CHROMA_HTTP_OWNER}" # Keep resource ownership explicit.
+    depends_on:
+      chroma:
+        condition: service_healthy # Wait for Chroma's HTTP listener before application startup.
+    environment:
+      HOME: /tmp/rag-home # Locate the existing local MiniLM cache in its usual application path.
+      UV_CACHE_DIR: /tmp/uv-cache # Keep uv files writable for the selected UID.
+      PYTHONUNBUFFERED: "1" # Flush request-boundary diagnostics.
+      ANONYMIZED_TELEMETRY: "False" # Disable optional telemetry.
+      PORT: "8001" # Preserve the existing RAG application container port.
+      CHROMA_REQUIRE_HTTP: "1" # Fail instead of silently opening an embedded database.
+      CHROMA_SERVER_HOST: chroma # Resolve the server by its name on this Compose network.
+      CHROMA_SERVER_PORT: "8000" # Use the Chroma server's container port.
+      CHROMA_SERVER_SSL: "0" # Docker-internal traffic uses HTTP in this local demonstration.
+      CHROMA_INDEX_MANIFEST: /work/server/index/manifest.json # Describe the selected index; the application does not open its database files.
+      RAG_REQUIRE_INDEX: "1" # Require the pre-existing collection.
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/adc.json # Only the optional /query generation step uses this local ADC file.
+      RAG_GCP_PROJECT: "${CHROMA_HTTP_PROJECT}" # Preserve the existing shared project setting.
+      GCP_PROJECT: "${CHROMA_HTTP_PROJECT}" # Configure the Gemini client for the same project.
+      GCP_LOCATION: "${CHROMA_HTTP_GENERATION_LOCATION}" # Preserve the previously selected generation endpoint location.
+      GENERATIVE_MODEL: "${CHROMA_HTTP_GENERATION_MODEL}" # Preserve the previously selected Gemini model.
+    volumes:
+      - type: bind # Read only the producer manifest through this mount.
+        source: "${CHROMA_HTTP_WORK}"
+        target: /work
+        read_only: true
+      - type: bind # Cache the existing MiniLM embedding model for text queries.
+        source: "${CHROMA_HTTP_CACHE}"
+        target: /tmp/rag-home/.cache/chroma
+      - type: bind # Mount credentials at runtime, never into a Docker image.
+        source: "${CHROMA_HTTP_ADC}"
+        target: /credentials/adc.json
+        read_only: true
+    ports:
+      - "127.0.0.1:${CHROMA_HTTP_RAG_PORT}:8001" # Keep this test application separate from the earlier host ports 18001/18002.
+    command: ["uv", "run", "--no-sync", "python", "-m", "src.app"] # Serve /health, /retrieve, and the existing /query route.
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3).read()"] # Check the application's live Chroma connection and count.
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 12
