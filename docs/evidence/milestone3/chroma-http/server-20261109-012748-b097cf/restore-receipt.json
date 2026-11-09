@@ -1,0 +1,21 @@
+{
+  "data_version": "data-2026-10-26_v3",
+  "expected_counts": {
+    "permit": 20000,
+    "rule": 1127,
+    "total": 21127
+  },
+  "index_build_id": "rag-20261101-174719-62c46847",
+  "manifest": {
+    "generation": 1794127841762576,
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+  },
+  "snapshot": {
+    "bytes": 60428230,
+    "generation": 1794127841479918,
+    "md5": "490d9a89580f3b0d984430a3f4328a47",
+    "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+  },
+  "status": "RESTORED"
+}

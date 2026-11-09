@@ -1,0 +1,67 @@
+{
+  "generation_performed": false,
+  "index": {
+    "collection": "nyc_landmarks",
+    "connection_mode": "http",
+    "count": 21127,
+    "data_version": "data-2026-10-26_v3",
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "manifest_check": "configured_manifest_and_live_count",
+    "service": "rag_service",
+    "status": "ok"
+  },
+  "matches": {
+    "permit": [
+      {
+        "distance": 1.3999983,
+        "document": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-25-12251\nAddress: 404 Fifth AVENUE\nWork Type: Filing any work, Replacement of Deteriorated Architectural Features: Terra cotta, Repair of fired clay and ceramic unit masonry, Repair of natural and cast stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Repointing mortar joints, Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Painted wood and sheet metal, Cleaning/removal of paint/coatings, Painting facades with original/historic conditions, Coating masonry facades and features , Non-occupiable Space: Buildings in a historic district, HVAC equipment within window openings on secondary facades\nHistoric District / Landmark: Stewart &amp; Company Building: Individual Landmark\nBorough: Manhattan\nRegulation Result: Certificate of No Effect\n",
+        "id": "permit_3735",
+        "metadata": {
+          "address": "404 Fifth AVENUE",
+          "borough": "Manhattan",
+          "district": "Stewart &amp; Company Building: Individual Landmark",
+          "docket": "LPC-25-12251",
+          "regulation_type": "Certificate of No Effect",
+          "type": "permit",
+          "work_types": "Filing any work, Replacement of Deteriorated Architectural Features: Terra cotta, Repair of fired clay and ceramic unit masonry, Repair of natural and cast stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Repointing mortar joints, Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Painted wood and sheet metal, Cleaning/removal of paint/coatings, Painting facades with original/historic conditions, Coating masonry facades and features , Non-occupiable Space: Buildings in a historic district, HVAC equipment within window openings on secondary facades"
+        }
+      },
+      {
+        "distance": 1.4030199,
+        "document": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-21-05042\nAddress: 147 SULLIVAN STREET\nWork Type: Filing any work, Replacement of Deteriorated Architectural Features: roofing material (No original/historic material present), Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Existing openings at nonvisible or minimally visible secondary facades, Non-occupiable Space: Buildings in a historic district, Repointing mortar joints, Painting facades with original/historic conditions, Repair of wood features, Replacement of Deteriorated Architectural Features: Cast metals and sheet metals, Cleaning/removal of paint/coatings, HVAC equipment and other mechanical equipment on rooftops or terraces over secondary facades\nHistoric District / Landmark: Sullivan-Thompson Historic District: Historic District\nBorough: MANHATTAN\nRegulation Result: Certificate of No Effect\n",
+        "id": "permit_18900",
+        "metadata": {
+          "address": "147 SULLIVAN STREET",
+          "borough": "MANHATTAN",
+          "district": "Sullivan-Thompson Historic District: Historic District",
+          "docket": "LPC-21-05042",
+          "regulation_type": "Certificate of No Effect",
+          "type": "permit",
+          "work_types": "Filing any work, Replacement of Deteriorated Architectural Features: roofing material (No original/historic material present), Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Existing openings at nonvisible or minimally visible secondary facades, Non-occupiable Space: Buildings in a historic district, Repointing mortar joints, Painting facades with original/historic conditions, Repair of wood features, Replacement of Deteriorated Architectural Features: Cast metals and sheet metals, Cleaning/removal of paint/coatings, HVAC equipment and other mechanical equipment on rooftops or terraces over secondary facades"
+        }
+      }
+    ],
+    "rule": [
+      {
+        "distance": 0.71810985,
+        "document": "beyond reasonable repair, as described in a condition assessment submitted by \nthe applicant, new windows or doors may be approved if they match the original \nor historic windows and doors in terms of details, materials, operation, \nconfiguration and finish. The assessment should generally be prepared by a \nqualified architect or engineer; however, for more limited scopes of work a \ncontractor or other professional with preservation experience may be deemed",
+        "id": "rule_368",
+        "metadata": {
+          "source": "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+          "type": "rule"
+        }
+      },
+      {
+        "distance": 0.77449507,
+        "document": "Chapter 8 5 \n\u00a78-03 ROUTINE MAINTENANCE. \n \nA permit is not required to undertake minor ordinary repairs and cleaning such as: \n \n(a) Window Repair.  Ordinary repair and restoration of windows in accordance with the \ncriteria set forth in Section 3-02 (a) of these Rules (\"Window Guidelines\").6 \n \n(b) Painting.  Scraping, priming, and repainting of storefronts to recoat with the same \ncolor and finish, provided that such color and finish either existed at the time of",
+        "id": "rule_906",
+        "metadata": {
+          "source": "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+          "type": "rule"
+        }
+      }
+    ]
+  },
+  "retrieved_permits": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-25-12251\nAddress: 404 Fifth AVENUE\nWork Type: Filing any work, Replacement of Deteriorated Architectural Features: Terra cotta, Repair of fired clay and ceramic unit masonry, Repair of natural and cast stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Repointing mortar joints, Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Painted wood and sheet metal, Cleaning/removal of paint/coatings, Painting facades with original/historic conditions, Coating masonry facades and features , Non-occupiable Space: Buildings in a historic district, HVAC equipment within window openings on secondary facades\nHistoric District / Landmark: Stewart &amp; Company Building: Individual Landmark\nBorough: Manhattan\nRegulation Result: Certificate of No Effect\n\n---\nLPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-21-05042\nAddress: 147 SULLIVAN STREET\nWork Type: Filing any work, Replacement of Deteriorated Architectural Features: roofing material (No original/historic material present), Replacement of Deteriorated Architectural Features: Cast and natural stone, Replacement of Deteriorated Architectural Features: Brick and stucco, Existing openings at nonvisible or minimally visible secondary facades, Non-occupiable Space: Buildings in a historic district, Repointing mortar joints, Painting facades with original/historic conditions, Repair of wood features, Replacement of Deteriorated Architectural Features: Cast metals and sheet metals, Cleaning/removal of paint/coatings, HVAC equipment and other mechanical equipment on rooftops or terraces over secondary facades\nHistoric District / Landmark: Sullivan-Thompson Historic District: Historic District\nBorough: MANHATTAN\nRegulation Result: Certificate of No Effect\n",
+  "retrieved_rules": "beyond reasonable repair, as described in a condition assessment submitted by \nthe applicant, new windows or doors may be approved if they match the original \nor historic windows and doors in terms of details, materials, operation, \nconfiguration and finish. The assessment should generally be prepared by a \nqualified architect or engineer; however, for more limited scopes of work a \ncontractor or other professional with preservation experience may be deemed\n---\nChapter 8 5 \n\u00a78-03 ROUTINE MAINTENANCE. \n \nA permit is not required to undertake minor ordinary repairs and cleaning such as: \n \n(a) Window Repair.  Ordinary repair and restoration of windows in accordance with the \ncriteria set forth in Section 3-02 (a) of these Rules (\"Window Guidelines\").6 \n \n(b) Painting.  Scraping, priming, and repainting of storefronts to recoat with the same \ncolor and finish, provided that such color and finish either existed at the time of"
+}
