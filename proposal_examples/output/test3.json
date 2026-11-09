@@ -1,0 +1,38 @@
+{
+    "property": {
+        "input_address": "420 West 146th Street, New York, NY",
+        "resolved_address": "420 WEST 146 STREET",
+        "borough": "MANHATTAN",
+        "block": "2060",
+        "lot": "44",
+        "bbl": "1020600044",
+        "latitude": 40.825027,
+        "longitude": -73.945479
+    },
+    "lookup": {
+        "method": "BBL",
+        "lpc_match_found": true,
+        "matching_record_count": 1,
+        "designation_types": [
+            "HISTORIC_DISTRICT"
+        ],
+        "designation_names": [
+            "Hamilton Heights / Sugar Hill Historic District"
+        ]
+    },
+    "prediction": {
+        "commission_probability": 0.0461383443496941,
+        "predicted_pathway": "COMMISSION_RISK",
+        "threshold": 0.031401348693088534,
+        "operating_mode": "BALANCED",
+        "operating_mode_definition": "Validation-selected policy balancing Commission detection with the share of applications flagged for additional attention.",
+        "model_version": "prototype-2025-v1",
+        "feature_schema_version": "1.0.0",
+        "model_status": "PROTOTYPE"
+    },
+    "retrieved_evidence": {
+        "rules": "storefront sign, other than a bracket sign, if the proposed work meets the relevant \ncriteria listed below: \n \n(1) The signage is as-of-right pursuant to the Zoning Resolution and the Building \nCode. \n \n(2) The installation of signage will not damage, destroy or obscure significant \narchitectural features or material of the building or storefront. \n \n \nLandmarks Preservation \nCommission \n \n§2-13   40 \n(3) Signs will be installed in the signband above a storefront opening or within the\n---\nstorefront glazing, be eliminated or reduced. \n \n(f) Signage for Commercial Spaces Below the Sidewalk.  Where a commercial \nestablishment has an entrance below the sidewalk level, LPC staff will issue an \napproval for a sign that is installed: \n \n(1) On a plain masonry band above the storefront opening, if one exists, and \nprovided the signage otherwise meets the criteria set forth in subdivision (c); or \n \n(2) On a flat metal or wood panel attached to an existing areaway fence, and \nprovided:",
+        "permits": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-21-00273\nAddress: 40 WALL STREET\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Certificate of No Effect\n\n---\nLPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-20-08752\nAddress: 11 WALL STREET\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Certificate of No Effect\n"
+    },
+    "report": "### LPC Compliance Report: 420 West 146 Street\n\n**Project Overview:**\nThe proposed work involves the replacement of the ground-floor storefront and the installation of a projecting business sign.\n\n**Review Pathway Prediction:**\n*   **Predicted Review Pathway:** COMMISSION_RISK\n*   **Commission Hearing Probability:** 4.6%\n*   **Operating Mode:** BALANCED\n\n---\n\n### Regulatory Analysis and Rule Citations\n\n**1. Storefront Signage Compliance (§2-13):**\nPursuant to §2-13, the installation of signage (other than a bracket sign) is subject to specific criteria to ensure the preservation of the building's architectural integrity. To be eligible for approval, the proposed signage must adhere to the following:\n*   **Zoning and Code:** The signage must be as-of-right under the Zoning Resolution and Building Code (§2-13(1)).\n*   **Preservation of Features:** The installation must not damage, destroy, or obscure significant architectural features or materials of the building or storefront (§2-13(2)).\n*   **Placement:** Signs must be installed within the signband above the storefront opening or within the storefront glazing (§2-13(3)).\n\n*Note: The provided text regarding §2-13 does not explicitly detail the criteria for \"projecting\" or \"bracket\" signs, focusing instead on signage within signbands or glazing. Any deviation from these locations may require further review.*\n\n**2. Historical Permit Precedents:**\nThe provided records (Docket Numbers LPC-21-00273 and LPC-20-08752) indicate that previous applications at 40 Wall Street and 11 Wall Street resulted in a \"Certificate of No Effect.\" However, these records do not provide specific details regarding the scope of work or the architectural context of those properties. Consequently, they offer limited guidance for the storefront replacement at 420 West 146 Street.\n\n---\n\n### Conclusion\nThe proposed work is categorized as **COMMISSION_RISK**. While the probability of a full Commission hearing is low (4.6%), the storefront replacement and signage installation must strictly comply with §2-13 to avoid adverse impacts on the historic district. \n\n**INSUFFICIENT CONTEXT:** The provided LPC records do not contain specific rules regarding the \"replacement of the ground-floor storefront\" itself, nor do they provide sufficient detail on the historical precedents to establish a direct regulatory link to the proposed work at 420 West 146 Street. It is recommended that the applicant consult the full text of Title 63 for storefront alteration standards not included in the provided excerpts."
+}

@@ -19,7 +19,7 @@ class PathwayPredictor:
         self.bundle_directory = Path(bundle_directory)
         required = {
             "model.cbm", "calibrator.pkl", "model_metadata.json",
-            "feature_schema.json", "thresholds.json", "prototype_config.json",
+            "feature_schema.json", "thresholds.json",
         }
         missing = sorted(
             name for name in required if not (self.bundle_directory / name).exists()
@@ -29,11 +29,6 @@ class PathwayPredictor:
         self.metadata = json.loads(
             (self.bundle_directory / "model_metadata.json").read_text()
         )
-        self.prototype = json.loads(
-            (self.bundle_directory / "prototype_config.json").read_text()
-        )
-        if self.prototype["model_bundle_version"] != self.metadata["model_version"]:
-            raise ValueError("Prototype configuration and model versions do not match")
         schema = json.loads((self.bundle_directory / "feature_schema.json").read_text())
         self.transformer = ModelFeatureTransformer.from_dict(schema)
         if self.metadata["feature_schema_version"] != self.transformer.schema_version:
@@ -57,10 +52,6 @@ class PathwayPredictor:
         default_mode = self.thresholds["default_mode"]
         if default_mode != self.metadata["default_operating_mode"]:
             raise ValueError("Default operating mode does not match model metadata")
-        if self.metadata.get("model_status") != self.prototype.get("model_status"):
-            raise ValueError("Prototype configuration and model status do not match")
-        if self.metadata.get("model_status") != "PROTOTYPE":
-            raise ValueError("The packaged model must declare PROTOTYPE status")
         with (self.bundle_directory / "calibrator.pkl").open("rb") as file:
             self.calibrator = pickle.load(file)
         if self.calibrator.method != self.metadata["calibration_method"]:

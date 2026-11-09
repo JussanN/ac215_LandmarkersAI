@@ -1,0 +1,15 @@
+{
+  "random_seed": 42,
+  "splits": {
+    "train_start": "2019-01-01",
+    "validation_start": "2024-01-01",
+    "test_start": "2025-01-01",
+    "test_end": "2026-01-01"
+  },
+  "output": {
+    "train_filename": "train.csv",
+    "validation_filename": "validation.csv",
+    "test_filename": "test.csv",
+    "sort_by": ["audit_received_date", "audit_docket"]
+  }
+}

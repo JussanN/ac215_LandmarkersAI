@@ -64,6 +64,8 @@ def prepare_proposal(address: str, proposed_work: str) -> dict:
     else:
         matches, lookup_method = pd.DataFrame(), "NO_MATCH"
 
+    # matches, lookup_method = pd.DataFrame(), "NO_MATCH" ## TODO: MEGHAN 
+
     model_inputs = {
         "feature_work_tokens": work_feature_tokens(proposed_work),
         "feature_borough": property_info.borough or UNKNOWN,

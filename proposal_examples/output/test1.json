@@ -1,0 +1,38 @@
+{
+    "property": {
+        "input_address": "420 West 20th Street, New York, NY",
+        "resolved_address": "420 WEST 20 STREET",
+        "borough": "MANHATTAN",
+        "block": "717",
+        "lot": "7504",
+        "bbl": "1007177504",
+        "latitude": 40.744897,
+        "longitude": -74.003911
+    },
+    "lookup": {
+        "method": "BBL",
+        "lpc_match_found": true,
+        "matching_record_count": 3,
+        "designation_types": [
+            "HISTORIC_DISTRICT"
+        ],
+        "designation_names": [
+            "Chelsea Historic District"
+        ]
+    },
+    "prediction": {
+        "commission_probability": 0.024291158342101937,
+        "predicted_pathway": "STAFF",
+        "threshold": 0.031401348693088534,
+        "operating_mode": "BALANCED",
+        "operating_mode_definition": "Validation-selected policy balancing Commission detection with the share of applications flagged for additional attention.",
+        "model_version": "prototype-2025-v1",
+        "feature_schema_version": "1.0.0",
+        "model_status": "PROTOTYPE"
+    },
+    "retrieved_evidence": {
+        "rules": "replacedwith windows of a different material, including aluminum \nand fiberglass, but not including vinyl, provided the historic wood \nbrickmolds are retained or replicated in wood, aluminum or \nfiberglass; the new windows are installed in the same plane as the \nhistoric window; and the window and brickmolds have a matching \nfinish that replicates the historic finish;  \n \n \nLandmarks Preservation \nCommission \n \n §2-14 57\n---\nspecies. A historic metal window or door can be replaced with a \ndifferent metal, including replacing metal-clad windows with a non-\nmetal substrate material.  However, Special Windows and Special \nDoors may require matching the original material exactly. \n \n(B) At small residential and commercial buildings in historic districts, \nstraight- and arch-headed, double-hung wood windowsfor which the \nhistoric condition had no divided lights (without muntins) may be",
+        "permits": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-22-01064\nAddress: 62VERANDAH PLACE\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Certificate of No Effect\n\n---\nLPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-25-01291\nAddress: 72 VERANDAH PLACE\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Permit for Minor Work\n"
+    },
+    "report": "### LPC Compliance Report: 420 West 20th Street\n\n**Project Overview:**\nThe proposed work involves the replacement of deteriorated historic windows on the primary facade with matching wood windows.\n\n**Review Pathway Prediction:**\n*   **Predicted Review Pathway:** STAFF\n*   **Commission Hearing Probability:** 2.4%\n*   **Operating Mode:** BALANCED\n\n---\n\n### Regulatory Analysis and Rule Citations\n\nThe proposed replacement of historic windows is governed by the criteria set forth in **Title 63, §2-14**. \n\n1.  **Material Standards:** Per §2-14, historic windows may be replaced with windows of different materials (such as aluminum or fiberglass, excluding vinyl), provided that the historic wood brickmolds are retained or replicated in wood, aluminum, or fiberglass. The new windows must be installed in the same plane as the historic window, and the finish must replicate the historic finish.\n2.  **Material Matching:** While §2-14 allows for the replacement of metal windows with different metals or non-metal substrates, it explicitly notes that \"Special Windows and Special Doors may require matching the original material exactly.\"\n3.  **Configuration:** For small residential and commercial buildings in historic districts, §2-14(B) permits the replacement of straight- and arch-headed, double-hung wood windows that lack divided lights (muntins).\n\n**Compliance Assessment:**\nThe proposal to use matching wood windows aligns with the preservation standards outlined in §2-14, as wood is the traditional material for historic window replacement. Provided the installation maintains the original plane of the window and the brickmolds are retained or replicated in accordance with the rule, the project is well-positioned for Staff-level approval.\n\n---\n\n### Historical Permit Precedents\n\nThe following dockets were reviewed for context regarding regulatory outcomes in historic districts:\n\n*   **Docket Number: LPC-22-01064 (62 Verandah Place):** Resulted in a Certificate of No Effect.\n*   **Docket Number: LPC-25-01291 (72 Verandah Place):** Resulted in a Permit for Minor Work.\n\n*Note: Theseprecedents confirm that minor window work within historic districts is frequently processed through expedited staff-level pathways rather than full Commission hearings.*"
+}

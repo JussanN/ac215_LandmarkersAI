@@ -1,0 +1,180 @@
+# PIPELINE DEFINITION
+# Name: landmarkers-ai-training-pipeline
+# Description: Connect preprocessing, training, and evaluation.
+# Inputs:
+#    prepared_buildings_uri: str
+#    prepared_permits_uri: str
+components:
+  comp-evaluation-component:
+    executorLabel: exec-evaluation-component
+    inputDefinitions:
+      artifacts:
+        evaluation:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        report:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+  comp-preprocessing-component:
+    executorLabel: exec-preprocessing-component
+    inputDefinitions:
+      parameters:
+        prepared_buildings_uri:
+          parameterType: STRING
+        prepared_permits_uri:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        prepared_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-training-component:
+    executorLabel: exec-training-component
+    inputDefinitions:
+      artifacts:
+        prepared_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        evaluation_output:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        model_output:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-evaluation-component:
+      container:
+        args:
+        - --model-dir
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --evaluation-dir
+        - '{{$.inputs.artifacts[''evaluation''].path}}'
+        - --output
+        - '{{$.outputs.artifacts[''report''].path}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - -m
+        - ml_workflow.component_runner
+        - evaluate
+        image: us-central1-docker.pkg.dev/ac215-2542/landmarkersai/ml-workflow:latest
+    exec-preprocessing-component:
+      container:
+        args:
+        - --prepared-permits-uri
+        - '{{$.inputs.parameters[''prepared_permits_uri'']}}'
+        - --prepared-buildings-uri
+        - '{{$.inputs.parameters[''prepared_buildings_uri'']}}'
+        - --output-dir
+        - '{{$.outputs.artifacts[''prepared_dataset''].path}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - -m
+        - ml_workflow.component_runner
+        - preprocess
+        image: us-central1-docker.pkg.dev/ac215-2542/landmarkersai/ml-workflow:latest
+    exec-training-component:
+      container:
+        args:
+        - --dataset-dir
+        - '{{$.inputs.artifacts[''prepared_dataset''].path}}'
+        - --model-dir
+        - '{{$.outputs.artifacts[''model_output''].path}}'
+        - --evaluation-dir
+        - '{{$.outputs.artifacts[''evaluation_output''].path}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - -m
+        - ml_workflow.component_runner
+        - train
+        image: us-central1-docker.pkg.dev/ac215-2542/landmarkersai/ml-workflow:latest
+pipelineInfo:
+  description: Connect preprocessing, training, and evaluation.
+  name: landmarkers-ai-training-pipeline
+root:
+  dag:
+    tasks:
+      evaluation-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluation-component
+        dependentTasks:
+        - training-component
+        inputs:
+          artifacts:
+            evaluation:
+              taskOutputArtifact:
+                outputArtifactKey: evaluation_output
+                producerTask: training-component
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model_output
+                producerTask: training-component
+        taskInfo:
+          name: evaluation-component
+      preprocessing-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-preprocessing-component
+        inputs:
+          parameters:
+            prepared_buildings_uri:
+              componentInputParameter: prepared_buildings_uri
+            prepared_permits_uri:
+              componentInputParameter: prepared_permits_uri
+        taskInfo:
+          name: preprocessing-component
+      training-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-training-component
+        dependentTasks:
+        - preprocessing-component
+        inputs:
+          artifacts:
+            prepared_dataset:
+              taskOutputArtifact:
+                outputArtifactKey: prepared_dataset
+                producerTask: preprocessing-component
+        taskInfo:
+          name: training-component
+  inputDefinitions:
+    parameters:
+      prepared_buildings_uri:
+        parameterType: STRING
+      prepared_permits_uri:
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0

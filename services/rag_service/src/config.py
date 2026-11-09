@@ -5,7 +5,7 @@ from pathlib import Path  # Standard library module for cross-platform file path
 BASE_DIR = Path(__file__).resolve().parent.parent  # Points to /app or services/rag_service/
 
 # Path to the persistent ChromaDB storage directory inside rag_service
-CHROMA_DB_DIR = BASE_DIR / "chroma_db"  # Constructs path: services/rag_service/chroma_db
+CHROMA_DB_DIR = BASE_DIR / "chroma_db"
 
 # Path to the 15-query evaluation dataset
 BENCHMARK_PATH = BASE_DIR / "eval/benchmark.json"  # Constructs path: services/rag_service/eval/benchmark.json

@@ -6,4 +6,8 @@ dependencies = [
     "requests",
     "pandas>=2.3.3",
     "dvc",
+    "dvc-gs",
 ]
+
+[dependency-groups]
+dev = ["pytest>=9.1.1"]

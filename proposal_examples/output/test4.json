@@ -1,0 +1,38 @@
+{
+    "property": {
+        "input_address": "464 West 145th Street, New York, NY",
+        "resolved_address": "464 WEST 145 STREET",
+        "borough": "MANHATTAN",
+        "block": "2059",
+        "lot": "56",
+        "bbl": "1020590056",
+        "latitude": 40.824797,
+        "longitude": -73.947155
+    },
+    "lookup": {
+        "method": "BBL",
+        "lpc_match_found": true,
+        "matching_record_count": 1,
+        "designation_types": [
+            "HISTORIC_DISTRICT"
+        ],
+        "designation_names": [
+            "Hamilton Heights Historic District Extension"
+        ]
+    },
+    "prediction": {
+        "commission_probability": 0.0056535335585105725,
+        "predicted_pathway": "STAFF",
+        "threshold": 0.013887926057629405,
+        "operating_mode": "HIGH_RECALL",
+        "operating_mode_definition": "Validation-selected policy intended to capture more Commission cases, with a larger review workload and more false-positive flags.",
+        "model_version": "prototype-2025-v1",
+        "feature_schema_version": "1.0.0",
+        "model_status": "PROTOTYPE"
+    },
+    "retrieved_evidence": {
+        "rules": "have been altered over time by the addition of handrails on the side or on top of \nstoop walls.  Applications to restore or re-create original or historic ironwork \nmust be made consistent with the criteria set forth in § 2-11.   \n \n(2) New ironwork at areaways, stoops, service alleys or facades whereno \nhistoric ironwork exists.  LPC Staff will approve such work as follows:  \n \n(i) The installation of the new ironwork will not conceal, damage, or cause the\n---\n(b) Repairing, Resetting and New Bluestone Sidewalks ........................................... 93 \n(c) Replacement of an Existing Non-Bluestone Sidewalk ......................................... 95 \n(d) Vault Lights .......................................................................................................... 95 \n(e) Granite Sidewalks ................................................................................................ 96",
+        "permits": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-25-10004\nAddress: 58 HAMILTON TERRACE\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Permit for MinorWork\n\n---\nLPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-24-08249\nAddress: 2 MONTAGUE TERRACE\nWork Type: N/A\nHistoric District / Landmark: N/A\nBorough: N/A\nRegulation Result: Expedited Certificate of No Effect\n"
+    },
+    "report": "### LPC Compliance Report: 464 WEST 145 STREET\n\n**Project Overview:**\n*   **Proposed Work:**Repointing of the brownstone facade and repair of the front stoop.\n*   **Review Pathway:** Staff-level review.\n*   **Commission Hearing Probability:** 0.6% (Low).\n\n---\n\n### Regulatory Analysis and Compliance\n\n**1. Facade Repointing:**\nThe provided LPC rules do not contain specific technical criteria regarding the repointing of brownstone facades. However, based on the \"Staff\" review pathway prediction, this work is categorized as routine maintenance or minor repair, which typically falls under the purview of LPC staff rather than a full Commission hearing.\n\n**2. Stoop Repair:**\nRegarding the front stoop, the provided text in **§ 2-11** addresses the restoration or re-creation of historic ironwork on stoops and the installation of new ironwork. While the current proposal focuses on the repair of the stoop structure itself, any associated ironwork modifications must adhere to the criteria set forth in **§ 2-11**. Specifically, if the repair involves new ironwork,it must be demonstrated that the installation will not conceal, damage, or cause harm to the historic fabric of the building.\n\n**3. Historical Precedents:**\nThe following dockets indicate that similar minor work applications are processed through expedited or staff-level channels:\n*   **LPC-25-10004 (58 HAMILTON TERRACE):**Resulted in a \"Permit for Minor Work,\" supporting the classification of facade and stoop-related repairs as staff-level actions.\n*   **LPC-24-08249 (2 MONTAGUE TERRACE):** Resulted in an \"Expedited Certificate of No Effect,\" further confirming that minor exterior repairs are eligible for streamlined review pathways.\n\n---\n\n### Conclusion\nThe proposed work at 464 West 145 Street is consistent with the \"Staff\" review pathway. To ensure compliance, the applicant must ensure that all masonry repairs (repointing) utilize materials and methods appropriate for a historic district, and any stoop repairs must comply with the ironwork standards referenced in **§ 2-11** if the scope includes the stoop's railings or hardware.\n\n*Note: The provided text does not contain specific masonry repointing standards (e.g.,mortar mix specifications). Please consult the LPC staff for technical requirements regarding brownstone restoration.*"
+}

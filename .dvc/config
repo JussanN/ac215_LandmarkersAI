@@ -1,0 +1,4 @@
+[core]
+    remote = landmarkers-gcs
+['remote "landmarkers-gcs"']
+    url = gs://ac215-landmarkersai-data/dvc-store
