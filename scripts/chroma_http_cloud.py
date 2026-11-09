@@ -23,22 +23,22 @@ OWNER_LABEL = "org.landmarkersai.chroma-http.owner"  # Identify only this local 
 IMAGE_RE = re.compile(r"us-central1-docker\.pkg\.dev/apcomp-215-508000/([a-z0-9][a-z0-9_-]{0,62})/([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})")  # Require a tagged image in an existing team repository.
 
 
-class CloudError(RuntimeError):
+class CloudError(RuntimeError):  # Give cloud preparation failures one recognizable exception type for the CLI.
     """A cloud boundary that needs a concrete correction, not a silent fallback."""
 
 
-def now():
+def now():  # Generate timestamps shared by the plan, publication, and verification records.
     return datetime.now(timezone.utc).isoformat()  # Use one unambiguous timestamp format.
 
 
-def read_json(path):
+def read_json(path):  # Require every selected JSON record to have the mapping shape the workflow expects.
     value = json.loads(Path(path).read_text(encoding="utf-8"))  # Parse only the requested local record.
     if not isinstance(value, dict):  # Reject an unrelated JSON array or scalar.
         raise CloudError(f"Expected an object in {path}")  # Identify the incorrect record.
     return value  # Return the checked record shape.
 
 
-def write_json(path, value):
+def write_json(path, value):  # Write a complete JSON record through a temporary sibling file.
     target = Path(path)  # Resolve the intended runtime evidence file.
     target.parent.mkdir(parents=True, exist_ok=True)  # Create only its local parent directory.
     temporary = target.with_name(target.name + ".tmp")  # Avoid leaving a partly written success record.
@@ -46,7 +46,7 @@ def write_json(path, value):
     temporary.replace(target)  # Select the complete file atomically.
 
 
-def command(args, *, cwd=None, timeout=900, secret_output=False):
+def command(args, *, cwd=None, timeout=900, secret_output=False):  # Run a provider command with captured output and a finite timeout.
     completed = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)  # Keep token output off the terminal and avoid shell expansion.
     if completed.returncode:  # Preserve the command's failure rather than continuing to deployment.
         detail = "Identity-token acquisition failed; run gcloud auth login interactively." if secret_output else completed.stderr.strip()  # Never include token-command output in an error.
@@ -54,25 +54,25 @@ def command(args, *, cwd=None, timeout=900, secret_output=False):
     return completed.stdout  # Let the caller explicitly decide what is safe to retain.
 
 
-def validate_image_uri(uri):
+def validate_image_uri(uri):  # Constrain image publication to a concrete tagged image in the team registry.
     match = IMAGE_RE.fullmatch(uri)  # Require an explicit project, repository, image, and tag.
     if not match or any(part in (".", "..", "") for part in match.group(2).split("/")):  # Reject placeholders or ambiguous image paths.
         raise CloudError("Use an actual tagged us-central1-docker.pkg.dev/apcomp-215-508000/REPOSITORY/IMAGE:TAG URI.")  # Keep the publish destination concrete.
     return match.group(1)  # Return the repository name for a read-only existence check.
 
 
-def validate_service_account(email):
+def validate_service_account(email):  # Check the selected runtime identity before making any cloud changes.
     pattern = rf"(?:[a-z][a-z0-9-]{{4,28}}[a-z0-9]@{re.escape(PROJECT)}\.iam\.gserviceaccount\.com|507335899324-compute@developer\.gserviceaccount\.com)"  # Accept an existing team account, including its known default account.
     if not re.fullmatch(pattern, email):  # Prevent accidental cross-project deployment under another identity.
         raise CloudError("Supply the selected existing service-account email in apcomp-215-508000.")  # Ask for the concrete missing identity without creating an account.
 
 
-def validate_service_name(name):
+def validate_service_name(name):  # Validate the user-selected resource name before passing it to Cloud Run.
     if not re.fullmatch(r"[a-z](?:[a-z0-9-]{0,47}[a-z0-9])?", name):  # Keep the selected Cloud Run service name valid.
         raise CloudError("Service name must be 1–49 lowercase letters, digits, or hyphens and start with a letter.")  # Explain the naming constraint.
 
 
-def source_selection(repo, state):
+def source_selection(repo, state):  # Reconcile the current image-input file set and bytes with the tested local build.
     repo = Path(repo).resolve()  # Use one canonical checkout root for discovery and path validation.
     recorded = state.get("code_hashes")  # Read the exact files used by the local image build.
     if not isinstance(recorded, dict) or not recorded:  # Require a source-bound local build first.
@@ -100,14 +100,14 @@ def source_selection(repo, state):
     return actual  # Return the source list for Git validation.
 
 
-def validate_local_evidence(state, check, restart):
+def validate_local_evidence(state, check, restart):  # Require HTTP and restart evidence that belongs to the selected image and configuration.
     if check.get("status") != "CHROMA_HTTP_AND_RETRIEVAL_PASSED" or check.get("image_id") != state["image_id"] or check.get("code_sha256") != state["code_sha256"]:  # Require a successful check of this particular local build.
         raise CloudError("Complete the local HTTP/retrieval check for the selected image before cloud publication.")  # Avoid publishing a merely built but untested increment.
     if restart.get("status") != "CHROMA_HTTP_RESTART_PASSED" or restart.get("selection") != check.get("selection"):  # Require restart evidence for the same server configuration.
         raise CloudError("Complete the local restart-check for the selected image before cloud publication.")  # Preserve the persisted-index acceptance boundary.
 
 
-def validate_service(service, plan):
+def validate_service(service, plan):  # Protect existing services from an unrelated update and require invoker IAM enforcement.
     labels = service.get("metadata", {}).get("labels", {})  # Inspect resource ownership before changing an existing service.
     if labels.get("landmarkers-component") != "chroma-http" or labels.get("landmarkers-owner") != plan["owner"]:  # Protect services created for another purpose or local stack.
         raise CloudError("Existing Cloud Run service has different ownership labels; choose a new service name.")  # Require an explicit destination rather than overwriting unrelated work.
@@ -116,13 +116,13 @@ def validate_service(service, plan):
         raise CloudError("Existing service has its invoker IAM check disabled; ask the service owner to correct it.")  # Keep this helper from silently changing access policy.
 
 
-def validate_private_policy(policy):
+def validate_private_policy(policy):  # Reject broad invocation bindings while leaving policy changes to the resource owner.
     for binding in policy.get("bindings", []):  # Inspect each service-level role binding.
         if binding.get("role") == "roles/run.invoker" and set(binding.get("members", [])).intersection({"allUsers", "allAuthenticatedUsers"}):  # Detect broad invocation grants.
             raise CloudError("The service has a broad public invoker binding; ask its owner to remove it before this private deployment.")  # Leave IAM changes to the team's chosen administrator.
 
 
-def check_anonymous_rejection(url):
+def check_anonymous_rejection(url):  # Measure whether the actual service URL rejects a request carrying no credentials.
     try:  # Verify the deployed URL as an unauthenticated caller as well as inspecting IAM settings.
         with urlopen(url + "/api/v2/heartbeat", timeout=30) as response:  # Send no identity token or user credentials.
             status = response.status  # Record only the HTTP status, not provider response contents.
@@ -133,12 +133,12 @@ def check_anonymous_rejection(url):
     raise CloudError(f"Anonymous Chroma heartbeat returned HTTP {status}; the service is callable without authentication.")  # Detect inherited public grants or disabled invoker checks.
 
 
-def deploy_arguments(plan):
+def deploy_arguments(plan):  # Construct the explicit deployment request only after an image digest has been recorded.
     image = plan.get("published_image")  # Require a published immutable image identity.
     if not isinstance(image, str) or not re.fullmatch(re.escape(plan["image_uri"].rsplit(":", 1)[0]) + r"@sha256:[0-9a-f]{64}", image):  # Reject a mutable tag at the deployment boundary.
         raise CloudError("Publish the committed image first; no verified image digest is recorded.")  # Make the remaining action explicit.
     environment = {"RAG_GCP_PROJECT": PROJECT, "CHROMA_MANIFEST_URI": MANIFEST_URI, "CHROMA_MANIFEST_GENERATION": str(MANIFEST_GENERATION)}  # Pin the startup restoration inputs.
-    return [
+    return [  # Return individual CLI arguments so shell quoting cannot change their meaning.
         "run", "deploy", plan["service_name"],  # Create or update only the explicitly selected labelled service.
         "--region", plan["region"],  # Keep the service in the selected team region.
         "--image", image,  # Deploy the immutable registry digest produced by the publish step.
@@ -157,17 +157,17 @@ def deploy_arguments(plan):
     ]
 
 
-class CloudWorkflow:
-    def __init__(self, args):
+class CloudWorkflow:  # Keep the selected local build, cloud plan, and provider operations together.
+    def __init__(self, args):  # Resolve checkout-local files and the named gcloud configuration for this invocation.
         self.repo = Path(args.repo).resolve()  # Work in the user's selected integration checkout.
         self.state_path = self.repo / args.state  # Read the existing local stack selection.
         self.plan_path = self.repo / "var/chroma-http/cloud.json"  # Keep operational cloud state outside Git.
         self.configuration = args.configuration  # Use the existing team CLI login without replacing ADC.
 
-    def gcloud(self, args, **kwargs):
+    def gcloud(self, args, **kwargs):  # Apply the same team project and CLI configuration to every gcloud subprocess.
         return command(["gcloud", *args, "--configuration", self.configuration, "--project", PROJECT, "--quiet"], cwd=self.repo, **kwargs)  # Pin project/configuration and suppress interactive API-enablement prompts.
 
-    def local_state(self, require_commit=False):
+    def local_state(self, require_commit=False):  # Revalidate source files, Docker labels, and local evidence before a cloud step.
         state = read_json(self.state_path)  # Load the selected local build record.
         if state.get("project") != PROJECT or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", state.get("owner", "")):  # Require the same project and a valid service ownership label.
             raise CloudError("Local stack project or ownership identity is invalid.")  # Stop before touching cloud resources.
@@ -190,7 +190,7 @@ class CloudWorkflow:
             state["source_commit"] = command(["git", "rev-parse", "HEAD"], cwd=self.repo).strip()  # Record the actual source commit for the published image.
         return state  # Return only a verified local selection.
 
-    def plan(self, require_image=True):
+    def plan(self, require_image=True):  # Load the saved destination and reject drift from the local tested image.
         plan = read_json(self.plan_path)  # Read the explicit cloud destination and identity.
         validate_image_uri(plan.get("image_uri", ""))  # Revalidate manually edited state before cloud mutations.
         validate_service_account(plan.get("service_account", ""))  # Keep the chosen runtime identity within the team project.
@@ -203,7 +203,7 @@ class CloudWorkflow:
                 raise CloudError("Local image selection changed; rerun cloud configure, publish, and deploy for the new image.")  # Avoid attributing old cloud results to new code.
         return plan  # Return the validated selected cloud operation.
 
-    def service(self, plan, allow_missing=False):
+    def service(self, plan, allow_missing=False):  # Read one Cloud Run service and distinguish absence from a permission failure.
         args = ["gcloud", "run", "services", "describe", plan["service_name"], "--region", plan["region"], "--configuration", self.configuration, "--project", PROJECT, "--quiet", "--format=json"]  # Perform a read-only lookup of the exact service.
         result = subprocess.run(args, cwd=self.repo, capture_output=True, text=True, timeout=120)  # Preserve the distinction between not-found and denied access.
         if result.returncode:  # Inspect the provider's failure before deciding the resource is absent.
@@ -217,7 +217,7 @@ class CloudWorkflow:
         validate_private_policy(policy)  # Require authenticated invocation at this boundary.
         return service  # Return the observed service definition.
 
-    def configure(self, args):
+    def configure(self, args):  # Inspect the requested repository and runtime account before saving the deployment plan.
         state = self.local_state()  # Require the already built and source-bound local image.
         repository = validate_image_uri(args.image_uri)  # Select a real Artifact Registry repository.
         validate_service_account(args.service_account)  # Require an explicit existing runtime identity.
@@ -235,7 +235,7 @@ class CloudWorkflow:
         write_json(self.plan_path, plan)  # Save the reviewable plan; this step does not publish or deploy.
         print(json.dumps(plan, indent=2, sort_keys=True))  # Show only non-secret selected identities.
 
-    def publish(self):
+    def publish(self):  # Push the tested committed image and record the immutable digest returned by Docker.
         plan = self.plan()  # Verify the destination still matches the tested local image.
         state = self.local_state(require_commit=True)  # Require committed source before uploading an image.
         print(f"Publishing selected image to {plan['image_uri']} ...", flush=True)  # Show the current operation while Docker uploads its layers.
@@ -252,7 +252,7 @@ class CloudWorkflow:
         write_json(self.plan_path, plan)  # Record publication only after the image digest is known.
         print(json.dumps({key: plan[key] for key in ("status", "published_image", "source_commit")}, indent=2))  # Report image and source identities without noisy build logs.
 
-    def deployed_identity(self, plan, service):
+    def deployed_identity(self, plan, service):  # Match the ready revision, traffic, runtime account, and artifact pins to the plan.
         ready = service.get("status", {})  # Inspect the actual deployed service state.
         if not any(item.get("type") == "Ready" and str(item.get("status")).lower() == "true" for item in ready.get("conditions", [])):  # Require a ready revision rather than merely successful submission.
             raise CloudError("The selected Cloud Run service is not ready; inspect its revision logs.")  # Preserve a deployment failure as a failure.
@@ -276,7 +276,7 @@ class CloudWorkflow:
             raise CloudError("Cloud Run returned an unexpected service URL.")  # Prevent sending a token to an unrelated endpoint.
         return url.rstrip("/"), revision  # Return a concrete endpoint and revision for evidence.
 
-    def deploy(self):
+    def deploy(self):  # Deploy the selected digest and record readiness while leaving database-query proof pending.
         plan = self.plan()  # Require the configured source and image selection.
         arguments = deploy_arguments(plan)  # Require an immutable published image before any cloud mutation.
         self.service(plan, allow_missing=True)  # Check destination ownership and privacy immediately before deployment.
@@ -290,7 +290,7 @@ class CloudWorkflow:
         write_json(self.plan_path, plan)  # Save only the actual observed deployed identities.
         print(json.dumps({key: plan[key] for key in ("status", "service_url", "revision", "published_image")}, indent=2))  # Provide Nick's prospective HTTPS endpoint.
 
-    def check(self):
+    def check(self):  # Verify the private deployed database using the current developer identity.
         plan = self.plan()  # Require the tested local client image to match the deployment plan.
         service = self.service(plan)  # Recheck service ownership and authentication before transmitting credentials.
         url, revision = self.deployed_identity(plan, service)  # Bind the upcoming query to the actual deployed revision.
@@ -298,7 +298,7 @@ class CloudWorkflow:
             raise CloudError("The service changed since the recorded deployment; inspect and redeploy the selected image before checking.")  # Avoid inheriting another revision's evidence.
         print(f"Checking authenticated Chroma retrieval at {url} ...", flush=True)  # Show the endpoint being tested without printing credentials.
         anonymous_status = check_anonymous_rejection(url)  # Require the service to remain private at verification time.
-        account = self.gcloud(["config", "get-value", "account"]).strip()  # Record which developer identity performs this probe.
+        account = self.gcloud(["config", "get-value", "account"]).strip()  # Record the configured CLI account label; credential overrides can change the effective principal.
         cache = Path(plan["cache_dir"]).expanduser().resolve()  # Reuse the local MiniLM model cache for query embedding.
         cache.mkdir(parents=True, exist_ok=True)  # Allow the first verification to download its embedding model once.
         evidence_dir = self.repo / "var/chroma-http/cloud-checks" / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")  # Keep each completed check distinct.
@@ -332,7 +332,7 @@ class CloudWorkflow:
         write_json(self.plan_path, plan)  # Preserve the current cloud checkpoint.
         print(json.dumps(result, indent=2, sort_keys=True))  # Show safe verification evidence and the remaining caller boundary.
 
-    def collect(self):
+    def collect(self):  # Export only validated cloud results and non-secret deployment identities into Git evidence.
         plan = self.plan()  # Require the current local source/image to match the recorded cloud deployment.
         if plan.get("status") != "CLOUD_CHROMA_HTTP_VERIFIED" or not plan.get("http_verification"):  # Require a completed remote query before preparing a successful handoff.
             raise CloudError("Run the cloud check successfully before collecting cloud evidence.")  # Avoid presenting a successful deployment as a verified database query.
@@ -349,19 +349,19 @@ class CloudWorkflow:
         selected = ("status", "project", "region", "service_name", "service_account", "service_url", "revision", "published_image", "source_commit", "image_id", "code_sha256", "code_hashes", "manifest", "deployed_utc", "checked_utc", "anonymous_http_status")  # Exclude local credential paths, caches, and logs.
         write_json(folder / "cloud-deployment.json", {key: plan[key] for key in selected if key in plan})  # Preserve actual cloud and source identities without secrets.
         write_json(folder / "http-check.json", result)  # Copy the completed remote heartbeat, counts, dimension, and retrieval result.
-        (folder / "README.md").write_text(
-            "# Private Chroma Cloud Run verification\n\n"
-            "The selected Cloud Run revision served the pinned RAG snapshot and passed an authenticated Chroma HTTP query check.\n\n"
-            "The probe used the recorded developer identity. Nick's deployed caller and the complete `/analyze` request remain separate checks. "
-            "Anonymous heartbeat access was rejected during the recorded deployment/query checks. "
-            "The raw Chroma API supports writes for authorized callers; this workflow performs read-only queries against a versioned demo snapshot.\n\n"
-            "These records demonstrate deployment and retrieval boundaries, not retrieval relevance or model quality.\n",
-            encoding="utf-8",
+        (folder / "README.md").write_text(  # Write a short evidence README describing what the recorded cloud check proves.
+            "# Private Chroma Cloud Run verification\n\n"  # Label this folder as a private Cloud Run database verification record.
+            "The selected Cloud Run revision served the pinned RAG snapshot and passed an authenticated Chroma HTTP query check.\n\n"  # Describe the artifact restoration and authenticated query that actually passed.
+            "The probe used the recorded developer identity. Nick's deployed caller and the complete `/analyze` request remain separate checks. "  # Keep the developer probe distinct from the teammate workload and full application flow.
+            "Anonymous heartbeat access was rejected during the recorded deployment/query checks. "  # Record that privacy was checked with an anonymous request.
+            "The raw Chroma API supports writes for authorized callers; this workflow performs read-only queries against a versioned demo snapshot.\n\n"  # Explain that the raw API permits writes even though this workflow only queries it.
+            "These records demonstrate deployment and retrieval boundaries, not retrieval relevance or model quality.\n",  # Avoid treating a transport check as a relevance or prediction-quality evaluation.
+            encoding="utf-8",  # Use a consistent text encoding for the committed handoff README.
         )  # Explain the scope alongside the machine-readable results.
         print(f"CHROMA_CLOUD_HANDOFF_READY: {folder}")  # Show the exact folder to review and commit.
 
 
-def main():
+def main():  # Parse one explicit cloud operation and report failures with a nonzero exit code.
     parser = argparse.ArgumentParser(description=__doc__)  # Describe the optional explicit cloud workflow.
     parser.add_argument("--repo", default=".")  # Use the integration checkout from the current working directory.
     parser.add_argument("--state", default="var/chroma-http/state.json")  # Read the local stack's selected build.

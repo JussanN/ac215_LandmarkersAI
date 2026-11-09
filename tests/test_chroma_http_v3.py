@@ -48,12 +48,12 @@ class VerifiedStackTests(unittest.TestCase):  # Prevent old passing evidence fro
     def setUp(self):  # Prepare two small successful-check records with independent runtime identities.
         self.temporary = TemporaryDirectory()  # Use no real team artifacts in these boundary tests.
         self.addCleanup(self.temporary.cleanup)  # Remove the fixture evidence afterward.
-        self.path = Path(self.temporary.name)
+        self.path = Path(self.temporary.name)  # Resolve the temporary evidence directory for this test instance.
         self.identities = {"chroma": {"id": "server-one", "started_at": "time-one"}, "rag_http": {"id": "rag-one", "started_at": "time-one"}}  # Describe the currently observed standalone processes.
         self.integration = object.__new__(v3.V3Integration)  # Test the evidence gate independently of Docker setup.
         self.integration.stack = Mock()  # Supply only the stack interfaces this gate uses.
-        self.integration.stack.running_identity.return_value = self.identities
-        self.integration.stack.selection.return_value = "selection-one"
+        self.integration.stack.running_identity.return_value = self.identities  # Make the mocked stack report the fixture's currently running service identities.
+        self.integration.stack.selection.return_value = "selection-one"  # Make the mocked stack report the configuration fingerprint expected by both records.
         self.integration.state = {"last_check": str(self.path / "check.json"), "restart_check": str(self.path / "restart.json")}  # Point to the explicit fixture records.
         self.check = {"status": "CHROMA_HTTP_AND_RETRIEVAL_PASSED", "selection": "selection-one", "containers": self.identities}  # Match the selected image/configuration and actual processes.
         self.restart = {"status": "CHROMA_HTTP_RESTART_PASSED", "selection": "selection-one", "after": self.identities["chroma"]}  # Match the database process after its proven restart.
@@ -63,19 +63,19 @@ class VerifiedStackTests(unittest.TestCase):  # Prevent old passing evidence fro
         (self.path / "restart.json").write_text(json.dumps(self.restart))  # Write the synthetic restart-check result.
 
     def test_matching_checks_allow_common_integration(self):  # Permit the next step when evidence and live services agree.
-        self.write()
+        self.write()  # Persist the matching query and restart fixtures before checking the gate.
         self.assertEqual(self.integration.require_verified_stack(), self.identities)  # Return the proven identities for the integration handoff.
 
     def test_changed_image_or_server_invalidates_previous_checks(self):  # A stale green check must not be reused after a material configuration change.
-        for field in ("selection", "server"):
-            with self.subTest(field=field):
+        for field in ("selection", "server"):  # Exercise a changed configuration and a replacement server as independent stale-evidence cases.
+            with self.subTest(field=field):  # Label which kind of drift should invalidate the stored successful checks.
                 self.write()  # Reset the evidence to its original observed state.
-                if field == "selection":
+                if field == "selection":  # Model configuration drift separately from a changed database process.
                     self.integration.stack.selection.return_value = "new-selection"  # Model a different image or Compose configuration.
-                else:
-                    self.integration.stack.selection.return_value = "selection-one"
+                else:  # Keep configuration unchanged while replacing only the observed server identity.
+                    self.integration.stack.selection.return_value = "selection-one"  # Restore the original configuration fingerprint for the server-replacement case.
                     self.integration.stack.running_identity.return_value = {**self.identities, "chroma": {"id": "server-two", "started_at": "time-two"}}  # Model an unverified replacement server.
-                with self.assertRaisesRegex(v3.StackError, "no longer match"):
+                with self.assertRaisesRegex(v3.StackError, "no longer match"):  # Require the evidence gate to reject results that no longer describe the selected live stack.
                     self.integration.require_verified_stack()  # Require another HTTP/restart check before changing common v3.
 
 

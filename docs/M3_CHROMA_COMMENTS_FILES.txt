@@ -1,0 +1,14 @@
+docker-compose.chroma-http.yml
+docs/M3_CHROMA_COMMENTS_FILES.txt
+docs/M3_CHROMA_COMMENTS_VALIDATION.json
+docs/M3_CHROMA_HTTP_QA.md
+scripts/check_chroma_peer.py
+scripts/chroma_http_cloud.py
+scripts/chroma_http_stack.py
+scripts/chroma_http_v3.py
+scripts/nick_chroma_client.py
+scripts/verify_chroma_comments.py
+services/rag_service/tests/test_chroma_http_server.py
+tests/test_chroma_http_cloud.py
+tests/test_chroma_http_stack.py
+tests/test_chroma_http_v3.py

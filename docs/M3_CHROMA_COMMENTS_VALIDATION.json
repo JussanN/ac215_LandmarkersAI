@@ -1,0 +1,100 @@
+{
+  "base_commit": "93191e29f5226f5ee97a91a6a11b82332d93ec37",
+  "scope": "Original 17-file Chroma HTTP increment; new guide and local verifier are separate additions.",
+  "source_files": {
+    "docker-compose.chroma-http.yml": {
+      "baseline_sha256": "b411e730bb505e166922aaeef2985affa597d47e391f928baba69239fbdcad1b",
+      "annotated_sha256": "55dd844cefc066e7e272036e3391f55ff2219b5eb6d4b2a48f64dc69a61d0ae2",
+      "change": "yaml_comments_only"
+    },
+    "docs/M3_CHROMA_HTTP.md": {
+      "baseline_sha256": "45826f52b640db86b23582f2ad67d95254d87add4e7224009d39adec62bf5620",
+      "annotated_sha256": "45826f52b640db86b23582f2ad67d95254d87add4e7224009d39adec62bf5620",
+      "change": "unchanged"
+    },
+    "docs/M3_CHROMA_HTTP_FILES.txt": {
+      "baseline_sha256": "55781af90bcfc1f9943d57076385d389c52993a9a3a5d55c3066c3db2cb602b7",
+      "annotated_sha256": "55781af90bcfc1f9943d57076385d389c52993a9a3a5d55c3066c3db2cb602b7",
+      "change": "unchanged"
+    },
+    "scripts/check_chroma_peer.py": {
+      "baseline_sha256": "1f38ff7f8da1346705a797c47629369fdf6514aae14ea34ffdeadde252ff6d5b",
+      "annotated_sha256": "eadc800679e1717da9331300fb5fc7f1eeb38f5f5a26f00645042ec9f1243d04",
+      "change": "python_comments_only"
+    },
+    "scripts/chroma_http_cloud.py": {
+      "baseline_sha256": "670451334b0205af80a39ff212ac08bd0995947f861dbd4b5b194b7554ab05da",
+      "annotated_sha256": "229ad221f9ac302b1096e1d82103993a85c28b4b4282777e794e87f047c1a8b3",
+      "change": "python_comments_only"
+    },
+    "scripts/chroma_http_stack.py": {
+      "baseline_sha256": "b3dd6bc3841394014a90e1c6467760d467c2954677ca581b45934cf831650d90",
+      "annotated_sha256": "b4d6fe43ca435af6411491446e6cba26ac0c429ba9318ef990e1107f46005b75",
+      "change": "python_comments_only"
+    },
+    "scripts/chroma_http_v3.py": {
+      "baseline_sha256": "cc8f31c9dc47cb290fa570a0ffff1ae505b912b9b6fb758229b027b2ccf7076d",
+      "annotated_sha256": "a6b3f80c9d8a26f94f41b9166dcb21c9334e5a74b623e6005426ef082929569f",
+      "change": "python_comments_only"
+    },
+    "scripts/nick_chroma_client.py": {
+      "baseline_sha256": "945cf6c48588fff0e8216eb08b897a0ba11742c4bd970fda0ad1e604946fa548",
+      "annotated_sha256": "7b746ef7f32cba8391ae20759556cd066a864debce6b4626ca757c7a9ad71e34",
+      "change": "python_comments_only"
+    },
+    "services/rag_service/src/app.py": {
+      "baseline_sha256": "3b2519913b6bf77671b1aafbe0f6f85906f029c29357f5dbad3678fb75bba45a",
+      "annotated_sha256": "3b2519913b6bf77671b1aafbe0f6f85906f029c29357f5dbad3678fb75bba45a",
+      "change": "unchanged"
+    },
+    "services/rag_service/src/chroma_http_check.py": {
+      "baseline_sha256": "a020e6e918c3be241c0a414ffc0cc76dac2126ce69146b9abf703ccb9cda613f",
+      "annotated_sha256": "a020e6e918c3be241c0a414ffc0cc76dac2126ce69146b9abf703ccb9cda613f",
+      "change": "unchanged"
+    },
+    "services/rag_service/src/chroma_server.py": {
+      "baseline_sha256": "33774934d1f8637d0652e486ba0f07a4543f7e1d03edd500ffa01d558f942f87",
+      "annotated_sha256": "33774934d1f8637d0652e486ba0f07a4543f7e1d03edd500ffa01d558f942f87",
+      "change": "unchanged"
+    },
+    "services/rag_service/src/vector_db.py": {
+      "baseline_sha256": "914a46c25b9630396e8aa0b4e88aa8d293e987b1ee92126e8c1ed5bd97d621a8",
+      "annotated_sha256": "914a46c25b9630396e8aa0b4e88aa8d293e987b1ee92126e8c1ed5bd97d621a8",
+      "change": "unchanged"
+    },
+    "services/rag_service/tests/test_chroma_http_server.py": {
+      "baseline_sha256": "3f451aa55963a9ad3361989a6af54e5d6c08256156c0d53d72f63b92c8072a61",
+      "annotated_sha256": "42e415275780e15bc34b42c4a8af00a759aaf0c698a2f00ba3b74c468123f81d",
+      "change": "python_comments_only"
+    },
+    "services/rag_service/tests/test_chroma_http_serving.py": {
+      "baseline_sha256": "e5e10952317d09f8430537817cbe8cf2ff2aa336a619b398b4401d7a5be986d5",
+      "annotated_sha256": "e5e10952317d09f8430537817cbe8cf2ff2aa336a619b398b4401d7a5be986d5",
+      "change": "unchanged"
+    },
+    "tests/test_chroma_http_cloud.py": {
+      "baseline_sha256": "1245f09aebbedb6899a625493d76222c41b3b64995e13fa86090b7f0087602eb",
+      "annotated_sha256": "c615a86f3c483b51665bc03268942a85062fb650c70acbf03a44054898e09fbf",
+      "change": "python_comments_only"
+    },
+    "tests/test_chroma_http_stack.py": {
+      "baseline_sha256": "afa8a7dc6b5b65f5995a93b20e5317823f5868dc09110e4f1b90e0902a9b98d7",
+      "annotated_sha256": "be2748ed3d9be60fc741f3b40e1ef34d9e5084c9d6318a3508c3e909988b7098",
+      "change": "python_comments_only"
+    },
+    "tests/test_chroma_http_v3.py": {
+      "baseline_sha256": "31601e55106ea4e09c44cb05c144e611ebef7d13f52c0ccc7f9e0a34dd85e334",
+      "annotated_sha256": "f480901e48fc02dc085dda86b8ed1f6b6c2e3c55679f9c85a00c4cf4d22225d4",
+      "change": "python_comments_only"
+    }
+  },
+  "validation": {
+    "python_ast_and_tokens": "PASSED",
+    "compose_parsed_configuration": "PASSED",
+    "four_application_runtime_modules": "BYTE_IDENTICAL",
+    "docker_after_annotation": "NOT_RUN_HERE",
+    "cloud_deployment": "NOT_RUN",
+    "nick_actual_caller": "PENDING",
+    "full_analyze": "NOT_ASSERTED"
+  }
+}
