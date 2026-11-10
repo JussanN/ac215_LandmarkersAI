@@ -155,7 +155,14 @@ class RetrievalOnlyTests(unittest.TestCase):  # Prove that Nick's endpoint retur
         self.generate.assert_not_called()  # Prove no paid Gemini request occurs through this endpoint.
 
     def test_query_retains_one_generation_call(self):  # Preserve the existing orchestrator contract during the transition.
-        status, body = self.request("/query", {"query": "window repairs"})  # Use the older retrieve-and-generate route.
+        status, body = self.request("/query", {
+            "query": "window repairs",
+            "prediction": {
+                "model_status": "LOCAL",
+                "predicted_pathway": "STAFF",
+                "commission_probability": 0.0,
+            },
+        })
         self.assertEqual(status, 200)  # Keep the documented successful response.
         self.assertEqual(body["report"], "Generated fixture report")  # Return actual generation output.
         self.generate.assert_called_once()  # Generate once after successful retrieval.
