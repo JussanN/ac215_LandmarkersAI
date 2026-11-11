@@ -176,8 +176,87 @@ run_local() (
     printf 'Local checks passed. Use this evidence directory for deploy: %s\n' "$out"
 )
 
+verify_cloud() (
+    local out=$1 evidence expected_ref url revision auth_config
+    expected_ref=$(cat "$out/image-digest.txt")
+    [[ "$expected_ref" == "$image_repo@"* && "${expected_ref#"$image_repo@"}" =~ ^sha256:[0-9a-f]{64}$ ]] ||
+        { echo "Stop: recorded immutable image reference is invalid." >&2; exit 1; }
+    evidence=$(mktemp -d "$out/verify-XXXXXXXX")
+    printf 'Verification directory: %s\n' "$evidence"
+    cp "$out/source-commit.txt" "$evidence/source-commit.txt"
+    printf '%s\n' "$expected_ref" > "$evidence/requested-image.txt"
+    gcloud config get-value account > "$evidence/gcloud-account.txt"
+    gcloud run services describe "$service" "${scope[@]}" --region="$region" \
+        --format='json(metadata.name,status.url,status.traffic,status.latestReadyRevisionName,status.latestCreatedRevisionName)' \
+        > "$evidence/service-after.json"
+    url=$(python3 - "$evidence/service-after.json" "$service" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+data = json.loads(Path(sys.argv[1]).read_text())
+status = data["status"]
+revision = status.get("latestReadyRevisionName")
+if data.get("metadata", {}).get("name") != sys.argv[2] or revision != status.get("latestCreatedRevisionName"):
+    sys.exit("Stop: the new test revision is not ready.")
+live = [item for item in status.get("traffic", []) if item.get("percent", 0) > 0]
+if sum(item["percent"] for item in live) != 100 or any(item.get("revisionName") != revision for item in live):
+    sys.exit("Stop: the isolated test URL does not route entirely to the new revision.")
+url = status.get("url", "")
+if not url.startswith("https://"):
+    sys.exit("Stop: no HTTPS test service URL was returned.")
+print(url)
+PY
+)
+    printf '%s\n' "$url" | tee "$evidence/service-url.txt"
+    revision=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"]["latestReadyRevisionName"])' "$evidence/service-after.json")
+    gcloud run revisions describe "$revision" "${scope[@]}" --region="$region" \
+        --format='json(metadata.name,status.imageDigest)' > "$evidence/deployed-revision.json"
+
+    # Read the pinned registry index and prove that Cloud Run selected its amd64 image.
+    auth_config=$(mktemp -d)
+    trap 'rm -rf "$auth_config"' EXIT
+    gcloud auth print-access-token "${scope[@]}" |
+        docker --config "$auth_config" login -u oauth2accesstoken --password-stdin "$registry"
+    docker --config "$auth_config" manifest inspect "$expected_ref" > "$evidence/pushed-manifest.json"
+    python3 - "$evidence/deployed-revision.json" "$evidence/pushed-manifest.json" "$expected_ref" "$evidence/image-verification.json" <<'PYTHON'
+import json
+import re
+import sys
+from pathlib import Path
+
+revision = json.loads(Path(sys.argv[1]).read_text())
+manifest = json.loads(Path(sys.argv[2]).read_text())
+expected = sys.argv[3]
+repository, parent_digest = expected.rsplit("@", 1)
+actual = revision.get("status", {}).get("imageDigest", "")
+if not re.fullmatch(re.escape(repository) + r"@sha256:[0-9a-f]{64}", actual):
+    sys.exit(f"Stop: deployed image uses an unexpected repository or digest: {actual!r}")
+actual_digest = actual.rsplit("@", 1)[1]
+proof = {"requested_image": expected, "deployed_image": actual}
+if actual_digest == parent_digest:
+    proof["verification"] = "exact_digest"
+else:
+    candidates = [item for item in manifest.get("manifests", [])
+                  if item.get("platform", {}).get("os") == "linux"
+                  and item.get("platform", {}).get("architecture") == "amd64"]
+    image_types = {"application/vnd.oci.image.manifest.v1+json",
+                   "application/vnd.docker.distribution.manifest.v2+json"}
+    if (len(candidates) != 1 or candidates[0].get("digest") != actual_digest
+            or candidates[0].get("mediaType") not in image_types):
+        sys.exit("Stop: deployed image is not the pinned index's unique linux/amd64 image manifest.")
+    proof.update(verification="linux_amd64_index_member", platform={"os": "linux", "architecture": "amd64"})
+Path(sys.argv[4]).write_text(json.dumps(proof, indent=2) + "\n")
+print(f"Verified deployed image: {actual} ({proof['verification']})")
+PYTHON
+    token=$(gcloud auth print-identity-token "${scope[@]}")
+    check_rag "$url" "$evidence/cloud" 2>&1 | tee "$evidence/cloud-check.log"
+    unset token
+    printf 'Cloud RAG checks passed. Send Nick %s and %s/cloud/ results.\n' "$url" "$evidence"
+)
+
 run_deploy() (
-    local out image digest url revision auth_config docker_host
+    local out image digest auth_config docker_host
     check_source
     out=$(realpath "${1:?Give the evidence directory printed by the local run}")
     [[ "$out" == "$repo"/var/integration-checks/m3-rag-test-liam-* && -f "$out/local.pass" ]] ||
@@ -231,50 +310,30 @@ PY
         --update-env-vars="GCP_PROJECT=$project,GCP_LOCATION=global,RAG_MANIFEST_URI=$manifest,RAG_MANIFEST_GENERATION=$generation,CHROMA_SERVER_HOST=,CHROMA_REQUIRE_HTTP=0" \
         2>&1 | tee "$out/deploy.log"
 
-    gcloud run services describe "$service" "${scope[@]}" --region="$region" \
-        --format='json(metadata.name,status.url,status.traffic,status.latestReadyRevisionName,status.latestCreatedRevisionName)' \
-        > "$out/service-after.json"
-    url=$(python3 - "$out/service-after.json" "$service" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-data = json.loads(Path(sys.argv[1]).read_text())
-status = data["status"]
-revision = status.get("latestReadyRevisionName")
-if data.get("metadata", {}).get("name") != sys.argv[2] or revision != status.get("latestCreatedRevisionName"):
-    sys.exit("Stop: the new test revision is not ready.")
-live = [item for item in status.get("traffic", []) if item.get("percent", 0) > 0]
-if sum(item["percent"] for item in live) != 100 or any(item.get("revisionName") != revision for item in live):
-    sys.exit("Stop: the isolated test URL does not route entirely to the new revision.")
-url = status.get("url", "")
-if not url.startswith("https://"):
-    sys.exit("Stop: no HTTPS test service URL was returned.")
-print(url)
-PY
+    verify_cloud "$out"
 )
-    printf '%s\n' "$url" | tee "$out/service-url.txt"
-    revision=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"]["latestReadyRevisionName"])' "$out/service-after.json")
-    gcloud run revisions describe "$revision" "${scope[@]}" --region="$region" \
-        --format='json(metadata.name,status.imageDigest)' > "$out/deployed-revision.json"
-    python3 - "$out/deployed-revision.json" "$image_repo@$digest" <<'PYTHON'
-import json
-import sys
-with open(sys.argv[1]) as stream:
-    deployed = json.load(stream)
-actual = deployed.get("status", {}).get("imageDigest")
-if actual != sys.argv[2]:
-    sys.exit(f"Stop: ready revision image differs from the tested image: {actual!r}")
-print(f"Verified deployed image: {actual}")
-PYTHON
-    token=$(gcloud auth print-identity-token "${scope[@]}")
-    check_rag "$url" "$out/cloud" 2>&1 | tee "$out/cloud-check.log"
-    unset token
-    printf 'Cloud RAG checks passed. Send Nick %s and %s/cloud/ results.\n' "$url" "$out"
+
+run_verify() (
+    local out source_commit image
+    out=$(realpath "${1:?Give the evidence directory printed by the passing local run}")
+    [[ "$out" == "$repo"/var/integration-checks/m3-rag-test-liam-* && -f "$out/local.pass" ]] ||
+        { echo "Stop: a passing local run is required." >&2; exit 1; }
+    source_commit=$(cat "$out/source-commit.txt")
+    [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]] ||
+        { echo "Stop: the original source commit is missing or invalid." >&2; exit 1; }
+    git merge-base --is-ancestor "$base_commit" "$source_commit"
+    [[ $(git show "$source_commit:$wrapper" | sha256sum | cut -d ' ' -f 1) == "$wrapper_sha" ]] ||
+        { echo "Stop: the original source does not contain the reviewed startup wrapper." >&2; exit 1; }
+    git cat-file -e "$source_commit:$helper"
+    image=$(cat "$out/image-ref.txt")
+    [[ "$image" == "$image_repo":m3-"${source_commit:0:7}"-* ]] ||
+        { echo "Stop: the original image tag does not match its source commit." >&2; exit 1; }
+    verify_cloud "$out"
 )
 
 case "${1:-}" in
     local) run_local ;;
     deploy) run_deploy "${2:-}" ;;
-    *) printf 'Usage: bash scripts/m3-rag-test-liam-check.sh local | deploy EVIDENCE_DIRECTORY\n' >&2; exit 2 ;;
+    verify) run_verify "${2:-}" ;;
+    *) printf 'Usage: bash scripts/m3-rag-test-liam-check.sh local | deploy EVIDENCE_DIRECTORY | verify EVIDENCE_DIRECTORY\n' >&2; exit 2 ;;
 esac
