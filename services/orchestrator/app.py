@@ -22,7 +22,7 @@ PROPERTY_RESOLVER_URL = os.environ.get(
 )
 RAG_SERVICE_URL = os.environ.get(
     "RAG_SERVICE_URL", 
-    "https://rag-service-507335899324.us-central1.run.app/query"
+    "https://rag-service-test-liam-507335899324.us-central1.run.app/query"
 )
 
 ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/3420955057720393728"
