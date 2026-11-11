@@ -113,7 +113,29 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             self.send_json(200, {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "matches": matches, "index": index_state, "generation_performed": False})  # Report retrieval success and explicitly identify its scope.
             return  # Guarantee that /retrieve never reaches generate_report below.
 
-        probability_text = "not supplied" if probability is None else f"{probability:.1%}"  # Avoid inventing a prediction for a RAG-only request.
+        reply = {
+            "retrieved_rules": retrieved_rules,
+            "retrieved_permits": retrieved_permits,
+            "matches": matches,
+            "index": index_state,
+            "listen_port": self.server.server_address[1],
+            "sender_port": self.client_address[1],
+        }
+        pathway = prediction.get("predicted_pathway")
+        failed = str(prediction.get("model_status", "")).strip().upper() == "FAILED"
+        if (
+            probability is None
+            or not isinstance(pathway, str)
+            or not pathway.strip()
+            or failed
+            or prediction.get("error")
+        ):
+            # Keep retrieval evidence available without asking Gemini to infer a missing prediction.
+            reply["report"] = "Prediction unavailable. See the retrieved LPC rules and permit precedents."
+            self.send_json(200, reply)
+            return
+
+        probability_text = f"{probability:.1%}"
         prompt_full = f"""
         You are an expert NYC Landmarks Preservation Commission (LPC) consultant.
 
@@ -121,7 +143,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
         {property_context}
 
         REVIEW PATHWAY PREDICTION:
-        - Predicted Review Pathway: {prediction.get('predicted_pathway')}
+        - Predicted Review Pathway: {pathway}
         - Commission Hearing Probability: {probability_text}
         - Operating Mode: {prediction.get('operating_mode')}
 
@@ -142,7 +164,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             print(f"[rag_service] Generation failed: {exc}", flush=True)  # Retain the diagnostic in logs.
             self.send_json(502, {"error": "RAG_GENERATION_FAILED"})  # Do not encode a failed generation as a successful report.
             return  # Finish before sending a success response.
-        reply = {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "report": report_text, "matches": matches, "index": index_state, "listen_port": self.server.server_address[1], "sender_port": self.client_address[1]}  # Preserve existing success fields and add the selected index identity.
+        reply["report"] = report_text
         self.send_json(200, reply)  # Report success only after retrieval and generation both finish.
 
 

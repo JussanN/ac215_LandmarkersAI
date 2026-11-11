@@ -118,6 +118,11 @@ class HttpServingTests(unittest.TestCase):  # Exercise complete request/response
         self.collection.query.side_effect = lambda **kwargs: {"documents": [self.documents[kwargs["where"]["type"]]]}  # Return Chroma-shaped results for each requested source type.
         self.state = {"status": "ok", "service": "rag_service", "collection": app.COLLECTION_NAME, "count": 3, "data_version": "fixture-v1", "index_build_id": "fixture-build"}  # Supply an explicit synthetic artifact identity.
         self.ready = self.enterContext(patch.object(app, "ready_collection", return_value=(self.collection, self.state)))  # Keep filesystem/database preparation outside these HTTP-contract tests.
+        self.prediction = {
+            "model_status": "LOCAL",
+            "predicted_pathway": "STAFF",
+            "commission_probability": 0.125,
+        }
         self.real_generate_report = app.generate_report  # Retain the real lazy-provider boundary for the empty-answer test.
         self.generate = self.enterContext(patch.object(app, "generate_report", return_value="Fixture grounded report."))  # Prevent paid provider calls during ordinary response tests.
         self.server = HTTPServer(("127.0.0.1", 0), QuietRagHandler)  # Ask the operating system for an unused loopback port.
@@ -143,7 +148,11 @@ class HttpServingTests(unittest.TestCase):  # Exercise complete request/response
             connection.close()  # Avoid leaking client sockets across tests.
 
     def test_success_preserves_report_and_retrieval_fields(self):  # A successful response must contain usable retrieval and generation output.
-        status, body = self.request({"query": "Repair historic windows", "property_context": {"address": "Fixture address"}, "prediction": {"commission_probability": 0.125}})  # Supply the existing request shape.
+        status, body = self.request({
+            "query": "Repair historic windows",
+            "property_context": {"address": "Fixture address"},
+            "prediction": self.prediction,
+        })
         self.assertEqual(status, 200)  # Report success only for the completed request.
         self.assertEqual(body["retrieved_rules"], self.documents["rule"][0])  # Preserve retrieved rule content.
         self.assertEqual(body["retrieved_permits"], self.documents["permit"][0])  # Preserve retrieved permit content.
@@ -181,7 +190,7 @@ class HttpServingTests(unittest.TestCase):  # Exercise complete request/response
 
     def test_generation_error_is_not_a_successful_report(self):  # A provider exception must produce a non-success HTTP result.
         self.generate.side_effect = RuntimeError("fixture provider failure")  # Simulate an unsuccessful generation request.
-        status, body = self.request({"query": "Window repairs"})  # Retrieve normal fixture context before generation fails.
+        status, body = self.request({"query": "Window repairs", "prediction": self.prediction})
         self.assertEqual(status, 502)  # Distinguish the provider failure from success.
         self.assertEqual(body["error"], "RAG_GENERATION_FAILED")  # Identify the failed generation stage.
         self.assertNotIn("report", body)  # Do not disguise an error message as a completed report.
@@ -196,7 +205,7 @@ class HttpServingTests(unittest.TestCase):  # Exercise complete request/response
             for empty in (None, "", "   "):  # Cover absent, empty, and whitespace-only model responses.
                 with self.subTest(text=empty):  # Identify which empty-answer form regressed.
                     client.models.generate_content.return_value = SimpleNamespace(text=empty)  # Return a successful SDK call with no usable text.
-                    status, body = self.request({"query": "Window repairs"})  # Exercise the real HTTP error translation.
+                    status, body = self.request({"query": "Window repairs", "prediction": self.prediction})
                     self.assertEqual(status, 502)  # A blank model answer must not produce HTTP success.
                     self.assertEqual(body["error"], "RAG_GENERATION_FAILED")  # Keep the documented generation failure identifier.
         self.assertEqual(client.models.generate_content.call_count, 3)  # Confirm all cases reached the mocked provider rather than failing earlier.
