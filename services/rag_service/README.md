@@ -105,3 +105,52 @@ Follow [the serving integration guide](../../docs/M3_RAG_SERVING.md) to restore
 a manifest-selected snapshot and exercise the HTTP application. Serving requires
 an existing nonempty index; retrieval errors return HTTP 503 and generation
 errors return HTTP 502. Explicit indexing remains available through rag-index.
+
+### Verified Milestone 3 Cloud Run test
+
+The test service uses embedded Chroma. Cloud Run starts
+`/bin/sh /app/rag_service/start-cloud-run.sh`, which restores the pinned GCS
+snapshot before starting the HTTP service.
+
+| Setting | Verified test value |
+|---|---|
+| Project and region | `apcomp-215-508000`, `us-central1` |
+| Service and revision | `rag-service-test-liam`, `rag-service-test-liam-00002-gs2` |
+| Image source commit | `dfb43d0` |
+| Image repository | `us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service-test-liam` |
+| Pushed image index digest | `sha256:e66726f2756488be4945a42170faf62d6168b2006f9099882b6721e539592915` |
+| Verified Linux/AMD64 image manifest | `sha256:3c053272ac4b27229b9e31d06cf12b1964835888e12880ee04785aff027139ce` |
+| `RAG_MANIFEST_URI` | `gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json` |
+| `RAG_MANIFEST_GENERATION` | `1794127841762576` |
+| Container settings | Port `8001`, memory `2Gi`, `GCP_LOCATION=global` |
+| Chroma mode settings | Empty `CHROMA_SERVER_HOST`, `CHROMA_REQUIRE_HTTP=0` |
+
+The authenticated cloud checks passed for the following endpoints.
+
+- `GET /health` reported collection `nyc_landmarks` in embedded mode with
+  **21,127 records** and build `rag-20261101-174719-62c46847`.
+- `POST /retrieve` returned rule excerpts and permit precedents with populated
+  docket and address fields, with `generation_performed: false`.
+- `POST /query` with empty or failed prediction data returned the retrieved
+  evidence and the message `Prediction unavailable. See the retrieved LPC rules and permit precedents.`
+
+Use the [Cloud Run test helper](../../scripts/m3-rag-test-liam-check.sh) from the
+repository root. The `local` stage builds and tests an image from committed source.
+The `deploy` stage publishes the tested image by digest and deploys it to
+`rag-service-test-liam` using the local evidence directory.
+
+```bash
+bash scripts/m3-rag-test-liam-check.sh local
+```
+
+To recheck the existing test deployment, enter the evidence directory from a
+passing local run when prompted. The helper checks the ready revision, verifies
+its image digest, and saves the authenticated HTTP responses.
+
+```bash
+read -r -p 'Evidence directory from the passing local run: ' RAG_EVIDENCE_DIRECTORY
+bash scripts/m3-rag-test-liam-check.sh verify "$RAG_EVIDENCE_DIRECTORY"
+```
+
+The [17 King Street integration evidence](../../docs/evidence/milestone3/orchestrator-17-king.md)
+records the orchestrator request, Vertex result, retrieved evidence, and report.

@@ -1,0 +1,13 @@
+{
+  "status": {
+    "latestReadyRevisionName": "orchestrator-service-revised-rag-00007-bsg",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "percent": 100,
+        "revisionName": "orchestrator-service-revised-rag-00007-bsg"
+      }
+    ],
+    "url": "https://orchestrator-service-revised-rag-54uvuewzoq-uc.a.run.app"
+  }
+}
