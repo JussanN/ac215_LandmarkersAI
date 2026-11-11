@@ -25,7 +25,7 @@ RAG_SERVICE_URL = os.environ.get(
     "https://rag-service-test-liam-507335899324.us-central1.run.app/query"
 )
 
-ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/3420955057720393728"
+ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/9151433739828461568"
 
 # MODEL_BUNDLE_PATH = Path(os.environ.get("MODEL_BUNDLE_PATH", "/tmp/artifacts/models/lpc_pathway/prototype-2025-v1"))
 GCS_MODEL_BUCKET = os.environ.get("GCS_MODEL_BUCKET", "landmarkersai")
