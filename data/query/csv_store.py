@@ -17,7 +17,8 @@ def _load_csv_from_gcs(blob_path: str) -> pd.DataFrame:
     
     print(f"[Data] Streaming gs://{bucket_name}/{blob_path} directly into memory...")
     content = blob.download_as_bytes()
-    return pd.read_csv(io.BytesIO(content))
+    frame = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False).astype(object)
+    return frame.where(frame.notna(), None).replace("", None)
 
 
 def load_permits(path: Path = PERMITS_CSV_PATH) -> pd.DataFrame:
