@@ -47,5 +47,5 @@ For more detail, see the component documentation:
 - [Model deployment](model-deploy/README.md)
 - [Orchestrator](services/orchestrator/README.md)
 
-See [Milestone 3 evidence](docs/evidences_presentation.pdf) for screenshots of the GCS bucket, RAG service, pipeline, W&B tracking, model deployment, endpoint calls, and orchestration.
+See [Milestone 3 evidence](docs/evidence_presentation.pdf) for screenshots of the GCS bucket, RAG service, pipeline, W&B tracking, model deployment, endpoint calls, and orchestration.
 
