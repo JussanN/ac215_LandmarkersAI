@@ -103,7 +103,9 @@ gcloud run deploy rag-service-ms3 \
   --no-allow-unauthenticated \
   --ingress=internal-and-cloud-load-balancing \
   --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
-  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=global
+  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=global \
+  --command="/bin/bash" \
+  --args="/app/rag_service/start-cloud-run.sh"
 ```
 
 ### 2.3 Deploy Orchestrator Gateway
@@ -113,7 +115,7 @@ The Orchestrator connects the Property Resolver and RAG services and exposes the
 Replace the URL placeholders with the actual Cloud Run URLs retrieved from the previous deployment steps.
 
 ```bash
-gcloud run deploy orchestrator-service \
+gcloud run deploy orchestrator-service-ms3 \
   --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-ms3:latest \
   --platform=managed \
   --region=us-central1 \
@@ -128,7 +130,7 @@ The Orchestrator is the public entry point. Internal services handle property re
 To test the endpoint and receive a response:
 
 ```bash
-curl -X POST "https://orchestrator-service-revised-rag-507335899324.us-central1.run.app/analyze"   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com)"   -H "Content-Type: application/json"   -d '{
+curl -X POST "https://orchestrator-service-ms3-507335899324.us-central1.run.app/analyze"   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com)"   -H "Content-Type: application/json"   -d '{
     "address": "17 King Street, New York, NY 10014",
     "proposed_work": "Replace existing wood windows with double-hung aluminum windows",
     "operating_mode": "standard"
