@@ -80,8 +80,8 @@ All three services use the following service account:
 ```text
 orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
 ```
-
 NOTE: actual deployed and used endpoint names may differ
+
 ### 2.1 Deploy Property Resolver
 
 ```bash
@@ -106,9 +106,14 @@ gcloud run deploy rag-service-ms3 \
   --no-allow-unauthenticated \
   --ingress=internal \
   --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
-  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=global \
   --command="/bin/bash" \
-  --args="/app/rag_service/start-cloud-run.sh"
+  --args="/app/rag_service/start-cloud-run.sh" \
+  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,\
+GCP_PROJECT=apcomp-215-508000,\
+GCP_LOCATION=global,\
+RAG_MANIFEST_URI=gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json,\
+RAG_MANIFEST_GENERATION=1794127841762576,\
+CHROMA_REQUIRE_HTTP=0
 ```
 
 ### 2.3 Deploy Orchestrator Gateway
@@ -118,13 +123,16 @@ The Orchestrator connects the Property Resolver and RAG services and exposes the
 Replace the URL placeholders with the actual Cloud Run URLs retrieved from the previous deployment steps.
 
 ```bash
-gcloud run deploy orchestrator-service-ms3 \
+gcloud run deploy orchestrator-service \
   --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-ms3:latest \
   --platform=managed \
   --region=us-central1 \
   --allow-unauthenticated \
   --ingress=all \
-  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
+  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
+  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,\
+GCP_PROJECT=apcomp-215-508000,\
+GCS_DATASET_PREFIX=datasets/prepared/
 ```
 
 The Orchestrator is the public entry point. Internal services handle property resolution and retrieval-augmented generation.
