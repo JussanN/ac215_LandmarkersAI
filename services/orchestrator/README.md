@@ -81,6 +81,7 @@ All three services use the following service account:
 orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
 ```
 
+NOTE: actual deployed and used endpoint names may differ
 ### 2.1 Deploy Property Resolver
 
 ```bash
@@ -89,8 +90,10 @@ gcloud run deploy property-resolver-service-ms3 \
   --platform=managed \
   --region=us-central1 \
   --no-allow-unauthenticated \
-  --ingress=internal-and-cloud-load-balancing \
-  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
+  --ingress=internal \
+  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
+  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,\
+GCP_LOCATION=global
 ```
 
 ### 2.2 Deploy RAG Service
@@ -101,7 +104,7 @@ gcloud run deploy rag-service-ms3 \
   --platform=managed \
   --region=us-central1 \
   --no-allow-unauthenticated \
-  --ingress=internal-and-cloud-load-balancing \
+  --ingress=internal \
   --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
   --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=global \
   --command="/bin/bash" \
@@ -130,7 +133,7 @@ The Orchestrator is the public entry point. Internal services handle property re
 To test the endpoint and receive a response:
 
 ```bash
-curl -X POST "https://orchestrator-service-ms3-507335899324.us-central1.run.app/analyze"   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com)"   -H "Content-Type: application/json"   -d '{
+curl -X POST "https://orchestrator-service-revised-rag-507335899324.us-central1.run.app/analyze"   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com)"   -H "Content-Type: application/json"   -d '{
     "address": "17 King Street, New York, NY 10014",
     "proposed_work": "Replace existing wood windows with double-hung aluminum windows",
     "operating_mode": "standard"

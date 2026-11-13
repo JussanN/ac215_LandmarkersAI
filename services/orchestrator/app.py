@@ -18,11 +18,11 @@ app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
 
 PROPERTY_RESOLVER_URL = os.environ.get(
     "PROPERTY_RESOLVER_URL", 
-    "https://property-resolver-service-ms3-507335899324.us-central1.run.app/resolve"
+    "https://property-resolver-service-507335899324.us-central1.run.app/resolve"
 )
 RAG_SERVICE_URL = os.environ.get(
     "RAG_SERVICE_URL", 
-    "https://rag-service-ms3-507335899324.us-central1.run.app/query"
+    "https://rag-service-test-liam-507335899324.us-central1.run.app/query"
 )
 
 ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/9151433739828461568"
