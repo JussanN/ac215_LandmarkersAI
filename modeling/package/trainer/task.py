@@ -111,6 +111,11 @@ def download_object(uri: str, destination: Path) -> None:
     storage_client().bucket(bucket_name).blob(object_name).download_to_filename(destination)
 
 
+def dataset_object_uri(dataset_uri: str, object_name: str) -> str:
+    """Join a dataset prefix and object name without introducing double slashes."""
+    return f"{dataset_uri.rstrip('/')}/{object_name.lstrip('/')}"
+
+
 def upload_directory(directory: Path, prefix_uri: str) -> None:
     """Upload every file in a local output directory to a GCS prefix."""
     bucket_name, prefix = parse_gcs_uri(prefix_uri)
@@ -134,11 +139,11 @@ def download_dataset(dataset_uri: str, destination: Path) -> Path:
 
     destination.mkdir(parents=True, exist_ok=True)
     manifest_path = destination / "dataset_manifest.json"
-    download_object(f"{dataset_uri.rstrip('/')}/dataset_manifest.json", manifest_path)
+    download_object(dataset_object_uri(dataset_uri, "dataset_manifest.json"), manifest_path)
     manifest = json.loads(manifest_path.read_text())
     for output in manifest["outputs"].values():
         name = output["path"]
-        download_object(f"{dataset_uri.rstrip('/')}/{name}", destination / name)
+        download_object(dataset_object_uri(dataset_uri, name), destination / name)
     load_dataset_manifest(manifest_path)
     return manifest_path
 
