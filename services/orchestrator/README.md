@@ -1,76 +1,136 @@
-Deployment Guide: LandmarkersAI Microservices
+# LandmarkersAI Microservices Deployment
 
-This guide outlines the steps to containerize, push to Google Artifact Registry, and deploy the full landmarkersai stack to Cloud Run in project apcomp-215-508000 (us-central1).
+This guide describes how to build, push, and deploy the LandmarkersAI microservices to Google Cloud Run using Google Artifact Registry.
 
-Prerequisites
+The deployment targets GCP project `apcomp-215-508000` in region `us-central1`.
 
-Ensure your terminal is authenticated with Google Cloud.
+Run all commands in this guide from the repository root.
 
-Set your active project context:
+## Prerequisites
 
+Before deploying, ensure that:
+
+- Docker is installed and running.
+- The Google Cloud CLI (`gcloud`) is installed.
+- You are authenticated with Google Cloud.
+- You have access to the project's Artifact Registry and Cloud Run resources.
+- The `services/` directory exists in your repository root.
+
+Set your active GCP project:
+
+```bash
 gcloud config set project apcomp-215-508000
+```
 
+Configure Docker to authenticate with Artifact Registry:
 
-Ensure you are in the root directory of your repository where the services/ folder is located.
+```bash
+gcloud auth configure-docker us-central1-docker.pkg.dev
+```
 
-Step 1: Build and Push Docker Images
+## 1. Build and push Docker images
 
-Build each microservice container image locally and push them to your centralized Artifact Registry repository.
+Build each microservice image locally and push it to the centralized Artifact Registry repository.
 
-1. Property Resolver Service
+The images are stored under:
 
-docker build -f services/property_resolver/Dockerfile -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service:latest .
-docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service:latest
+```text
+us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/
+```
 
+### Property Resolver Service
 
+```bash
+docker build -f services/property_resolver/Dockerfile \
+  -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service-ms3:latest .
+
+docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service-ms3:latest
+```
+
+### RAG Service
+
+```bash
+docker build -f services/rag_service/Dockerfile \
+  -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service-ms3:latest .
+
+docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service-ms3:latest
+```
+
+### Orchestrator Gateway Service
+
+```bash
+docker build -f services/orchestrator/Dockerfile \
+  -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-ms3:latest .
+
+docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-ms3:latest
+```
+
+## 2. Deploy services to Cloud Run
+
+Deploy the microservices in the following order:
+
+1. Property Resolver
 2. RAG Service
+3. Orchestrator Gateway
 
-docker build -f services/rag_service/Dockerfile -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service:latest .
-docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service:latest
+The Property Resolver and RAG services are configured as internal services. The Orchestrator exposes a public endpoint and acts as the entry point for external requests.
 
+All three services use the following service account:
 
-3. Orchestrator Gateway Service
+```text
+orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
+```
 
-docker build -f services/orchestrator/Dockerfile -t us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-revised-rag:latest .
-docker push us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-revised-rag:latest
+### 2.1 Deploy Property Resolver
 
-
-Step 2: Deploy Services to Cloud Run
-
-Deploy the services in order, making sure internal services use internal-only ingress and the orchestrator exposes a public endpoint.
-
-1. Deploy Property Resolver
-
-gcloud run deploy property-resolver-service \
-  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service:latest \
+```bash
+gcloud run deploy property-resolver-service-ms3 \
+  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver-service-ms3:latest \
   --platform=managed \
   --region=us-central1 \
   --no-allow-unauthenticated \
   --ingress=internal-and-cloud-load-balancing \
   --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
+```
 
+### 2.2 Deploy RAG Service
 
-2. Deploy RAG Service
-
-gcloud run deploy rag-service \
-  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service:latest \
+```bash
+gcloud run deploy rag-service-ms3 \
+  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service-ms3:latest \
   --platform=managed \
   --region=us-central1 \
   --no-allow-unauthenticated \
   --ingress=internal-and-cloud-load-balancing \
   --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
-  --set-env-vars GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=us-central1
+  --set-env-vars=GCS_MODEL_BUCKET=landmarkersai,GCP_PROJECT=apcomp-215-508000,GCP_LOCATION=global
+```
 
+### 2.3 Deploy Orchestrator Gateway
 
-3. Deploy Orchestrator Service
+The Orchestrator connects the Property Resolver and RAG services and exposes the main API endpoint.
 
-(Make sure to update the internal service URLs below with your exact Cloud Run URLs if they differ)
+Replace the URL placeholders with the actual Cloud Run URLs retrieved from the previous deployment steps.
 
+```bash
 gcloud run deploy orchestrator-service \
-  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-revised-rag:latest \
+  --image=us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/orchestrator-ms3:latest \
   --platform=managed \
   --region=us-central1 \
   --allow-unauthenticated \
   --ingress=all \
-  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com \
-  --set-env-vars PROPERTY_RESOLVER_URL=https://property-resolver-service-[HASH].us-central1.run.app/resolve,RAG_SERVICE_URL=https://rag-service-[HASH].us-central1.run.app/generate
+  --service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com
+```
+
+The Orchestrator is the public entry point. Internal services handle property resolution and retrieval-augmented generation.
+
+### 3. Test Orchestrator
+To test the endpoint and receive a response:
+
+```bash
+curl -X POST "https://orchestrator-service-revised-rag-507335899324.us-central1.run.app/analyze"   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account=orchestrator-sa@apcomp-215-508000.iam.gserviceaccount.com)"   -H "Content-Type: application/json"   -d '{
+    "address": "17 King Street, New York, NY 10014",
+    "proposed_work": "Replace existing wood windows with double-hung aluminum windows",
+    "operating_mode": "standard"
+  }'
+```
