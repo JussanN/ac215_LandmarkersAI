@@ -105,12 +105,13 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             retrieved_permits = "\n---\n".join(permits) if permits else "No permits found."  # Preserve the successful response's permit field.
         except Exception as exc:  # Catch database, embedding, and readiness failures at the retrieval boundary.
             print(f"[rag_service] Retrieval failed: {exc}", flush=True)  # Keep the operator's diagnosis in logs.
-            self.send_json(503, {"error": "RAG_RETRIEVAL_FAILED"})  # Tell the caller the report could not be produced.
+            self.send_json(503, {"error": "RAG_RETRIEVAL_FAILED", "retrieval_status": "unavailable", "report_status": "failed", "generation_performed": False})  # Tell the caller the report could not be produced.
             return  # Ensure Gemini is not called after failed retrieval.
 
         matches = {"rule": result_matches(rule_res), "permit": result_matches(permit_res)}  # Preserve IDs, documents, source metadata, and distances for both source types.
+        retrieval_status = "available" if rules and permits else "partial"
         if self.path == "/retrieve":  # Nick's separate Gemini component can consume context without invoking generation here.
-            self.send_json(200, {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "matches": matches, "index": index_state, "generation_performed": False})  # Report retrieval success and explicitly identify its scope.
+            self.send_json(200, {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "matches": matches, "index": index_state, "retrieval_status": retrieval_status, "report_status": "skipped", "generation_performed": False})  # Report retrieval success and explicitly identify its scope.
             return  # Guarantee that /retrieve never reaches generate_report below.
 
         reply = {
@@ -118,6 +119,9 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             "retrieved_permits": retrieved_permits,
             "matches": matches,
             "index": index_state,
+            "retrieval_status": retrieval_status,
+            "report_status": "skipped",
+            "generation_performed": False,
             "listen_port": self.server.server_address[1],
             "sender_port": self.client_address[1],
         }
@@ -127,6 +131,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             probability is None
             or not isinstance(pathway, str)
             or not pathway.strip()
+            or pathway.strip().upper() == "UNKNOWN"
             or failed
             or prediction.get("error")
         ):
@@ -162,9 +167,11 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             report_text = generate_report(prompt_full)  # Make one Gemini request with the retrieved context.
         except Exception as exc:  # Handle provider errors and empty model answers.
             print(f"[rag_service] Generation failed: {exc}", flush=True)  # Retain the diagnostic in logs.
-            self.send_json(502, {"error": "RAG_GENERATION_FAILED"})  # Do not encode a failed generation as a successful report.
+            reply.update(error="RAG_GENERATION_FAILED", report_status="failed")
+            self.send_json(502, reply)  # Keep retrieved evidence available after a generation failure.
             return  # Finish before sending a success response.
         reply["report"] = report_text
+        reply.update(report_status="generated", generation_performed=True)
         self.send_json(200, reply)  # Report success only after retrieval and generation both finish.
 
 

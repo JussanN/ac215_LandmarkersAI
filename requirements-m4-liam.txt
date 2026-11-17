@@ -1,0 +1,9 @@
+# Lightweight test environment. Vertex, Chroma, and Gemini stay at mocked boundaries.
+fastapi==0.141.1
+pydantic==2.13.4
+httpx==0.28.1
+requests==2.34.2
+google-auth==2.62.2
+google-cloud-storage==3.17.1
+pandas==2.2.3
+coverage==7.17.3

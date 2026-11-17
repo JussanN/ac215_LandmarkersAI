@@ -1,18 +1,20 @@
+from __future__ import annotations
+
 import os
-import sys
-import json
-from pathlib import Path
-from typing import Any
+from math import isfinite
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 import requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import google.auth
 import google.auth.transport.requests
-from google.cloud import aiplatform
-from google.cloud import storage
 from google.oauth2 import id_token
 
 from data.preparation.prepare_proposal import prepare_proposal
+
+if TYPE_CHECKING:
+    from google.cloud import aiplatform
 
 app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
 
@@ -25,7 +27,10 @@ RAG_SERVICE_URL = os.environ.get(
     "https://rag-service-ms3-507335899324.us-central1.run.app/query"
 )
 
-ENDPOINT_NAME = "projects/apcomp-215-508000/locations/us-central1/endpoints/9151433739828461568"
+ENDPOINT_NAME = os.environ.get(
+    "ENDPOINT_NAME",
+    "projects/apcomp-215-508000/locations/us-central1/endpoints/9151433739828461568",
+)
 
 GCS_MODEL_BUCKET = os.environ.get("GCS_MODEL_BUCKET", "landmarkersai")
 GCS_MODEL_BLOB_PREFIX = os.environ.get("GCS_MODEL_BLOB_PREFIX", "models/model/")
@@ -37,6 +42,8 @@ def get_vertex_endpoint() -> aiplatform.Endpoint:
     """Lazy initialize the cross-project Vertex AI endpoint."""
     global _endpoint
     if _endpoint is None:
+        from google.cloud import aiplatform
+
         aiplatform.init(project="apcomp-215-508000", location="us-central1")
         _endpoint = aiplatform.Endpoint(ENDPOINT_NAME)
     return _endpoint
@@ -56,9 +63,68 @@ class AnalyzeRequest(BaseModel):
 def get_id_token(target_url: str) -> str:
     """Automatically fetch a Google Cloud OIDC token for authenticated service-to-service calls."""
     auth_req = google.auth.transport.requests.Request()
-    # This ensures the token is minted specifically for the destination service URL
-    token = id_token.fetch_id_token(auth_req, target_url)
+    # Cloud Run checks the service origin as its audience, without the route path.
+    target = urlsplit(target_url)
+    audience = f"{target.scheme}://{target.netloc}"
+    token = id_token.fetch_id_token(auth_req, audience)
     return token
+
+
+def service_headers(target_url: str) -> dict[str, str]:
+    """Authenticate HTTPS services while allowing configured local HTTP services."""
+    headers = {"Content-Type": "application/json"}
+    if urlsplit(target_url).scheme == "https":
+        headers["Authorization"] = f"Bearer {get_id_token(target_url)}"
+    return headers
+
+
+def evidence_available(value: Any) -> bool:
+    """Recognize actual evidence in responses from the earlier RAG service."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    text = value.strip()
+    placeholders = {
+        "no rules found.",
+        "no permits found.",
+        "service unreachable over network.",
+        "n/a",
+    }
+    return text.casefold() not in placeholders and not text.startswith(
+        ("RAG error:", "RAG service offline.")
+    )
+
+
+def rag_component_status(rag_data: dict[str, Any], http_ok: bool) -> dict[str, str]:
+    """Read the new status fields and conservatively support the M3 response."""
+    evidence_count = sum(
+        evidence_available(rag_data.get(field))
+        for field in ("retrieved_rules", "retrieved_permits")
+    )
+    retrieval = ("unavailable", "partial", "available")[evidence_count]
+    declared_retrieval = rag_data.get("retrieval_status")
+    if declared_retrieval in {"available", "partial", "unavailable"}:
+        retrieval = declared_retrieval
+
+    report = rag_data.get("report")
+    report_status = "failed"
+    if (
+        http_ok
+        and not rag_data.get("error")
+        and retrieval != "unavailable"
+        and isinstance(report, str)
+        and report.strip()
+    ):
+        if report.startswith("Prediction unavailable."):
+            report_status = "skipped"
+        elif not report.startswith(("RAG error:", "RAG service offline.")):
+            report_status = "generated"
+    declared_report = rag_data.get("report_status")
+    if declared_report in {"generated", "skipped", "failed"}:
+        report_status = declared_report
+    # An HTTP failure cannot be presented as a completed generated report.
+    if not http_ok and report_status == "generated":
+        report_status = "failed"
+    return {"retrieval": retrieval, "report": report_status}
 
 
 def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BALANCED") -> dict[str, Any]:
@@ -67,8 +133,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     # Step 1: Call property_resolver Cloud Run service securely
     resolved_property = {"input_address": address, "status": "fallback"}
     try:
-        token = get_id_token(PROPERTY_RESOLVER_URL)
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        headers = service_headers(PROPERTY_RESOLVER_URL)
         res = requests.post(PROPERTY_RESOLVER_URL, json={"address": address}, headers=headers, timeout=25)
         if res.ok:
             resolved_property = res.json()
@@ -85,10 +150,23 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         endpoint = get_vertex_endpoint()
         prediction_response = endpoint.predict(instances=instances)
         pred_result = prediction_response.predictions[0]
+        probability = pred_result.get("commission_probability")
+        pathway = pred_result.get("predicted_pathway")
+        if (
+            type(probability) not in (int, float)
+            or not isfinite(probability)
+            or not 0 <= probability <= 1
+            or not isinstance(pathway, str)
+            or not pathway.strip()
+            or pathway.strip().upper() == "UNKNOWN"
+            or pred_result.get("error")
+            or str(pred_result.get("model_status", "")).strip().upper() == "FAILED"
+        ):
+            raise ValueError("Vertex returned an unusable review-pathway prediction")
         
         prediction = {
-            "commission_probability": pred_result.get("commission_probability", 0.0),
-            "predicted_pathway": pred_result.get("predicted_pathway", "UNKNOWN"),
+            "commission_probability": probability,
+            "predicted_pathway": pathway,
             "threshold": pred_result.get("threshold", 0.0),
             "operating_mode": operating_mode,
             "model_status": "VERTEX_AI_ENDPOINT"
@@ -101,11 +179,8 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         }
 
     # Step 3: Call rag_service Cloud Run service securely
-    rag_data = {
-        "retrieved_rules": "Service unreachable over network.",
-        "retrieved_permits": "Service unreachable over network.",
-        "report": "RAG service offline. Review pathway model completed successfully."
-    }
+    rag_data = {}
+    rag_http_ok = False
     
     rag_payload = {
         "query": proposed_work,
@@ -121,15 +196,31 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     }
 
     try:
-        token = get_id_token(RAG_SERVICE_URL)
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        headers = service_headers(RAG_SERVICE_URL)
         rag_res = requests.post(RAG_SERVICE_URL, json=rag_payload, headers=headers, timeout=60)
-        if rag_res.ok:
-            rag_data = rag_res.json()
-        else:
-            rag_data = {"report": f"RAG error: {rag_res.text}"}
+        response_body = rag_res.json()
+        if not isinstance(response_body, dict):
+            raise ValueError("RAG returned a JSON value outside the response contract")
+        rag_data = response_body
+        rag_http_ok = rag_res.ok
     except Exception as exc:
         print(f"Could not reach rag_service at {RAG_SERVICE_URL}: {exc}")
+
+    component_status = {
+        "prediction": "unavailable" if prediction["model_status"] == "FAILED" else "available",
+        **rag_component_status(rag_data, rag_http_ok),
+    }
+    warnings = []
+    if component_status["prediction"] == "unavailable":
+        warnings.append("PREDICTION_UNAVAILABLE")
+    if component_status["retrieval"] == "partial":
+        warnings.append("RAG_EVIDENCE_PARTIAL")
+    if component_status["retrieval"] == "unavailable":
+        warnings.append("RAG_EVIDENCE_UNAVAILABLE")
+    if component_status["report"] == "failed":
+        warnings.append("REPORT_UNAVAILABLE")
+    if component_status["report"] == "skipped":
+        warnings.append("REPORT_SKIPPED")
 
     return {
         "property": proposal["property"],
@@ -138,8 +229,12 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         "retrieved_evidence": {
             "rules": rag_data.get("retrieved_rules"),
             "permits": rag_data.get("retrieved_permits"),
+            "matches": rag_data.get("matches", {"rule": [], "permit": []}),
+            "index": rag_data.get("index"),
         },
-        "report": rag_data.get("report"),
+        "report": rag_data.get("report") if component_status["report"] != "failed" else None,
+        "component_status": component_status,
+        "warnings": warnings,
     }
 
 

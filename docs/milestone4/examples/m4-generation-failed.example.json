@@ -1,0 +1,48 @@
+{
+  "property": {
+    "input_address": "17 King Street, New York, NY",
+    "resolved_address": "17 KING STREET",
+    "borough": "MANHATTAN",
+    "block": "520",
+    "lot": "40",
+    "bbl": "1005200040",
+    "latitude": 40.727836,
+    "longitude": -74.003402
+  },
+  "lookup": {
+    "method": "BBL",
+    "lpc_match_found": true,
+    "matching_record_count": 1,
+    "designation_types": [
+      "HISTORIC_DISTRICT"
+    ],
+    "designation_names": [
+      "Charlton-King-Vandam Historic District"
+    ]
+  },
+  "prediction": {
+    "commission_probability": 0.006671603612091908,
+    "predicted_pathway": "STAFF",
+    "threshold": 0.03102590674256369,
+    "operating_mode": "standard",
+    "model_status": "VERTEX_AI_ENDPOINT"
+  },
+  "retrieved_evidence": {
+    "rules": "species. A historic metal window or door can be replaced with a \ndifferent metal, including replacing metal-clad windows with a non-\nmetal substrate material.  However, Special Windows and Special \nDoors may require matching the original material exactly. \n \n(B) At small residential and commercial buildings in historic districts, \nstraight- and arch-headed, double-hung wood windows for which the \nhistoric condition had no divided lights (without muntins) may be\n---\nreplaced with windows of a different material, including aluminum \nand fiberglass, but not including vinyl, provided the historic wood \nbrickmolds are retained or replicated in wood, aluminum or \nfiberglass; the new windows are installed in the same plane as the \nhistoric window; and the window and brickmolds have a matching \nfinish that replicates the historic finish;  \n \n \nLandmarks Preservation \nCommission \n \n §2-14 57",
+    "permits": "LPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-22-11943\nAddress: 2124 ALBEMARLE TERRACE\nWork Type: Filing any work, Replacement of Deteriorated Architectural Features: roofing material (original/historic roofing is present), Replacement of Deteriorated Architectural Features: Brick and stucco, Cleaning/removal of paint/coatings, Repointing mortar joints, Repair of wood features, Recreate missing architectural features, Existing openings at nonvisible or minimally visible secondary facades, New or modified openings at nonvisible or minimally visible secondary facades, Through-wall HVAC equipment on non-visible secondary facades, HVAC equipment and other mechanical equipment on rooftops or terraces over secondary facades, Wall mounted HVAC equipment on secondary facades\nHistoric District / Landmark: Albemarle-Kenmore Terraces Historic District: Historic District\nBorough: BROOKLYN\nRegulation Result: Certificate of No Effect\n\n---\nLPC PERMIT PRECEDENT RECORD:\nDocket Number: LPC-25-02414\nAddress: 187 WASHINGTON PARK\nWork Type: Filing any work, Interior Alterations, Primary Facades: Existing original/historic openings at small residential and commercial buildings, Existing openings at nonvisible or minimally visible secondary facades, New or modified openings at nonvisible or minimally visible secondary facades, Cleaning/removal of paint/coatings, Painting facades with original/historic conditions, Repair of natural and cast stone, Repair of wood features, Replacement of Deteriorated Architectural Features: roofing material (original/historic roofing is present), Lighting fixtures and intercom panels, Areaway paving, steps, or planted areas, Garbage Enclosures, Rear yard decks, Non-occupiable Space: Buildings in a historic district, HVAC equipment and other mechanical equipment on rooftops or terraces over secondary facades\nHistoric District / Landmark: Fort Greene Historic District: Historic District\nBorough: Brooklyn\nRegulation Result: Certificate of No Effect\n",
+    "matches": {
+      "rule": [],
+      "permit": []
+    },
+    "index": null
+  },
+  "report": null,
+  "component_status": {
+    "prediction": "available",
+    "retrieval": "available",
+    "report": "failed"
+  },
+  "warnings": [
+    "REPORT_UNAVAILABLE"
+  ]
+}
