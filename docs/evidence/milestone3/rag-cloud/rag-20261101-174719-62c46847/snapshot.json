@@ -1,0 +1,25 @@
+{
+  "bytes": 60428230,
+  "file": "chroma.tar.gz",
+  "index_manifest_sha256": "bec176763b0fe90ae9a3d98ade7752f03a1eb454211681f3d23e2e692f752130",
+  "md5": "490d9a89580f3b0d984430a3f4328a47",
+  "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+  "verification": {
+    "counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "data_version": "data-2026-10-26_v3",
+    "query": "window repairs",
+    "retrieved_ids": {
+      "permit": [
+        "permit_3735"
+      ],
+      "rule": [
+        "rule_368"
+      ]
+    },
+    "status": "verified"
+  }
+}

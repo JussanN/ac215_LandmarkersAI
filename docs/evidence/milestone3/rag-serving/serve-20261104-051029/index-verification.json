@@ -1,0 +1,18 @@
+{
+  "status": "verified",
+  "data_version": "data-2026-10-26_v3",
+  "counts": {
+    "rule": 1127,
+    "permit": 20000,
+    "total": 21127
+  },
+  "query": "window repairs",
+  "retrieved_ids": {
+    "rule": [
+      "rule_368"
+    ],
+    "permit": [
+      "permit_3735"
+    ]
+  }
+}

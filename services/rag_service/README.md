@@ -40,75 +40,46 @@ When no custom embedding function is specified, ChromaDB uses the local Sentence
 - **`test_loader.py`**: Checks whether the PDF and CSV files can be loaded.
 - **`verify_db.py`**: Checks whether the ChromaDB collection contains the expected PDF and permit data and supports similarity search.
 
-## 1. Prerequisites and GCP credentials
+## 1. Build the selected RAG release
 
-Create a `secrets/` folder outside the repository and place the Google Cloud service-account key inside it:
-
-```text
-parent-folder/
-├── secrets/
-│   └── llm-service-account.json
-└── ac215_LandmarkersAI/
-```
-
-Do not commit the `secrets/` folder or the JSON key to Git.
-
-From Git Bash, export the required environment variables:
+The operational workflow is documented in [the RAG cloud runbook](../../docs/M3_RAG_CLOUD.md).
+It preserves the existing repository-root command:
 
 ```bash
-export GCP_PROJECT="your-gcp-project-id"
-export GOOGLE_APPLICATION_CREDENTIALS="../secrets/llm-service-account.json"
+docker compose --profile rag-setup run --rm --build rag-index # Download selected DVC inputs, reuse the chunker, and verify/publish a snapshot.
 ```
 
-Adjust the credentials path if your secrets folder is in a different location.
+Run `bash scripts/configure_rag.sh` once after user ADC is configured, then
+`source var/rag-session.env` in each new shell. Initial configuration performs
+local verification; configure the output prefix and upload mode for publication.
+The source PDF/CSV are retrieved into temporary storage instead of committed
+under `input-datasets/`.
 
-## 2. Add the RAG source files
+The operational corpus is the complete selected PDF and up to 20,000 permits,
+in the CSV's existing order. The existing chunker keeps its batching and default
+`all-MiniLM-L6-v2` embedding. No Gemini generation call is made during indexing.
 
-Create the input directory if it does not exist:
+Completed outputs live under `chroma_db/runs/<build-id>/`. The `current` symlink
+selects a verified `index/`; the serving path is `chroma_db/current/chroma`.
+Stop the local RAG service before indexing and rebuild/recreate it afterward.
+Keep the same locked dependencies when restoring a snapshot.
 
-```bash
-mkdir -p services/rag_service/input-datasets
-```
+## 2. Inspect local and shared artifacts
 
-Download and place the following files in `services/rag_service/input-datasets/`:
+The local `validate-inputs`, `build`, and `verify` commands remain documented in
+[the earlier local-increment guide](../../docs/M3_RAG_LOCAL.md). The new `run`
+command connects them to versioned retrieval and publication. `publish` retries
+only cloud writes; `verify-upload` downloads and restores the published archive.
 
-- [Title 63 rules PDF](https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf)
-- [LPC permit CSV](https://data.cityofnewyork.us/Housing-Development/LPC-Permit-Application-Information/dpm2-m9mq/data_preview)
+The source tag/commit, input hashes, selected permit count, embedding settings,
+code/lockfile hashes, snapshot SHA-256, and exact GCS object generations are
+recorded in the manifests. Local and shared verification are reported separately.
 
-The permit CSV filename may contain a download date. The chunker supports the expected permit filename pattern configured in the project.
+## 3. Serving credentials
 
-## 3. Build the ChromaDB index
-
-Install the locked RAG dependencies:
-
-```bash
-uv sync --project services/rag_service --locked
-```
-
-Run the chunker:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m src.chunker
-```
-
-This reads the PDF and CSV, creates text chunks, generates embeddings with ChromaDB’s default embedding model, and stores the results in the `nyc_landmarks` collection.
-
-## 4. Test the RAG inputs and database
-
-Test whether the source files can be loaded:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.test_loader
-```
-
-Verify ChromaDB ingestion and similarity search:
-
-```bash
-uv run --directory services/rag_service --locked \
-  python -m tests.verify_db
-```
+Indexing uses a read-only mount of the user's Application Default Credentials.
+The existing application/Gemini credential setup remains in the root README;
+configure that separately before starting the serving container or evaluations.
 
 ## 5. Run the evaluations
 
@@ -127,3 +98,59 @@ uv run --directory services/rag_service --locked \
 ```
 
 The evaluation scripts require valid GCP credentials and access to the configured Gemini model.
+
+## Serving the published snapshot
+
+Follow [the serving integration guide](../../docs/M3_RAG_SERVING.md) to restore
+a manifest-selected snapshot and exercise the HTTP application. Serving requires
+an existing nonempty index; retrieval errors return HTTP 503 and generation
+errors return HTTP 502. Explicit indexing remains available through rag-index.
+
+### Verified Milestone 3 Cloud Run test
+
+The test service uses embedded Chroma. Cloud Run starts
+`/bin/sh /app/rag_service/start-cloud-run.sh`, which restores the pinned GCS
+snapshot before starting the HTTP service.
+
+| Setting | Verified test value |
+|---|---|
+| Project and region | `apcomp-215-508000`, `us-central1` |
+| Service and revision | `rag-service-test-liam`, `rag-service-test-liam-00002-gs2` |
+| Image source commit | `dfb43d0` |
+| Image repository | `us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/rag-service-test-liam` |
+| Pushed image index digest | `sha256:e66726f2756488be4945a42170faf62d6168b2006f9099882b6721e539592915` |
+| Verified Linux/AMD64 image manifest | `sha256:3c053272ac4b27229b9e31d06cf12b1964835888e12880ee04785aff027139ce` |
+| `RAG_MANIFEST_URI` | `gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json` |
+| `RAG_MANIFEST_GENERATION` | `1794127841762576` |
+| Container settings | Port `8001`, memory `2Gi`, `GCP_LOCATION=global` |
+| Chroma mode settings | Empty `CHROMA_SERVER_HOST`, `CHROMA_REQUIRE_HTTP=0` |
+
+The authenticated cloud checks passed for the following endpoints.
+
+- `GET /health` reported collection `nyc_landmarks` in embedded mode with
+  **21,127 records** and build `rag-20261101-174719-62c46847`.
+- `POST /retrieve` returned rule excerpts and permit precedents with populated
+  docket and address fields, with `generation_performed: false`.
+- `POST /query` with empty or failed prediction data returned the retrieved
+  evidence and the message `Prediction unavailable. See the retrieved LPC rules and permit precedents.`
+
+Use the [Cloud Run test helper](../../scripts/m3-rag-test-liam-check.sh) from the
+repository root. The `local` stage builds and tests an image from committed source.
+The `deploy` stage publishes the tested image by digest and deploys it to
+`rag-service-test-liam` using the local evidence directory.
+
+```bash
+bash scripts/m3-rag-test-liam-check.sh local
+```
+
+To recheck the existing test deployment, enter the evidence directory from a
+passing local run when prompted. The helper checks the ready revision, verifies
+its image digest, and saves the authenticated HTTP responses.
+
+```bash
+read -r -p 'Evidence directory from the passing local run: ' RAG_EVIDENCE_DIRECTORY
+bash scripts/m3-rag-test-liam-check.sh verify "$RAG_EVIDENCE_DIRECTORY"
+```
+
+The [17 King Street integration evidence](../../docs/evidence/milestone3/orchestrator-17-king.md)
+records the orchestrator request, Vertex result, retrieved evidence, and report.

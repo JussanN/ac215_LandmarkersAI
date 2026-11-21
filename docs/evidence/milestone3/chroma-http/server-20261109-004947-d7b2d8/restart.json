@@ -1,0 +1,14 @@
+{
+  "after": {
+    "id": "b2cf6b2f7335eace254e7a4d5f6675d3428011fb9905995d1f443e4011512031",
+    "started_at": "2026-11-09T00:41:35.269435151Z"
+  },
+  "before": {
+    "id": "b2cf6b2f7335eace254e7a4d5f6675d3428011fb9905995d1f443e4011512031",
+    "started_at": "2026-11-09T00:41:01.660800337Z"
+  },
+  "check_file": "/home/liam/projects/LandmarkersAI-m3-rag-v3-integration/var/chroma-http/work/checks/after-restart-20261109-004142-5cd641/check.json",
+  "checked_utc": "2026-11-09T00:41:49.767326+00:00",
+  "selection": "459c750883c753e5263820d2cd74e90b370cf5ddcd9b53ff530252e5b619e39d",
+  "status": "CHROMA_HTTP_RESTART_PASSED"
+}

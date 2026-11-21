@@ -1,0 +1,12 @@
+{
+  "manifest": {
+    "generation": 1793761033161723,
+    "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+  },
+  "run_id": "rag-20261101-174719-62c46847",
+  "snapshot": {
+    "generation": 1793761032883846,
+    "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+  },
+  "status": "PUBLISHED"
+}

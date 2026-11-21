@@ -1,0 +1,44 @@
+{
+  "artifact": {
+    "chroma_dir": "/work/consumers/serve-20261104-051029/index/chroma",
+    "data_version": "data-2026-10-26_v3",
+    "expected_counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "index_dir": "/work/consumers/serve-20261104-051029/index",
+    "manifest": {
+      "generation": 1793761033161723,
+      "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+    },
+    "snapshot": {
+      "bytes": 60428230,
+      "generation": 1793761032883846,
+      "md5": "490d9a89580f3b0d984430a3f4328a47",
+      "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+      "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+    },
+    "status": "RESTORED"
+  },
+  "base_url": "http://127.0.0.1:18001",
+  "checkout_commit": "17f81be306e88b99c7c1bd5a8708794302438955",
+  "created_utc": "2026-11-04T05:17:37.282074+00:00",
+  "implementation_sha256": {
+    "scripts/check_rag_serving.py": "21294affa3103355f3790eb4c8d36b8e4b5527c8816c08757464c36eb8f8d7c5",
+    "services/rag_service/src/app.py": "cd8e47f8d317ff3affc02c88352826ee9b8d88e820397bbb09ab6e1f396f0515",
+    "services/rag_service/src/rag_restore.py": "b6a977f8334b4cf352ba1940e08b1d2ce3bd3ef2f834a565e4c4bfeac889347e",
+    "services/rag_service/src/vector_db.py": "571383b75ce7b30031179c1d666ccfe906a0410154524a3ef3da01d86cf2b21a"
+  },
+  "readiness": {
+    "collection": "nyc_landmarks",
+    "count": 21127,
+    "data_version": "data-2026-10-26_v3",
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "service": "rag_service",
+    "status": "ok"
+  },
+  "status": "RAG_SERVING_SMOKE_PASSED",
+  "working_tree_changed": true
+}

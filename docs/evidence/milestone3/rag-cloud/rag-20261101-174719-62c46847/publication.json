@@ -1,0 +1,112 @@
+{
+  "data_version": "data-2026-10-26_v3",
+  "format_version": 1,
+  "index": {
+    "chroma_version": "1.5.9",
+    "collection": "nyc_landmarks",
+    "counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "created_utc": "2026-11-01T18:48:39.680189+00:00",
+    "data_version": "data-2026-10-26_v3",
+    "dependency_lock_sha256": "4db1be0543c3d9eda84aab29faa6f16e3c95272e151cfdad8b3a0aa8d3fc3036",
+    "embedding": {
+      "dimension": 384,
+      "function": "Chroma default",
+      "model": "all-MiniLM-L6-v2"
+    },
+    "format_version": 1,
+    "implementation_sha256": {
+      "chunker.py": "1f60ff4e02344429cbc81e26f799aedb54dd1d434b73fa0e1ccc3de70dfdad7b",
+      "config.py": "cc2b9c7f8e3b3d28b211fb435db4e44ec9f561cb98ab17854942e42f47a91928",
+      "rag_cloud.py": "782c085db17fe026f72c3024262160d347338c1c31367e2917aa1049c888c275",
+      "rag_index.py": "d0124ae07eacd247ccede05363ae7420ef5f6a4119f5fb2d881063da181dc539",
+      "vector_db.py": "74db676dbf02ba1e6286bb702db43f6c173536b6904ed888329f3d75cb3882f4"
+    },
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "indexing": {
+      "batch_size": 5000,
+      "chunk_overlap": 50,
+      "chunk_size": 500,
+      "max_permits": 20000,
+      "permit_selection": "first records in the selected CSV's existing order"
+    },
+    "source": {
+      "exported_metadata": {
+        "data_version": "data-2026-10-26_v3",
+        "dvc_config_sha256": "e77a3a2fae2494a38ef346c0e560faf3a8bb9d1abdf03366bcd3a7404270dc9d",
+        "format_version": 1,
+        "inputs": {
+          "permits": {
+            "bytes": 89174614,
+            "file": "lpc_permits.csv",
+            "md5": "dd613d91b845aa4ff0f4d8b7f0f1a8d9",
+            "pointer_file": "lpc_permits.csv.dvc",
+            "pointer_sha256": "92b746385e06be7544580f4ef2eff707d9dd879741a6765dde134793b2c353a1",
+            "source_pointer": "data/datasets/prepared/lpc_permits.csv.dvc"
+          },
+          "rules": {
+            "bytes": 1892892,
+            "file": "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+            "md5": "4d59c4d4e7abad7db7d182219687c3a3",
+            "pointer_file": "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf.dvc",
+            "pointer_sha256": "5f740bedc72c3bf01990631ed7a9d5b8446e2a35031b37d0954d7ae65081d6ab",
+            "source_pointer": "data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf.dvc"
+          }
+        },
+        "source_revision": "3fb7f0fbf5f0b38fd2ac51134cf0e11fc6994862"
+      },
+      "inputs": {
+        "permits": {
+          "bytes": 89174614,
+          "file": "lpc_permits.csv",
+          "md5": "dd613d91b845aa4ff0f4d8b7f0f1a8d9",
+          "rows": 88428,
+          "sha256": "4edf283799f6ce057d7835ec7e4a29c1a54d5719e916419ffd30b2e82705cbcd"
+        },
+        "rules": {
+          "bytes": 1892892,
+          "file": "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf",
+          "md5": "4d59c4d4e7abad7db7d182219687c3a3",
+          "pages": 242,
+          "sha256": "3a406c66f831823d56e08dc4b1e0e37b56934ae44575e37a102cff64b55ebd03",
+          "text_characters": 511057
+        }
+      },
+      "kind": "dvc",
+      "release_approval": "not_asserted",
+      "retrieval": "dvc pull in a disposable --no-scm workspace",
+      "revision": "3fb7f0fbf5f0b38fd2ac51134cf0e11fc6994862"
+    },
+    "status": "complete"
+  },
+  "index_build_id": "rag-20261101-174719-62c46847",
+  "snapshot": {
+    "bytes": 60428230,
+    "generation": 1793761032883846,
+    "md5": "490d9a89580f3b0d984430a3f4328a47",
+    "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+    "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+  },
+  "status": "published",
+  "verification": {
+    "counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "data_version": "data-2026-10-26_v3",
+    "query": "window repairs",
+    "retrieved_ids": {
+      "permit": [
+        "permit_3735"
+      ],
+      "rule": [
+        "rule_368"
+      ]
+    },
+    "status": "verified"
+  }
+}

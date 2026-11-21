@@ -1,0 +1,71 @@
+# PIPELINE DEFINITION
+# Name: landmarkers-ai-preparation-pipeline
+# Description: Run only LandmarkersAI data preparation.
+# Inputs:
+#    prepared_output_uri: str
+#    raw_output_uri: str
+components:
+  comp-data-preparation-component:
+    executorLabel: exec-data-preparation-component
+    inputDefinitions:
+      parameters:
+        prepared_output_uri:
+          parameterType: STRING
+        raw_output_uri:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        prepared_buildings_uri:
+          parameterType: STRING
+        prepared_permits_uri:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-data-preparation-component:
+      container:
+        args:
+        - --raw-output-uri
+        - '{{$.inputs.parameters[''raw_output_uri'']}}'
+        - --prepared-output-uri
+        - '{{$.inputs.parameters[''prepared_output_uri'']}}'
+        - --prepared-permits-output
+        - '{{$.outputs.parameters[''prepared_permits_uri''].output_file}}'
+        - --prepared-buildings-output
+        - '{{$.outputs.parameters[''prepared_buildings_uri''].output_file}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - ml-workflow/component_runner.py
+        - prepare
+        image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
+pipelineInfo:
+  description: Run only LandmarkersAI data preparation.
+  name: landmarkers-ai-preparation-pipeline
+root:
+  dag:
+    tasks:
+      data-preparation-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-data-preparation-component
+        inputs:
+          parameters:
+            prepared_output_uri:
+              componentInputParameter: prepared_output_uri
+            raw_output_uri:
+              componentInputParameter: raw_output_uri
+        taskInfo:
+          name: data-preparation-component
+  inputDefinitions:
+    parameters:
+      prepared_output_uri:
+        parameterType: STRING
+      raw_output_uri:
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0

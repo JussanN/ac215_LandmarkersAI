@@ -1,0 +1,29 @@
+{
+  "run_id": "rag-20261101-174719-62c46847",
+  "snapshot": {
+    "bytes": 60428230,
+    "generation": 1793761032883846,
+    "md5": "490d9a89580f3b0d984430a3f4328a47",
+    "sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+    "uri": "gs://ac215-landmarkersai-data/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/chroma.tar.gz"
+  },
+  "status": "REMOTE_VERIFIED",
+  "verification": {
+    "counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "data_version": "data-2026-10-26_v3",
+    "query": "window repairs",
+    "retrieved_ids": {
+      "permit": [
+        "permit_3735"
+      ],
+      "rule": [
+        "rule_368"
+      ]
+    },
+    "status": "verified"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "actual_caller_check": "PENDING",
+  "checked_utc": "2026-11-09T01:27:34.768423+00:00",
+  "chroma_check": {
+    "checked_utc": "2026-11-09T01:27:33.048601+00:00",
+    "client_package_version": "1.5.9",
+    "collection": "nyc_landmarks",
+    "counts": {
+      "permit": 20000,
+      "rule": 1127,
+      "total": 21127
+    },
+    "embedding": {
+      "dimension": 384,
+      "model": "all-MiniLM-L6-v2"
+    },
+    "expected_data_version": "data-2026-10-26_v3",
+    "expected_index_build_id": "rag-20261101-174719-62c46847",
+    "query": "window repairs",
+    "retrieved_ids": {
+      "permit": [
+        "permit_3735"
+      ],
+      "rule": [
+        "rule_368"
+      ]
+    },
+    "server_version": "1.0.0",
+    "status": "CHROMA_HTTP_VERIFIED",
+    "verification_scope": "HTTP heartbeat, reported API version, counts, vector dimension, and retrieval; no Gemini generation or end-to-end orchestration",
+    "version_identity_note": "The tested Chroma 1.5.9 Rust server reports 1.0.0 through its version API; the locked image and startup wrapper establish the deployed package version."
+  },
+  "code_sha256": "39ce205a516ded1ca2ccf48321db2e4c45ecbc8220e72d5bb156b8c058906a05",
+  "containers": {
+    "chroma": {
+      "id": "ae782777b2fb974da1b3c164a37cf9ab672dc28840e8c8d8feff4f378ecfac2a",
+      "started_at": "2026-11-09T01:27:16.1088492Z"
+    },
+    "rag_http": {
+      "id": "a7a37b6f960089bfc0acb53825e33ea87c891dc38f0f29a35026e8d979828897",
+      "started_at": "2026-11-09T01:26:51.062708842Z"
+    }
+  },
+  "gemini_check": "NOT_REQUESTED",
+  "image_id": "sha256:82d08b0506e84b2cf8403dd4692eea0cf5caf5678ec846e1eabcec73c33a3bcd",
+  "manifest": {
+    "generation": 1794127841762576,
+    "uri": "gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json"
+  },
+  "selection": "becc141c62e683e73a2d870b00314d0c34dab18d4f269a3800566b1295911b9b",
+  "snapshot_sha256": "592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56",
+  "status": "CHROMA_HTTP_AND_RETRIEVAL_PASSED"
+}

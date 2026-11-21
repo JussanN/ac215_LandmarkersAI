@@ -1,0 +1,83 @@
+# PIPELINE DEFINITION
+# Name: landmarkers-ai-processing-pipeline
+# Description: Run only temporal dataset processing and publication.
+# Inputs:
+#    dataset_uri: str
+#    prepared_buildings_uri: str
+#    prepared_permits_uri: str
+components:
+  comp-data-processing-component:
+    executorLabel: exec-data-processing-component
+    inputDefinitions:
+      parameters:
+        dataset_uri:
+          parameterType: STRING
+        prepared_buildings_uri:
+          parameterType: STRING
+        prepared_permits_uri:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        prepared_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        dataset_uri_output:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-data-processing-component:
+      container:
+        args:
+        - --prepared-permits-uri
+        - '{{$.inputs.parameters[''prepared_permits_uri'']}}'
+        - --prepared-buildings-uri
+        - '{{$.inputs.parameters[''prepared_buildings_uri'']}}'
+        - --dataset-uri
+        - '{{$.inputs.parameters[''dataset_uri'']}}'
+        - --output-dir
+        - '{{$.outputs.artifacts[''prepared_dataset''].path}}'
+        - --dataset-uri-output
+        - '{{$.outputs.parameters[''dataset_uri_output''].output_file}}'
+        command:
+        - uv
+        - run
+        - --project
+        - modeling
+        - --locked
+        - python
+        - ml-workflow/component_runner.py
+        - process
+        image: us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/ml-workflow:latest
+pipelineInfo:
+  description: Run only temporal dataset processing and publication.
+  name: landmarkers-ai-processing-pipeline
+root:
+  dag:
+    tasks:
+      data-processing-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-data-processing-component
+        inputs:
+          parameters:
+            dataset_uri:
+              componentInputParameter: dataset_uri
+            prepared_buildings_uri:
+              componentInputParameter: prepared_buildings_uri
+            prepared_permits_uri:
+              componentInputParameter: prepared_permits_uri
+        taskInfo:
+          name: data-processing-component
+  inputDefinitions:
+    parameters:
+      dataset_uri:
+        parameterType: STRING
+      prepared_buildings_uri:
+        parameterType: STRING
+      prepared_permits_uri:
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0

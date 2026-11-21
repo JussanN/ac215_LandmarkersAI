@@ -30,6 +30,14 @@ def test_packaged_task_exposes_help():
     assert "--model-dir" in result.stdout
 
 
+def test_dataset_object_uri_normalizes_slashes(monkeypatch):
+    task = task_module(monkeypatch)
+
+    assert task.dataset_object_uri(
+        "gs://bucket/datasets/model-training///", "/dataset_manifest.json"
+    ) == "gs://bucket/datasets/model-training/dataset_manifest.json"
+
+
 def test_packaged_task_delegates_manifest_and_model_directory(monkeypatch, tmp_path: Path):
     task = task_module(monkeypatch)
     manifest = tmp_path / "dataset_manifest.json"
