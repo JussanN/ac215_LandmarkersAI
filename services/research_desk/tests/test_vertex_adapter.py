@@ -24,15 +24,18 @@ class VertexWireTests(unittest.IsolatedAsyncioTestCase):
         snap = make_snapshot(sample["request"]["address"], sample["request"]["proposed_work"], sample["response"])
         snap["analysis_id"] = "adapter-test-result"
         excerpt = snap["sources"][0]
-        citation = {"id": excerpt["id"], "quote": excerpt["text"][:90]}
+        expected_citations = []
         requests = []
 
         def serve(request):
             self.assertTrue(request.url.path.endswith(":generateContent"))
             body = json.loads(request.content)
             requests.append(body)
+            presented = json.loads(body["contents"][0]["parts"][0]["text"])["saved_analysis"]["sources"][0]
+            selected = presented["passages"][0]
+            expected_citations.append({"id": presented["id"], "quote": selected["text"]})
             item = {"kind": "evidence", "finding": "Check the conditions stated in the cited window rule.",
-                    "citations": [citation]}
+                    "citations": [selected["key"]]}
             return httpx.Response(200, json={
                 "candidates": [{"content": {"role": "model", "parts": [
                     {"text": "ignored test thought", "thought": True},
@@ -55,7 +58,9 @@ class VertexWireTests(unittest.IsolatedAsyncioTestCase):
                 reply = await council.answer_question(snap, "Which rule should I check?", "council", False)
 
         self.assertEqual(reply["status"], "answered", reply)
-        self.assertEqual(reply["citations"], [citation])
+        self.assertTrue(expected_citations)
+        self.assertIn(expected_citations[-1]["quote"], excerpt["text"])
+        self.assertEqual(reply["citations"], [expected_citations[-1]])
         self.assertEqual(len(requests), 4)
         self.assertNotIn("ignored test thought", json.dumps(reply))
         config = requests[-1]["generationConfig"]

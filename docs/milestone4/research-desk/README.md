@@ -105,6 +105,8 @@ A result can have both an unavailable model prediction and usable evidence. Show
 
 Council requires at least two distinct configured model IDs. You can configure up to four for Council. The UI exposes concise public findings and citations. The provider’s private reasoning is excluded. The server checks each cited source ID and quote and formats numeric classifier facts directly from the snapshot. Quote matching establishes provenance. A human still needs to check that a passage actually supports a claim. If a role fails validation or times out, the API returns partial or unavailable status. A changed proposal requires a fresh analysis.
 
+In live mode each model selects passage keys. The server expands those keys to the exact saved text for display. If a required review fails, open **Limitations** for the role and error category. The terminal running the Research Desk also logs that category. A source or verification question can still be answered directly from the saved excerpts. The response records its origin as `saved_analysis` or `partial_review`, and preserves the model review status for evaluation. A fallback with supporting citations can be used in the next turn.
+
 One Council question uses up to four generation requests. Quick uses one. Follow-ups reuse the saved result and do not rerun geocoding, CatBoost or Chroma. Per worker the service admits two concurrent live questions, with a 75-second limit per role and a 180-second limit for one question. Repeated review by related models can reproduce the same mistake. Assess the benefit on representative cases before making Council the default.
 
 ## Evaluate and collect evidence

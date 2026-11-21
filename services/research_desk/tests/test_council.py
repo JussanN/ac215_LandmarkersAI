@@ -180,12 +180,13 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
         os.environ["DESK_CHAIR_THINKING_LEVEL"] = "HIGH"
         for role in (council.ANALYST, council.REVIEWER, council.CRITIC, council.QUICK):
             self.assertNotIn("thinking_config", council._generation_config(role))
-        parts = [SimpleNamespace(thought=True, text="internal"), SimpleNamespace(thought=False, text=json.dumps(EXCERPT))]
+        raw = {"kind": "prediction", "finding": "", "citations": []}
+        parts = [SimpleNamespace(thought=True, text="internal"), SimpleNamespace(thought=False, text=json.dumps(raw))]
         transport = SimpleNamespace(models=SimpleNamespace(generate_content=AsyncMock(return_value=SimpleNamespace(
             candidates=[SimpleNamespace(content=SimpleNamespace(parts=parts))],
         ))))
         actual = await council._generate(transport, "chair-id", council.CHAIR, {}, "why?", [])
-        self.assertEqual(actual, (EXCERPT, None))
+        self.assertEqual(actual, (raw, None))
         config = transport.models.generate_content.await_args.kwargs["config"]
         self.assertEqual(config["thinking_config"], {"thinking_level": "HIGH", "include_thoughts": False})
         self.assertEqual(config["max_output_tokens"], 4096)

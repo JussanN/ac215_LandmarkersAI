@@ -65,9 +65,10 @@
     }
   }
 
-  function addEvidence(card, citations) {
+  function addEvidence(card, citations, expanded = false) {
     if (!citations?.length) return;
     const group = node("details");
+    group.open = expanded;
     group.append(node("summary", "Cited sources (" + citations.length + ")"));
     for (const cite of citations) {
       const source = snapshot?.sources?.find(entry => entry.id === cite.id);
@@ -90,14 +91,18 @@
     for (const turn of history) {
       const assistant = turn.role === "assistant";
       const card = node("article", null, "turn " + (assistant ? "assistant-turn" : "user-turn"));
-      card.append(node("h3", assistant ? (turn.mode === "council" ? "Research council" : "Quick answer") : "You"));
+      let heading = assistant ? (turn.mode === "council" ? "Research council" : "Quick answer") : "You";
+      if (assistant && turn.response.answer_origin === "saved_analysis") heading = "From your saved analysis";
+      if (assistant && turn.response.answer_origin === "partial_review") heading = "From a completed review";
+      card.append(node("h3", heading));
       if (!assistant) { card.append(node("p", turn.text, "turn-text")); messages.append(card); continue; }
       const data = turn.response;
       card.append(node("p", data.answer, "turn-text"));
       if (data.status && data.status !== "answered") {
-        card.append(node("p", "Answer status: " + String(data.status).replaceAll("_", " "), "small"));
+        const label = data.answer_origin ? (turn.mode === "council" ? "Council review" : "Quick review") : "Answer status";
+        card.append(node("p", label + ": " + String(data.status).replaceAll("_", " "), "small"));
       }
-      addEvidence(card, data.citations);
+      addEvidence(card, data.citations, true);
       if (data.rounds?.length) {
         const rounds = node("details");
         rounds.append(node("summary", "Review findings (" + data.rounds.length + ")"));
@@ -191,7 +196,7 @@
       });
       if (id !== mine || controller.signal.aborted) return;
       if (!linked() || result.analysis_id !== mine) { clear(); return; }
-      if (typeof result.turn_id === "string" && ["answered", "insufficient_context", "insufficient"].includes(result.status)) {
+      if (typeof result.turn_id === "string") {
         previousTurnId = result.turn_id;
       }
       addTurn({ role: "assistant", mode, response: result });

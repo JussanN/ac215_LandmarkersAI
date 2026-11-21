@@ -22,7 +22,7 @@ QUICK = "Quick review"
 DUTIES = {
     QUICK: "Answer the user's question directly using the saved evidence.",
     ANALYST: "Independently identify the passage most relevant to the question, and its scope.",
-    REVIEWER: "Independently check what the saved prediction, threshold and available sources can establish.",
+    REVIEWER: "Check the scope of the prediction for this question. For questions about sources or next steps, contribute a cited check or an unresolved limitation. Do not simply repeat the score.",
     CRITIC: "Read both reviews. Challenge their strongest unsupported inference. Identify a missing fact or an unresolved disagreement.",
     CHAIR: "Answer the user. Weigh both reviews and the challenge against the original sources. State any remaining disagreement or missing fact.",
 }
@@ -39,7 +39,15 @@ mode = a request about the reported mode; the server supplies the label and its 
 evidence = an answer grounded in one or more saved passages.
 verification = a specific fact to verify based on at least one saved passage.
 insufficient = the question exceeds the snapshot, requires a new proposal, or asks for unavailable feature attributions.
-For evidence or verification include one to three exact, continuous quotes with their supplied source IDs.
+For evidence or verification choose one to three supplied passage keys in citations. The server inserts the original quotes.
+Use the keys under saved_analysis.sources[].passages, for example R1.1. Do not generate quote text or cite bare R1.
+For 'which sources' identify the relevant records and what each supports. For 'what should I do next',
+give a concrete check tied to the proposed work and one source, and identify a project detail the user can check.
+Those questions use evidence or verification even if the question also mentions the prediction. If a passage
+or a property fact is genuinely missing, state that limitation. Never guess the content of a rule or a permit.
+For example, if a saved rule depends on the historic window configuration, identify the specific feature to
+compare against a photo or drawing. Describe a suggested check as a check. Only call it a filing requirement
+when a cited passage explicitly says so. Explain what a permit at a different address can and cannot show.
 Write at most three sentences. Omit numeric prediction statements and all percentage expressions in generated prose.
 Only the server prints the classifier's probability. Never imply the city has issued a determination."""
 KINDS = ["prediction", "mode", "evidence", "verification", "insufficient"]
@@ -50,11 +58,7 @@ SCHEMA = {
         "finding": {"type": "STRING"},
         "citations": {
             "type": "ARRAY",
-            "items": {
-                "type": "OBJECT",
-                "properties": {"id": {"type": "STRING"}, "quote": {"type": "STRING"}},
-                "required": ["id", "quote"],
-            },
+            "items": {"type": "STRING"},
         },
     },
     "required": ["kind", "finding", "citations"],
@@ -235,46 +239,135 @@ def _generation_config(role):
     return config
 
 
+class ReviewError(ValueError):
+    """A local, constant diagnostic safe to show without logging proposal or provider data."""
+
+
+def _passages(text):
+    """Make short, exact slices of a source, preferring coherent sentence and paragraph boundaries."""
+    remaining = text.strip()
+    while len(remaining) >= 8:
+        if len(remaining) <= 360:
+            yield remaining
+            break
+        window = remaining[:360]
+        boundaries = list(re.finditer(r"(?<=[.!?;])\s+|\n\s*\n", window))
+        end = next((m.start() for m in reversed(boundaries) if m.start() >= 100), None)
+        if end is None:
+            end = max(window.rfind(" "), window.rfind("\n"))
+        if end < 8:
+            end = len(window)
+        excerpt = remaining[:end].rstrip()
+        if len(excerpt) >= 8:
+            yield excerpt
+        remaining = remaining[end:].lstrip()
+
+
+def _passage_context(context):
+    sources, lookup = [], {}
+    for source in context.get("sources", []):
+        passages = []
+        for number, quote in enumerate(_passages(source["text"]), 1):
+            key = f'{source["id"]}.{number}'
+            lookup[key] = {"id": source["id"], "quote": quote}
+            passages.append({"key": key, "text": quote})
+        sources.append({k: source.get(k) for k in ("id", "kind", "title")} | {"passages": passages})
+    return {**context, "sources": sources}, lookup
+
+
 async def _generate(client, model, role, context, question, peers):
+    presented, passages = _passage_context(context)
     response = await client.models.generate_content(
         model=model,
-        contents=json.dumps({"question": question, "saved_analysis": context, "peer_reviews": peers}, ensure_ascii=False),
+        contents=json.dumps({"question": question, "saved_analysis": presented, "peer_reviews": peers}, ensure_ascii=False),
         config=_generation_config(role),
     )
     # Only final answer text crosses the adapter boundary. Discard thought parts and opaque signatures.
-    parts = response.candidates[0].content.parts
+    candidates = getattr(response, "candidates", None)
+    if not candidates:
+        raise ReviewError("Vertex returned no candidate")
+    candidate = candidates[0]
+    finish = getattr(candidate, "finish_reason", None)
+    finish = getattr(finish, "value", finish)
+    if finish == "MAX_TOKENS":
+        raise ReviewError("generation reached its output token limit")
+    if finish and finish != "STOP":
+        raise ReviewError("Vertex stopped generation before completion")
+    parts = getattr(getattr(candidate, "content", None), "parts", None) or []
     public_text = "".join(part.text for part in parts if not part.thought and part.text)
-    return json.loads(public_text), getattr(response, "model_version", None)
+    if not public_text.strip():
+        raise ReviewError("Vertex returned no public answer")
+    try:
+        raw = json.loads(public_text)
+    except json.JSONDecodeError as error:
+        raise ReviewError("invalid structured JSON") from error
+    # Resolve keys here so even a conforming model never has to recreate PDF line breaks.
+    # The review validator checks the resulting exact quotes against the snapshot.
+    if isinstance(raw, dict) and isinstance(raw.get("citations"), list):
+        if len(raw["citations"]) > 3:
+            raise ReviewError("invalid citation list")
+        resolved = []
+        for cite in raw["citations"]:
+            if not isinstance(cite, str) or cite not in passages:
+                raise ReviewError("unknown passage key")
+            resolved.append(passages[cite])
+        raw["citations"] = resolved
+    return raw, getattr(response, "model_version", None)
 
 
 def _validate(raw, context):
     if not isinstance(raw, dict) or set(raw) != {"kind", "finding", "citations"}:
-        raise ValueError("invalid review shape")
+        raise ReviewError("invalid review shape")
     kind, finding, citations = raw["kind"], raw["finding"], raw["citations"]
     if kind not in KINDS or not isinstance(finding, str) or len(finding) > 1200:
-        raise ValueError("invalid finding")
+        raise ReviewError("invalid finding")
     if not isinstance(citations, list) or len(citations) > 3:
-        raise ValueError("invalid citation list")
+        raise ReviewError("invalid citation list")
     by_id = {source["id"]: source["text"] for source in context["sources"]}
     checked = []
     for cite in citations:
         if not isinstance(cite, dict) or set(cite) != {"id", "quote"}:
-            raise ValueError("invalid citation")
+            raise ReviewError("invalid citation")
         source_id, quote = cite["id"], cite["quote"]
         if not isinstance(source_id, str) or source_id not in by_id or not isinstance(quote, str):
-            raise ValueError("unknown source")
+            raise ReviewError("unknown source")
         quote = quote.strip()
         if not 8 <= len(quote) <= 400 or quote not in by_id[source_id]:
-            raise ValueError("unmatched quote")
+            raise ReviewError("unmatched quote")
         checked.append({"id": source_id, "quote": quote})
     facts = {"prediction": context["recorded_prediction"], "mode": context["reported_mode"], "insufficient": NO_EVIDENCE}
     if kind in facts:
         return {"kind": kind, "finding": facts[kind], "citations": []}
     if not checked or not finding.strip():
-        raise ValueError("missing supporting passage")
-    if re.search(r"%|\b0\.\d+|\b(?:per\s*cent(?:age)?|probabilit\w*|odds|numerical score)\b", finding, re.I):
-        raise ValueError("model output attempted to supply a numeric prediction")
+        raise ReviewError("missing supporting passage")
+    numeric = r"\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|half|hundred)\b"
+    score_language = r"\b(?:probabilit\w*|odds|chance|score|threshold)\b"
+    if (re.search(r"%|\b0\.\d+|\bper\s*cent(?:age)?\b", finding, re.I)
+        or (re.search(score_language, finding, re.I) and re.search(numeric, finding, re.I))):
+        raise ReviewError("model output attempted to supply a numeric prediction")
     return {"kind": kind, "finding": finding.strip(), "citations": checked}
+
+
+def _diagnostic(error):
+    if isinstance(error, ReviewError):
+        return str(error)
+    code = getattr(error, "code", None)
+    if not isinstance(code, int):
+        code = getattr(getattr(error, "response", None), "status_code", None)
+    if isinstance(code, int) and 400 <= code <= 599:
+        reason = {
+            400: "request rejected; check model support for the request settings",
+            401: "authentication failed",
+            403: "access denied for this request",
+            404: "resource unavailable; check the model ID, project and location",
+            429: "quota, rate or capacity limit",
+        }.get(code, "provider request failed")
+        return f"Vertex HTTP {code}: {reason}"
+    if isinstance(error, TimeoutError) or type(error).__name__ in {"ReadTimeout", "ConnectTimeout"}:
+        return "review timed out"
+    if type(error).__name__ in {"DefaultCredentialsError", "RefreshError"}:
+        return "Google credentials unavailable or could not refresh"
+    return "unexpected review error (" + type(error).__name__ + ")"
 
 
 async def _live(snapshot, question, mode):
@@ -285,7 +378,7 @@ async def _live(snapshot, question, mode):
     def record(role, result):
         rounds.append({
             "role": role, "model": routes[role], "model_version": result.get("model_version"),
-            "summary": result["finding"], "citations": result["citations"],
+            "kind": result["kind"], "summary": result["finding"], "citations": result["citations"],
         })
         peers.append({"role": role, **result})
 
@@ -296,25 +389,25 @@ async def _live(snapshot, question, mode):
                     raw, model_version = await _generate(client, routes[role], role, context, question, peers.copy())
                 review = _validate(raw, context)
                 review["model_version"] = model_version if isinstance(model_version, str) else None
-                return review
+                return review, None
             except Exception as error:
-                LOG.warning("Research desk role %s could not finish (%s)", role, type(error).__name__)
-                return None
+                reason = _diagnostic(error)
+                LOG.warning("Research desk role %s could not finish (%s)", role, reason)
+                return None, reason
 
         stages = [[QUICK]] if mode == "quick" else [[ANALYST, REVIEWER], [CRITIC], [CHAIR]]
         for stage in stages:
             reviews = await asyncio.gather(*(run(role) for role in stage))
-            for role, review in zip(stage, reviews):
+            failures = []
+            for role, (review, reason) in zip(stage, reviews):
                 if review is not None:
                     record(role, review)
-            missing = [role for role, review in zip(stage, reviews) if review is None]
-            if missing:
-                cause = "A validated answer could not be completed. Unavailable review: " + ", ".join(missing) + "."
-                if CHAIR in missing and os.getenv("DESK_CHAIR_THINKING_LEVEL"):
-                    cause += " Check the chair model's support for HIGH thinking, its quota, and the server logs."
+                else:
+                    failures.append(f"{role}: {reason}.")
+            if failures:
                 return _result(
-                    snapshot, "partial" if rounds else "unavailable", context["recorded_prediction"],
-                    rounds=rounds, limitations=[cause],
+                    snapshot, "partial" if rounds else "unavailable",
+                    "The requested review did not complete.", rounds=rounds, limitations=failures,
                 )
     final = peers[-1]
     status = "insufficient_context" if final["kind"] == "insufficient" else "answered"
@@ -343,7 +436,9 @@ async def answer_question(snapshot: dict, question: str, mode: str, demo: bool) 
         async with asyncio.timeout(QUESTION_SECONDS):
             return await _live(snapshot, question.strip(), mode)
     except Exception as error:
-        LOG.warning("Research desk question could not finish (%s)", type(error).__name__)
-        return _result(snapshot, "unavailable", "The review service did not complete this question. Your saved analysis is still available.")
+        reason = _diagnostic(error)
+        LOG.warning("Research desk question could not finish (%s)", reason)
+        return _result(snapshot, "unavailable", "The review service did not complete this question.",
+                       limitations=[reason])
     finally:
         SLOTS.release()

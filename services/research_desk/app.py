@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import council
 from .context import ResultStore, make_snapshot
+from .grounded_fallback import apply_fallback
 
 HERE = Path(__file__).resolve().parent
 SAMPLE = json.loads((HERE / "sample.json").read_text(encoding="utf-8"))
@@ -139,8 +140,13 @@ async def chat(question: Question, request: Request):
         reply = await council.answer_question(context, question.question, question.mode, MODE == "demo")
     except Exception:
         raise HTTPException(503, "The research assistant is unavailable. Your saved analysis is still available.") from None
+    if MODE == "live":
+        reply = apply_fallback(context, question.question, reply)
     turn_id = None
-    if reply.get("status") in ("answered", "insufficient_context") and isinstance(reply.get("answer"), str):
+    can_continue = reply.get("status") in ("answered", "insufficient_context") or (
+        reply.get("answer_origin") in ("saved_analysis", "partial_review") and bool(reply.get("citations"))
+    )
+    if can_continue and isinstance(reply.get("answer"), str):
         turn_id = store.record_turn(owner, question.analysis_id, history, question.question, reply["answer"])
         if turn_id is None:
             raise HTTPException(404, "Result expired during review. Run the analysis again.")
