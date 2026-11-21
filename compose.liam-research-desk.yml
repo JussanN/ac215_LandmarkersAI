@@ -1,0 +1,9 @@
+name: landmarkers-research-desk
+services:
+  research-desk:
+    build:
+      context: ./services/research_desk
+    ports:
+      - "127.0.0.1:18100:18100"
+    environment:
+      DESK_MODE: demo

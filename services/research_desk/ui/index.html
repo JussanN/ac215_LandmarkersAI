@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Proposal review · LandmarkersAI</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/common.js"></script>
+  <script defer src="/assets/main.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <span class="wordmark">Landmarkers<span>AI</span></span>
+      <span class="mast-label">NYC landmarks research desk</span>
+    </div>
+  </header>
+  <main class="desk">
+    <header class="page-intro">
+      <h1>Proposal review</h1>
+      <p>Estimate the review pathway for work on a New York City property and inspect the evidence behind the report.</p>
+    </header>
+    <p id="environment" class="environment" role="status">Connecting to the research desk…</p>
+    <div class="desk-grid">
+      <section class="card proposal" aria-labelledby="proposal-title">
+        <h2 id="proposal-title">Property and work</h2>
+        <form id="proposal-form">
+          <label for="address">Property address</label>
+          <input id="address" name="address" type="text" maxlength="320" autocomplete="street-address" required disabled>
+          <label for="work">Proposed work</label>
+          <textarea id="work" name="proposed_work" rows="5" maxlength="4000" required disabled></textarea>
+          <div class="actions">
+            <button id="analyze" class="primary" type="submit" disabled>Analyze proposal</button>
+            <button id="sample" type="button" class="text-button" hidden>Restore sample</button>
+          </div>
+        </form>
+      </section>
+      <section class="card result" aria-labelledby="result-title">
+        <h2 id="result-title">Predicted review pathway</h2>
+        <p id="analysis-state" class="state" role="status">Enter a property and proposed work to see the model result.</p>
+        <div id="result-body" hidden>
+          <p id="pathway" class="route"></p>
+          <dl class="metrics">
+            <div><dt>Hearing probability</dt><dd id="score"></dd></div>
+            <div><dt>Decision threshold</dt><dd id="threshold"></dd></div>
+          </dl>
+          <p id="mode-note" class="small"></p>
+          <ul id="warnings" class="warning-list" hidden></ul>
+          <p class="small">The model estimates a review pathway. The NYC Landmarks Preservation Commission makes the official determination.</p>
+        </div>
+      </section>
+    </div>
+    <section class="chat-link" aria-labelledby="research-title">
+      <div>
+        <h2 id="research-title">Ask about this result</h2>
+        <p>Explore the prediction, cited sources, and questions for a reviewer.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="chat-open" type="button" disabled>Open chat window <span aria-hidden="true">↗</span></button>
+        <button class="light-link" id="chat-dock" type="button" disabled>Open in this page</button>
+      </div>
+    </section>
+    <section id="details" class="card details" aria-labelledby="evidence-title" hidden>
+      <h2 id="evidence-title">Evidence and report</h2>
+      <div id="sources"></div>
+      <details class="disclosure">
+        <summary>Generated report · preliminary</summary>
+        <div id="report" class="report"></div>
+      </details>
+      <details class="disclosure">
+        <summary>Service status</summary>
+        <dl id="component-status" class="services"></dl>
+      </details>
+    </section>
+  </main>
+  <aside id="chat-drawer" class="drawer" aria-label="Research chat panel" hidden>
+    <header class="drawer-bar"><span>Research chat panel</span><button id="drawer-close" class="text-button" type="button">Close panel</button></header>
+    <iframe id="chat-frame" title="Linked research chat"></iframe>
+  </aside>
+</body>
+</html>

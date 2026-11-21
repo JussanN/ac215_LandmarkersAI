@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1126" width="1560" height="1126" role="img" aria-labelledby="title desc"><title id="title">LandmarkersAI research desk architecture</title><desc id="desc">The prediction page creates a result. A separate chat window sends its question and result identifier to the companion gateway, which loads the session-owned snapshot. Quick mode calls one model. Council mode uses two independent reviewers, a challenger and a chair. Validated responses are returned to the chat.</desc><defs>
+<marker id="req" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M 0 0 L 8 4 L 0 8 L 2 4 Z" fill="#36556a"/></marker>
+<marker id="data" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M 0 0 L 8 4 L 0 8 L 2 4 Z" fill="#006e66"/></marker>
+</defs>
+<rect x="0" y="0" width="1560" height="1126" rx="0" fill="#f6f5ef" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1560" height="142" rx="0" fill="#16354a" stroke="none" stroke-width="1.5"/>
+<text x="44" y="32" fill="#93d4c8" font-family="DejaVu Sans" font-size="16" font-weight="700" letter-spacing="1.1">NYC LANDMARKERSAI   /   MILESTONE 4</text>
+<text x="44" y="80" fill="#ffffff" font-family="DejaVu Sans" font-size="41" font-weight="700" letter-spacing="0">From a pathway prediction to an evidence review</text>
+<text x="44" y="118" fill="#d3e5e8" font-family="DejaVu Sans" font-size="21" font-weight="400" letter-spacing="0">Two browser windows share one saved analysis through the Research Desk gateway on port 18100.</text>
+<text x="44" y="177" fill="#005c57" font-family="DejaVu Sans" font-size="15" font-weight="700" letter-spacing="1.0">PREDICTION</text>
+<text x="44" y="213" fill="#16354a" font-family="DejaVu Sans" font-size="29" font-weight="700" letter-spacing="0">Create the result</text>
+<path d="M 1049,186 h 40" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<text x="1100" y="192" fill="#526672" font-family="DejaVu Sans" font-size="17" font-weight="400" letter-spacing="0">Request</text>
+<path d="M 1226,186 h 40" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<text x="1277" y="192" fill="#526672" font-family="DejaVu Sans" font-size="17" font-weight="400" letter-spacing="0">Result or evidence</text>
+<rect x="44" y="240" width="250" height="148" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="60" y="275" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Main window</text>
+<text x="60" y="306" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Submit the proposal.</text>
+<text x="60" y="331" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Display the prediction</text>
+<text x="60" y="356" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">and open its chat.</text>
+<rect x="344" y="240" width="252" height="148" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="360" y="275" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Research Desk</text>
+<text x="360" y="306" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">POST /api/analyze</text>
+<text x="360" y="331" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Select live or demo.</text>
+<rect x="646" y="226" width="428" height="175" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="663" y="259" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Prediction source</text>
+<text x="663" y="292" fill="#005c57" font-family="DejaVu Sans" font-size="18" font-weight="700" letter-spacing="0">Live</text>
+<text x="723" y="292" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">MS4 /analyze on port 18080</text>
+<text x="663" y="319" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Property resolver, Vertex CatBoost,</text>
+<text x="663" y="344" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">and RAG with Chroma and Gemini</text>
+<text x="663" y="377" fill="#005c57" font-family="DejaVu Sans" font-size="18" font-weight="700" letter-spacing="0">Demo</text>
+<text x="733" y="377" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Saved 17 King Street result</text>
+<rect x="1124" y="240" width="392" height="148" rx="11" fill="#e8f5f1" stroke="#84b7ab" stroke-width="1.5"/>
+<text x="1140" y="275" fill="#005c57" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Session-owned snapshot</text>
+<text x="1140" y="306" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Opaque analysis_id, score, pathway,</text>
+<text x="1140" y="331" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">threshold, report and source excerpts.</text>
+<text x="1140" y="356" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Stored in memory until expiry.</text>
+<path d="M 296,312 H 340" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 598,312 H 642" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 1076,312 H 1120" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<text x="44" y="453" fill="#005c57" font-family="DejaVu Sans" font-size="15" font-weight="700" letter-spacing="1.0">CHAT</text>
+<text x="44" y="489" fill="#16354a" font-family="DejaVu Sans" font-size="29" font-weight="700" letter-spacing="0">Ask about the same result</text>
+<path d="M 1321,392 V 438 H 926 V 511" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<text x="1020" y="428" fill="#005c57" font-family="DejaVu Sans" font-size="16" font-weight="400" letter-spacing="0">Saved result</text>
+<rect x="44" y="516" width="311" height="150" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="60" y="551" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Chat pop-up or panel</text>
+<text x="60" y="582" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Opens with the main view’s</text>
+<text x="60" y="607" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">analysis_id. Use a suggestion</text>
+<text x="60" y="632" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">or type your own question.</text>
+<rect x="413" y="516" width="273" height="150" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="429" y="551" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Chat endpoint</text>
+<text x="429" y="582" fill="#244050" font-family="DejaVu Sans" font-size="17" font-weight="400" letter-spacing="0">POST /api/chat</text>
+<text x="429" y="607" fill="#244050" font-family="DejaVu Sans" font-size="17" font-weight="400" letter-spacing="0">Question, analysis_id, mode</text>
+<text x="429" y="632" fill="#244050" font-family="DejaVu Sans" font-size="17" font-weight="400" letter-spacing="0">and same-session cookie.</text>
+<rect x="743" y="516" width="363" height="150" rx="11" fill="#e8f5f1" stroke="#84b7ab" stroke-width="1.5"/>
+<text x="759" y="551" fill="#005c57" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Load saved context</text>
+<text x="759" y="582" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Check result ownership and expiry.</text>
+<text x="759" y="607" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Read the original prediction and its</text>
+<text x="759" y="632" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">sources for this question.</text>
+<rect x="1163" y="516" width="353" height="150" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="1179" y="551" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Answer mode</text>
+<text x="1179" y="582" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Quick uses one model call.</text>
+<text x="1179" y="607" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Council uses a four-call review</text>
+<text x="1179" y="632" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">with configurable model roles.</text>
+<path d="M 357,588 H 409" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 688,588 H 739" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 1108,588 H 1159" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<path d="M 1340,670 V 708 H 201 V 670" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<rect x="485" y="691" width="625" height="32" rx="4" fill="#f6f5ef" stroke="none" stroke-width="1.5"/>
+<text x="502" y="714" fill="#005c57" font-family="DejaVu Sans" font-size="19" font-weight="700" letter-spacing="0">Answer, cited excerpts, public findings and limitations</text>
+<rect x="26" y="750" width="1508" height="325" rx="15" fill="#eef0eb" stroke="#d1d9d4" stroke-width="1.5"/>
+<text x="44" y="781" fill="#005c57" font-family="DejaVu Sans" font-size="15" font-weight="700" letter-spacing="1.0">COUNCIL MODE   /   LIVE</text>
+<text x="44" y="817" fill="#16354a" font-family="DejaVu Sans" font-size="29" font-weight="700" letter-spacing="0">Review and challenge the evidence</text>
+<rect x="54" y="840" width="345" height="89" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="70" y="875" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Evidence analyst</text>
+<text x="70" y="906" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Identify applicable passages.</text>
+<rect x="54" y="944" width="345" height="89" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="70" y="979" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Prediction reviewer</text>
+<text x="70" y="1010" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Read the score and threshold.</text>
+<rect x="491" y="891" width="281" height="101" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="507" y="926" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Challenger</text>
+<text x="507" y="957" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Challenge both reviews.</text>
+<rect x="834" y="891" width="262" height="101" rx="11" fill="#ffffff" stroke="#b5c4c6" stroke-width="1.5"/>
+<text x="850" y="926" fill="#16354a" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Chair</text>
+<text x="850" y="957" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Reconcile findings.</text>
+<rect x="1156" y="876" width="351" height="131" rx="11" fill="#e8f5f1" stroke="#84b7ab" stroke-width="1.5"/>
+<text x="1172" y="911" fill="#005c57" font-family="DejaVu Sans" font-size="23" font-weight="700" letter-spacing="0">Citation checks</text>
+<text x="1172" y="942" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">Match source IDs and quoted text</text>
+<text x="1172" y="967" fill="#244050" font-family="DejaVu Sans" font-size="18" font-weight="400" letter-spacing="0">against the saved excerpts.</text>
+<path d="M 401,885 H 437 V 940" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 401,989 H 437 V 940 H 487" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 774,940 H 830" fill="none" stroke="#36556a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#req)"/>
+<path d="M 1098,940 H 1152" fill="none" stroke="#006e66" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5" marker-end="url(#data)"/>
+<text x="45" y="1109" fill="#16354a" font-family="DejaVu Sans" font-size="20" font-weight="700" letter-spacing="0">The research council reviews the analysis. The saved CatBoost probability and pathway remain the displayed prediction.</text>
+</svg>

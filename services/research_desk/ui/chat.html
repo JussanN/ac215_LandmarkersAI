@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Research chat · LandmarkersAI</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/common.js"></script>
+  <script defer src="/assets/chat.js"></script>
+</head>
+<body class="chat-page">
+  <header class="chat-head">
+    <div class="wordmark">Landmarkers<span>AI</span></div>
+    <h1>Research chat</h1>
+  </header>
+  <main class="chat-content">
+    <section class="context-box" aria-label="Linked analysis">
+      <h2 id="context-title">Linking to the proposal…</h2>
+      <p id="context-state" role="status">Waiting for the main window.</p>
+      <details id="context-details" hidden>
+        <summary>View linked proposal</summary>
+        <p id="linked-work"></p><p id="linked-result"></p>
+      </details>
+    </section>
+    <div class="mode-row">
+      <label for="mode">Answer mode</label>
+      <select id="mode" disabled><option value="quick">Quick answer</option><option value="council">Research council</option></select>
+    </div>
+    <p id="mode-help" class="small"></p>
+    <section aria-labelledby="question-ideas">
+      <h2 id="question-ideas" class="section-label">Suggested questions</h2>
+      <div class="suggestions">
+        <button type="button" data-question="Explain this prediction." disabled>Explain this prediction</button>
+        <button type="button" data-question="Which sources support the analysis?" disabled>Show supporting sources</button>
+        <button type="button" data-question="What information should I verify?" disabled>What should I verify?</button>
+        <button type="button" data-question="What does the operating mode mean?" disabled>Explain operating mode</button>
+      </div>
+    </section>
+    <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
+    <form id="chat-form">
+      <label for="question">Your question</label>
+      <textarea id="question" rows="3" placeholder="Ask about this proposal…" required maxlength="1500" disabled></textarea>
+      <div class="composer-actions"><p id="chat-status" class="small" role="status"></p><button id="send" class="primary" type="submit" disabled>Send</button></div>
+    </form>
+  </main>
+  <dialog id="source-dialog">
+    <form method="dialog"><button class="text-button" aria-label="Close source">Close</button></form>
+    <h2 id="source-title"></h2><p id="source-text" class="source-text"></p>
+  </dialog>
+</body>
+</html>
