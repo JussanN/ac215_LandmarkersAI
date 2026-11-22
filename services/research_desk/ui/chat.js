@@ -94,15 +94,17 @@
       let heading = assistant ? (turn.mode === "council" ? "Research council" : "Quick answer") : "You";
       if (assistant && turn.response.answer_origin === "saved_analysis") heading = "From your saved analysis";
       if (assistant && turn.response.answer_origin === "partial_review") heading = "From a completed review";
+      if (assistant && turn.response.answer_origin === "precedent_comparison") heading = "Precedent comparison";
       card.append(node("h3", heading));
       if (!assistant) { card.append(node("p", turn.text, "turn-text")); messages.append(card); continue; }
       const data = turn.response;
       card.append(node("p", data.answer, "turn-text"));
       if (data.status && data.status !== "answered") {
-        const label = data.answer_origin ? (turn.mode === "council" ? "Council review" : "Quick review") : "Answer status";
+        const label = data.answer_origin === "precedent_comparison" ? "Evidence status" : data.answer_origin ? (turn.mode === "council" ? "Council review" : "Quick review") : "Answer status";
         card.append(node("p", label + ": " + String(data.status).replaceAll("_", " "), "small"));
       }
       addEvidence(card, data.citations, true);
+      DeskPrecedents.appendLinks(card, data.source_links);
       if (data.rounds?.length) {
         const rounds = node("details");
         rounds.append(node("summary", "Review findings (" + data.rounds.length + ")"));
@@ -186,7 +188,7 @@
     busy = true;
     controls();
     el("question").value = "";
-    el("chat-status").textContent = mode === "council" ? "The council is reviewing this result…" : "Preparing an answer…";
+    el("chat-status").textContent = question === "Which precedents support this proposal?" ? "Comparing saved evidence…" : mode === "council" ? "The council is reviewing this result…" : "Preparing an answer…";
     const last = history.at(-1);
     if (last?.role !== "user" || last.text !== question) addTurn({ role: "user", text: question });
     try {

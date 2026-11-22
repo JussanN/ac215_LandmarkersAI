@@ -59,6 +59,26 @@ async function checkAnswers(chat, initialResult) {
   }
 }
 
+async function checkPrecedentComparison(main, chat, initialResult) {
+  const panel = main.locator('#precedents');
+  assert.ok(await panel.isVisible());
+  assert.equal(await panel.locator('.record-card').count(), initialResult.comparison.cards.length);
+  await panel.getByText(initialResult.comparison.summary, { exact: true }).waitFor();
+
+  const response = chat.waitForResponse((res) => at(res, '/api/chat'));
+  await chat.getByRole('button', { name: 'Compare precedents' }).click();
+  const http = await response;
+  const reply = await http.json();
+  assert.equal(http.status(), 200);
+  assert.equal(reply.analysis_id, initialResult.analysis_id);
+  assert.equal(reply.answer_origin, 'precedent_comparison');
+  const answer = chat.locator('.assistant-turn').filter({ hasText: reply.answer });
+  await answer.getByRole('heading', { name: 'Precedent comparison' }).waitFor();
+  for (const source of reply.source_links || []) {
+    assert.equal(await answer.getByRole('link', { name: source.label, exact: true }).getAttribute('href'), source.url);
+  }
+}
+
 async function checkInvalidation(context, main, chat, first) {
   // Simulate a late answer from a previous result while a new analysis is running.
   let start, finish, release;
@@ -89,6 +109,8 @@ async function checkInvalidation(context, main, chat, first) {
     const oldWork = await main.locator('#work').inputValue();
     await main.locator('#work').fill(oldWork + ' (changed)');
     await chat.locator('#question:disabled').waitFor();
+    assert.ok(await main.locator('#precedents').isHidden());
+    assert.equal(await main.locator('#precedents-content').textContent(), '');
     assert.equal(await chat.locator('.assistant-turn').count(), 0);
     await main.locator('#work').fill(oldWork); // Demo supports the exact saved proposal.
     const next = await analyze(main);
@@ -127,6 +149,13 @@ async function run() {
     await main.goto(url('/'));
     await main.waitForFunction(() => Boolean(document.querySelector('#work').value));
     assert.ok(await main.locator('#chat-open').isDisabled());
+    const archiveOpened = main.waitForEvent('popup');
+    await main.getByRole('link', { name: /711 Walton/ }).click();
+    const archive = await archiveOpened;
+    await archive.getByRole('heading', { name: '711 Walton Avenue' }).waitFor();
+    await archive.locator('#archive-content .record-card[open] a').first().waitFor();
+    assert.match(await archive.locator('#archive-content').innerText(), /approved in part/i);
+    await archive.close();
     const first = await analyze(main);
     assert.ok((await main.locator('#pathway').innerText()).trim());
     assert.ok((await main.locator('#score').innerText()).includes('%'));
@@ -136,6 +165,7 @@ async function run() {
     const chat = await opened;
     await chat.waitForURL('**/chat-window*');
     await checkAnswers(chat, first);
+    await checkPrecedentComparison(main, chat, first);
     const second = await checkInvalidation(context, main, chat, first);
     const privateContext = await browser.newContext();
     try {

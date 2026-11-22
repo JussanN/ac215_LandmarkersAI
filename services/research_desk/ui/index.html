@@ -6,6 +6,7 @@
   <title>Proposal review · LandmarkersAI</title>
   <link rel="stylesheet" href="/assets/styles.css">
   <script defer src="/assets/common.js"></script>
+  <script defer src="/assets/precedents.js"></script>
   <script defer src="/assets/main.js"></script>
 </head>
 <body>
@@ -20,7 +21,10 @@
       <h1>Proposal review</h1>
       <p>Estimate the review pathway for work on a New York City property and inspect the evidence behind the report.</p>
     </header>
-    <p id="environment" class="environment" role="status">Connecting to the research desk…</p>
+    <div class="desk-mode-row">
+      <a class="case-link" href="/precedent-example" target="_blank" rel="noopener">View a historical case · 711 Walton Avenue ↗</a>
+      <p id="environment" class="environment" role="status">Connecting to the research desk…</p>
+    </div>
     <div class="desk-grid">
       <section class="card proposal" aria-labelledby="proposal-title">
         <h2 id="proposal-title">Property and work</h2>
@@ -50,6 +54,10 @@
         </div>
       </section>
     </div>
+    <section id="precedents" class="card precedents" aria-labelledby="precedents-title" hidden>
+      <h2 id="precedents-title">Compare precedents</h2>
+      <div id="precedents-content"></div>
+    </section>
     <section class="chat-link" aria-labelledby="research-title">
       <div>
         <h2 id="research-title">Ask about this result</h2>

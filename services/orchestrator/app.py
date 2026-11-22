@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
 import os
 from math import isfinite
+from pathlib import Path
+from time import sleep
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 import requests
@@ -9,9 +12,11 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import google.auth
 import google.auth.transport.requests
+from google.api_core.exceptions import ServiceUnavailable
 from google.oauth2 import id_token
 
 from data.preparation.prepare_proposal import prepare_proposal
+from modeling.model_features import ModelFeatureTransformer
 
 if TYPE_CHECKING:
     from google.cloud import aiplatform
@@ -127,6 +132,28 @@ def rag_component_status(rag_data: dict[str, Any], http_ok: bool) -> dict[str, s
     return {"retrieval": retrieval, "report": report_status}
 
 
+def classifier_inputs(model_inputs: dict, schema_path: str | None) -> tuple[dict, bool]:
+    """Project one known taxonomy/schema mismatch for an explicitly selected model bundle."""
+    front = "facade_locations_front_facade"
+    column = "feature_work_tokens"
+    value = model_inputs.get(column)
+    if not schema_path or not isinstance(value, str):
+        return model_inputs, False
+    tokens = [token.strip() for token in value.split(";") if token.strip()]
+    if front not in tokens:
+        return model_inputs, False
+
+    schema = ModelFeatureTransformer.from_dict(json.loads(Path(schema_path).read_text()))
+    if (schema.schema_version != "1.0.0" or schema.work_token_column != column
+            or front in schema.work_tokens or front in schema.model_features):
+        return model_inputs, False
+    remaining = [token for token in tokens if token != front]
+    if not remaining or set(remaining).difference(schema.work_tokens):
+        return model_inputs, False
+
+    return {**model_inputs, column: "; ".join(remaining)}, True
+
+
 def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BALANCED") -> dict[str, Any]:
     """Execute the full pipeline across Cloud Run microservices and Vertex AI."""
     
@@ -143,12 +170,20 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     # Step 2: Run local feature preparation & Vertex AI Endpoint prediction
     print("Preparing proposal and calling Vertex AI Endpoint...")
     proposal = prepare_proposal(address, proposed_work)
-    instances = [proposal["model_inputs"]]
+    front_facade_omitted = False
 
-    
     try:
+        model_inputs, front_facade_omitted = classifier_inputs(
+            proposal["model_inputs"], os.environ.get("LANDMARKERS_CLASSIFIER_SCHEMA")
+        )
+        instances = [model_inputs]
         endpoint = get_vertex_endpoint()
-        prediction_response = endpoint.predict(instances=instances)
+        try:
+            prediction_response = endpoint.predict(instances=instances)
+        except ServiceUnavailable:
+            print("Vertex prediction returned 503; retrying the same model inputs once.")
+            sleep(1)
+            prediction_response = endpoint.predict(instances=instances, timeout=15)
         pred_result = prediction_response.predictions[0]
         probability = pred_result.get("commission_probability")
         pathway = pred_result.get("predicted_pathway")
@@ -211,6 +246,8 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         **rag_component_status(rag_data, rag_http_ok),
     }
     warnings = []
+    if front_facade_omitted:
+        warnings.append("FRONT_FACADE_NOT_MODELED")
     if component_status["prediction"] == "unavailable":
         warnings.append("PREDICTION_UNAVAILABLE")
     if component_status["retrieval"] == "partial":

@@ -35,6 +35,36 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["sources"][1]["title"], "Permit LPC-22-11943")
         self.assertEqual(result["component_status"]["report"], "generated")
 
+    async def test_saved_comparisons_and_chat_share_the_same_evidence(self):
+        result = await self.saved()
+        provider = self.enterContext(patch.object(desk.council, "answer_question", AsyncMock()))
+        response = await self.client.post("/api/chat", json={
+            "analysis_id": result["analysis_id"],
+            "question": "Which precedents support this proposal?",
+            "mode": "council",
+        })
+        self.assertEqual(response.status_code, 200)
+        answer = response.json()
+        self.assertEqual(answer["answer_origin"], "precedent_comparison")
+        self.assertEqual([item["id"] for item in answer["citations"]], ["P1", "P2"])
+        self.assertEqual(answer["source_links"], result["comparison"]["cards"][-1]["links"])
+        self.assertTrue(answer["turn_id"])
+        self.assertEqual((await self.client.get("/api/results/" + result["analysis_id"])).json(), result)
+        provider.assert_not_awaited()
+
+    async def test_archived_example_opens_without_a_live_prediction(self):
+        self.enterContext(patch.object(desk, "MODE", "live"))
+        upstream = self.enterContext(patch.object(desk, "fetch_analysis", AsyncMock()))
+        page = await self.client.get("/precedent-example")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("precedent-example.js", page.text)
+        response = await self.client.get("/api/examples/walton")
+        self.assertEqual(response.status_code, 200)
+        example = response.json()
+        self.assertEqual(example["cards"][0]["id"], "LPC-19-26494")
+        self.assertNotIn("probability", example)
+        upstream.assert_not_awaited()
+
     async def test_demo_edits_cannot_reuse_sample_as_new_prediction(self):
         for field in ("address", "proposed_work"):
             reply = await self.client.post("/api/analyze", json={**self.proposal, field: "a changed proposal"})

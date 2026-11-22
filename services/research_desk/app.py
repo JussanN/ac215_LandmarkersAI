@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import council
+from . import council, precedents
 from .context import ResultStore, make_snapshot
 from .grounded_fallback import apply_fallback
 
@@ -79,6 +79,16 @@ async def chat_window():
     return FileResponse(HERE / "ui" / "chat.html")
 
 
+@app.get("/precedent-example", include_in_schema=False)
+async def precedent_example():
+    return FileResponse(HERE / "ui" / "precedent-example.html")
+
+
+@app.get("/api/examples/walton")
+async def historical_comparison():
+    return precedents.historical_example()
+
+
 @app.get("/api/config")
 async def config():
     return {"mode": MODE, "council_available": MODE == "demo" or council.council_configured(),
@@ -88,7 +98,9 @@ async def config():
 
 async def fetch_analysis(proposal):
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=5)) as client:
+        host = httpx.URL(ANALYZE_URL).host
+        use_env = host not in {"127.0.0.1", "::1", "localhost"}
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=5), trust_env=use_env) as client:
             reply = await client.post(ANALYZE_URL, json=proposal.model_dump())
             reply.raise_for_status()
             body = reply.json()
@@ -110,6 +122,7 @@ async def analyze(proposal: Proposal, request: Request):
     else:
         body = await fetch_analysis(proposal)
     snapshot = make_snapshot(proposal.address, proposal.proposed_work, body)
+    snapshot["comparison"] = precedents.build_comparison(snapshot)
     return store.save(request.state.owner, snapshot)
 
 
@@ -136,12 +149,14 @@ async def chat(question: Question, request: Request):
             raise HTTPException(404, "Previous reply is unavailable for this analysis. Start a new question.")
     # Previous replies clarify references in follow-ups. The saved evidence remains the authority.
     context = {**snapshot, "history": [{"question": q, "answer": a} for q, a in history]}
-    try:
-        reply = await council.answer_question(context, question.question, question.mode, MODE == "demo")
-    except Exception:
-        raise HTTPException(503, "The research assistant is unavailable. Your saved analysis is still available.") from None
-    if MODE == "live":
-        reply = apply_fallback(context, question.question, reply)
+    reply = precedents.comparison_reply(snapshot, question.question)
+    if reply is None:
+        try:
+            reply = await council.answer_question(context, question.question, question.mode, MODE == "demo")
+        except Exception:
+            raise HTTPException(503, "The research assistant is unavailable. Your saved analysis is still available.") from None
+        if MODE == "live":
+            reply = apply_fallback(context, question.question, reply)
     turn_id = None
     can_continue = reply.get("status") in ("answered", "insufficient_context") or (
         reply.get("answer_origin") in ("saved_analysis", "partial_review") and bool(reply.get("citations"))

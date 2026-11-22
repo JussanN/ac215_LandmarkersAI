@@ -49,6 +49,7 @@ Chroma distances are retrieval distances. Display them with that meaning if need
 
 | Warning code | Meaning |
 |---|---|
+| `FRONT_FACADE_NOT_MODELED` | The local classifier adapter omitted the separate front-facade token for the verified model vocabulary. Evidence retrieval uses the full proposal. |
 | `PREDICTION_UNAVAILABLE` | A usable upstream pathway prediction is missing. |
 | `RAG_EVIDENCE_PARTIAL` | One of the rule or permit evidence groups is missing. |
 | `RAG_EVIDENCE_UNAVAILABLE` | Usable retrieval evidence is unavailable. |

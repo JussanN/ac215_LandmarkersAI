@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>420 West 45th Street · Live checks</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    .check{width:min(96%,84rem);margin:2rem auto}.check h1{font-size:clamp(2rem,5vw,3rem)}
+    .check button{margin:.3rem .6rem .3rem 0}.check iframe{width:100%;height:34rem;border:1px solid #becac1;border-radius:.4rem;background:white}
+    .check section{margin:1.5rem 0}.check li{line-height:1.6}.check [hidden]{display:none}
+  </style>
+  <script defer src="/assets/door-check.js"></script>
+</head>
+<body><main class="check">
+<h1>420 West 45th Street</h1>
+<p>Run both door proposals through the live Research Desk. Each form submits once. Backend retries may add provider calls. This check sends no chat questions.</p>
+<button id="start" class="primary" disabled>Run two live analyses</button>
+<button id="download" class="text-button" disabled>Save results JSON</button>
+<p id="state" role="status">Checking the local Research Desk…</p>
+<section id="full-section" hidden><h2>Door on the front facade</h2><ul id="full-checks"></ul><iframe id="full-frame" title="Full door proposal"></iframe></section>
+<section id="short-section" hidden><h2>Door without the facade detail</h2><ul id="short-checks"></ul><iframe id="short-frame" title="Short door proposal"></iframe></section>
+<section id="history-section" hidden><h2>Historical window case</h2><p id="history-status"></p><iframe id="history-frame" title="Historical hearing at 711 Walton Avenue"></iframe></section>
+</main></body></html>

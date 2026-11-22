@@ -46,6 +46,8 @@
     el("analysis-state").textContent = message;
     el("result-body").hidden = true;
     el("details").hidden = true;
+    el("precedents").hidden = true;
+    el("precedents-content").replaceChildren();
     el("chat-open").disabled = true;
     el("chat-dock").disabled = true;
     el("analyze").disabled = !config;
@@ -74,7 +76,11 @@
       "Reported operating mode: " + snapshot.mode_label + ". The returned threshold is shown above." :
       "The service did not return an operating-mode label.";
     const warnings = Array.isArray(snapshot.warnings) ? snapshot.warnings : [];
-    el("warnings").replaceChildren(...warnings.map(warning => node("li", warning)));
+    el("warnings").replaceChildren(...warnings.map(warning => node("li",
+      warning === "FRONT_FACADE_NOT_MODELED"
+        ? "The classifier cannot score the front-facade detail separately. Evidence retrieval uses your full proposal."
+        : warning
+    )));
     el("warnings").hidden = !warnings.length;
     const sources = el("sources");
     sources.replaceChildren();
@@ -96,6 +102,8 @@
     if (!services.childElementCount) services.append(node("dt", "Service status"), node("dd", "Unavailable"));
     el("details").hidden = false;
     el("result-body").hidden = false;
+    DeskPrecedents.render(el("precedents-content"), snapshot.comparison);
+    el("precedents").hidden = false;
     el("chat-open").disabled = false;
     el("chat-dock").disabled = false;
     publishContext();
