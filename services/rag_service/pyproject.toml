@@ -12,3 +12,10 @@ dependencies = [
     "pandas>=2.3.3",
     "pypdf>=6.19.0",
 ]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]

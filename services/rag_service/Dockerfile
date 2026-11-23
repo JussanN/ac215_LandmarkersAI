@@ -8,6 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy
 # Preserve the existing import paths for src.chunker and src.rag_index.
 WORKDIR /app/rag_service
+ENV PATH="/app/rag_service/.venv/bin:$PATH" \
+    PYTHONPATH="/app/rag_service"
 # Install the complete locked environment before copying frequently changed source files.
 COPY services/rag_service/pyproject.toml services/rag_service/uv.lock ./
 # Install declared dependencies, including DVC/GCS support, without installing the local project yet.
@@ -16,6 +18,7 @@ RUN uv sync --locked --no-install-project
 COPY data/ /app/data/
 # Copy RAG code and documentation; generated indexes and legacy inputs are excluded from the context.
 COPY services/rag_service/ .
+COPY tests/rag_service/ /app/rag_service/tests/rag_service/
 # Finish the same locked project setup used by the serving image.
 RUN uv sync --locked
 # Give the configured non-root indexing UID a writable temporary home outside the application files.
