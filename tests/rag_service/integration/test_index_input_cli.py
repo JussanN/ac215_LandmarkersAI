@@ -20,11 +20,13 @@ from src import rag_index
 def write_rules_pdf(path):
     writer = PdfWriter()
     page = writer.add_blank_page(width=240, height=100)
-    font = DictionaryObject({
-        NameObject("/Type"): NameObject("/Font"),
-        NameObject("/Subtype"): NameObject("/Type1"),
-        NameObject("/BaseFont"): NameObject("/Helvetica"),
-    })
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
     page["/Resources"][NameObject("/Font")] = DictionaryObject({NameObject("/F1"): font})
     content = DecodedStreamObject()
     content.set_data(b"BT /F1 12 Tf 10 60 Td (Fixture rule.) Tj ET")
@@ -50,9 +52,15 @@ class IndexInputCliTests(unittest.TestCase):
 
     def run_cli(self, command, *options):
         args = [
-            "rag_index", command, "--input-dir", str(self.root),
-            "--expected-permits-md5", self.permits_md5,
-            "--expected-rules-md5", self.rules_md5, *options,
+            "rag_index",
+            command,
+            "--input-dir",
+            str(self.root),
+            "--expected-permits-md5",
+            self.permits_md5,
+            "--expected-rules-md5",
+            self.rules_md5,
+            *options,
         ]
         with patch.object(sys, "argv", args):
             rag_index.main()
@@ -77,12 +85,20 @@ class IndexInputCliTests(unittest.TestCase):
             target = Path(temporary) / "index"
             with (
                 patch.dict(os.environ, {"CHROMA_SERVER_HOST": ""}),
-                redirect_stderr(stderr), redirect_stdout(stdout),
+                redirect_stderr(stderr),
+                redirect_stdout(stdout),
                 self.assertRaises(SystemExit) as error,
             ):
                 self.run_cli(
-                    "build", "--output-dir", str(target), "--source-kind", "dvc",
-                    "--source-revision", "f" * 40, "--data-version", "fixture-v1",
+                    "build",
+                    "--output-dir",
+                    str(target),
+                    "--source-kind",
+                    "dvc",
+                    "--source-revision",
+                    "f" * 40,
+                    "--data-version",
+                    "fixture-v1",
                 )
             self.assertFalse(target.exists())
         self.assertEqual(error.exception.code, 1)

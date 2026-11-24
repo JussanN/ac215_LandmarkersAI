@@ -22,9 +22,7 @@ class IndexCompositionTests(unittest.TestCase):
 
     def test_rule_records_alone_cannot_supply_permit_precedents(self):
         collection = Mock()
-        collection.get.side_effect = lambda *, where, include: {
-            "ids": ["rule-1"] if where["type"] == "rule" else []
-        }
+        collection.get.side_effect = lambda *, where, include: {"ids": ["rule-1"] if where["type"] == "rule" else []}
         collection.count.return_value = 1
         with self.assertRaisesRegex(ValueError, "both rule chunks and permit records"):
             collection_counts(collection)

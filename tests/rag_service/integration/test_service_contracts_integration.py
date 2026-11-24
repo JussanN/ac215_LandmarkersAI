@@ -7,6 +7,10 @@ from services.rag_service.tests.test_rag_restore_increment import RestoreSnapsho
 from services.rag_service.tests.test_rag_serving_increment import HttpServingTests
 
 __all__ = [
-    "CloudWorkflowTests", "HttpManifestTests", "HttpServingTests",
-    "PredictionUnavailableTests", "RestoreSnapshotTests", "RetrievalOnlyTests",
+    "CloudWorkflowTests",
+    "HttpManifestTests",
+    "HttpServingTests",
+    "PredictionUnavailableTests",
+    "RestoreSnapshotTests",
+    "RetrievalOnlyTests",
 ]

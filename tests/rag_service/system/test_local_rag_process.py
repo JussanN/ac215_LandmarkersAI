@@ -13,7 +13,10 @@ import time
 import unittest
 
 
-SERVICE = Path(__file__).resolve().parents[3] / "services" / "rag_service"
+from src import app as rag_app
+
+
+SERVICE = Path(rag_app.__file__).resolve().parent.parent
 
 
 def request(port, path, payload=None):
@@ -22,9 +25,7 @@ def request(port, path, payload=None):
         if payload is None:
             connection.request("GET", path)
         else:
-            connection.request(
-                "POST", path, json.dumps(payload), {"Content-Type": "application/json"}
-            )
+            connection.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
         response = connection.getresponse()
         return response.status, json.loads(response.read())
 
@@ -37,8 +38,7 @@ def wait_until_listening(process, port, log_path):
         except ConnectionRefusedError:
             time.sleep(0.1)
     raise AssertionError(
-        f"RAG did not accept HTTP requests (exit={process.poll()}).\n"
-        + log_path.read_text(errors="replace")
+        f"RAG did not accept HTTP requests (exit={process.poll()}).\n" + log_path.read_text(errors="replace")
     )
 
 
@@ -59,9 +59,7 @@ class LocalRagProcessTests(unittest.TestCase):
 
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         database = directory / "chroma"
-        client = chromadb.PersistentClient(
-            path=str(database), settings=Settings(anonymized_telemetry=False)
-        )
+        client = chromadb.PersistentClient(path=str(database), settings=Settings(anonymized_telemetry=False))
         try:
             collection = client.create_collection("nyc_landmarks")
             collection.add(
@@ -88,14 +86,20 @@ class LocalRagProcessTests(unittest.TestCase):
 
         env = {key: value for key, value in os.environ.items() if not key.startswith("CHROMA_")}
         env.update(
-            CHROMA_PERSIST_DIR=str(database), PORT=str(port), RAG_REQUIRE_INDEX="1",
-            ANONYMIZED_TELEMETRY="False", PYTHONNOUSERSITE="1",
+            CHROMA_PERSIST_DIR=str(database),
+            PORT=str(port),
+            RAG_REQUIRE_INDEX="1",
+            ANONYMIZED_TELEMETRY="False",
+            PYTHONNOUSERSITE="1",
         )
         log_path = directory / "server.log"
         log = self.enterContext(log_path.open("wb"))
         process = subprocess.Popen(
-            [sys.executable, "-m", "src.app"], cwd=SERVICE, env=env,
-            stdout=log, stderr=subprocess.STDOUT,
+            [sys.executable, "-m", "src.app"],
+            cwd=SERVICE,
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
         )
         self.addCleanup(stop, process)
         status, health = wait_until_listening(process, port, log_path)
