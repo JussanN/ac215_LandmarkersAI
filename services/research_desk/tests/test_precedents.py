@@ -35,8 +35,8 @@ class ComparisonTests(unittest.TestCase):
         snap = make_snapshot(req["address"], req["proposed_work"], sample["response"])
         # Generate comparison cards from the normalized result.
         comparison = build_comparison(snap)
-        # Separate the two retrieved permits from the curated historical case.
-        p1, p2, case = comparison["cards"]
+        # The two retrieved permits are the entire proposal comparison.
+        p1, p2 = comparison["cards"]
         # Require a truthy value for all((card["category"] == "General context" for card in [p1, p2])).
         self.assertTrue(all(card["category"] == "General context" for card in [p1, p2]))
         # Look for "2124 ALBEMARLE TERRACE" in p1.title.
@@ -47,10 +47,8 @@ class ComparisonTests(unittest.TestCase):
         self.assertIn("Charlton-King-Vandam", p1["difference"])
         # Look for "Certificate of No Effect" in p2.outcome.
         self.assertIn("Certificate of No Effect", p2["outcome"])
-        # Look for "Walton" in case.title.
-        self.assertIn("Walton", case["title"])
-        # Look for "curated" in comparison.summary.
-        self.assertIn("curated", comparison["summary"])
+        self.assertEqual([p1["id"], p2["id"]], ["P1", "P2"])
+        self.assertNotIn("Walton", comparison["summary"])
 
     # No retrieval does not manufacture case for unrelated scope.
     def test_no_retrieval_does_not_manufacture_case_for_unrelated_scope(self):
@@ -80,8 +78,8 @@ class ComparisonTests(unittest.TestCase):
         snapshot = {"proposed_work": "Repair windows.", "sources": [source(record), source("windows", "R1", "rule")]}
         # Classify relevance using each record's work description.
         result = build_comparison(snapshot)
-        # Compare length of result.cards with the expected value 2.
-        self.assertEqual(len(result["cards"]), 2)
+        # Only the permit supplies a comparison card.
+        self.assertEqual(len(result["cards"]), 1)
         # Compare result.cards[0].category with the expected value "General context".
         self.assertEqual(result["cards"][0]["category"], "General context")
         # Check the saved chat response as well as the UI cards for this proposal.
@@ -153,7 +151,8 @@ class ComparisonTests(unittest.TestCase):
         # Ask for similar permits and comparable records in ordinary language.
         for question in ("Which past permits are similar?", "Which records are comparable?",
                          # Also use phrasing that explicitly requests retrieved cases.
-                         "What retrieved cases are similar to my proposal?"):
+                         "What retrieved cases are similar to my proposal?",
+                         "Which permits were retrieved for this proposal?"):
             # Compare each paraphrase independently against the reference reply.
             with self.subTest(question=question):
                 # Compare comparison_reply(snapshot, question) with the expected value expected.

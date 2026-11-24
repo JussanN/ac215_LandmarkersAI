@@ -118,34 +118,33 @@ async function checkPrecedentComparison(main, chat, initialResult) {
   const panel = main.locator('#precedents');
   // Require the panel to be visible.
   assert.ok(await panel.isVisible());
-  // Require one displayed card per comparison supplied by the server.
-  assert.equal(await panel.locator('.record-card').count(), initialResult.comparison.cards.length);
-  // Require the exact saved summary to appear inside the panel.
+  const cards = initialResult.comparison.cards;
+  const permits = initialResult.sources.filter((source) => source.kind === 'permit');
+  assert.ok(permits.length, 'the 17 King Street sample should include permit evidence');
+  assert.deepEqual(cards.map((card) => card.id), permits.map((source) => source.id));
+  assert.deepEqual(await panel.locator('.record-card summary strong').allTextContents(), cards.map((card) => card.title));
   await panel.getByText(initialResult.comparison.summary, { exact: true }).waitFor();
 
-  // Listen for the chat request triggered by the precedent button.
-  const response = chat.waitForResponse((res) => at(res, '/api/chat'));
-  // Ask for comparisons from the chat's suggested questions.
-  await chat.getByRole('button', { name: 'Compare precedents' }).click();
-  // Wait for the comparison endpoint response.
-  const http = await response;
-  // Read its answer metadata and links.
-  const reply = await http.json();
-  // Require successful completion of the request.
-  assert.equal(http.status(), 200);
-  // Check that the comparison belongs to the original analysis.
-  assert.equal(reply.analysis_id, initialResult.analysis_id);
-  // Require the local precedent-comparison answer origin.
-  assert.equal(reply.answer_origin, 'precedent_comparison');
-  // Find the corresponding rendered reply inside the conversation.
-  const answer = chat.locator('.assistant-turn').filter({ hasText: reply.answer });
-  // Verify that the card identifies the answer as a precedent comparison.
-  await answer.getByRole('heading', { name: 'Precedent comparison' }).waitFor();
-  // Inspect each source link claimed by the response.
-  for (const source of reply.source_links || []) {
-    // Check that a link with its exact label leads to the specified URL.
-    assert.equal(await answer.getByRole('link', { name: source.label, exact: true }).getAttribute('href'), source.url);
-  // Finish checking the source links returned with the comparison.
+  // Both chat modes should identify precisely the permits shown on the proposal.
+  for (const mode of ['quick', 'council']) {
+    await chat.locator('#mode').selectOption(mode);
+    const response = chat.waitForResponse((res) => at(res, '/api/chat'));
+    if (mode === 'quick') {
+      await chat.getByRole('button', { name: 'Compare precedents' }).click();
+    } else {
+      await chat.locator('#question').fill('Which permits were retrieved for this proposal?');
+      await chat.locator('#send').click();
+    }
+    const http = await response;
+    assert.equal(http.status(), 200);
+    const reply = await http.json();
+    assert.equal(reply.analysis_id, initialResult.analysis_id);
+    assert.equal(reply.answer_origin, 'precedent_comparison');
+    assert.deepEqual(reply.citations.map((source) => source.id), permits.map((source) => source.id));
+    assert.doesNotMatch(reply.answer, /711 Walton Avenue|249 Church Street/i);
+    const answer = chat.locator('.assistant-turn').filter({ hasText: reply.answer }).last();
+    await answer.getByRole('heading', { name: 'Precedent comparison' }).waitFor();
+    for (const card of cards) assert.ok((await answer.innerText()).includes(card.title));
   }
 // Finish checking consistent precedent information in the proposal and chat.
 }
@@ -288,17 +287,19 @@ async function run() {
     assert.ok(await main.locator('#chat-open').isDisabled());
     // Prepare to observe the historical case opening in a new window.
     const archiveOpened = main.waitForEvent('popup');
-    // Follow the displayed 711 Walton Avenue link.
-    await main.getByRole('link', { name: /711 Walton/ }).click();
-    // Capture its popup handle.
+    // The curated archive is accessible before a proposal is analyzed.
+    await main.getByRole('link', { name: 'Historical examples' }).click();
     const archive = await archiveOpened;
-    // Require the expected archived case heading.
-    await archive.getByRole('heading', { name: '711 Walton Avenue' }).waitFor();
-    // Wait for a visible source link inside the expanded record.
-    await archive.locator('#archive-content .record-card[open] a').first().waitFor();
-    // Check that the recorded partial approval appears in the archive content.
-    assert.match(await archive.locator('#archive-content').innerText(), /approved in part/i);
-    // Close the historical case popup before testing proposal chat.
+    await archive.getByRole('heading', { name: 'Historical examples' }).waitFor();
+    const historical = archive.locator('#archive-content .record-card');
+    await historical.nth(1).waitFor();
+    assert.equal(await historical.count(), 2);
+    for (const [address, expected] of [['711 Walton Avenue', /approved in part/i], ['249 Church Street', /canopy/i]]) {
+      const card = historical.filter({ hasText: address });
+      if (!(await card.evaluate((element) => element.open))) await card.locator('summary').click();
+      assert.match(await card.innerText(), expected);
+      assert.ok(await card.locator('a[href^="https://www.nyc.gov/"]').count() >= 1);
+    }
     await archive.close();
     // Analyze the initial proposal and retain its receipt.
     const first = await analyze(main);
@@ -362,7 +363,7 @@ async function run() {
     // Verify the first proposal keeps an independent usable chat.
     assert.ok(await chat.locator('#question').isEnabled(), 'second main window unlinked the first');
     // Print the covered behaviors after all browser checks pass.
-    console.log('PASS: demo prediction, popup, suggestions, free text, four council roles, quote provenance, stale-reply isolation, session isolation, popup-blocked drawer.');
+    console.log('PASS: historical examples, demo prediction, matching retrieved permits in both chat modes, popup, drawer, council rounds, citation provenance, stale replies and session isolation.');
   // Clean up Chromium regardless of the suite outcome.
   } finally {
     // Close the browser and its remaining test pages.

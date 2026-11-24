@@ -75,14 +75,14 @@ window.DeskPrecedents = (() => {
       record.append(heading);
       // Lay out record fields as term-and-description pairs.
       const facts = node("dl", null, "record-facts");
-      // Select historical labels for the curated window case and archived hearing.
-      const archived = card.category === "Curated window comparison" || card.category === "Archived hearing";
+      // Archived hearings describe work on that property independently of the active proposal.
+      const archived = card.category === "Archived hearing";
       // Iterate through the common card fields in a consistent reading order.
       for (const [field, label] of [
         // Start with the originally proposed scope and recorded outcome.
         ["proposed", "Proposed work"], ["outcome", "Recorded outcome"],
         // Describe overlap as building features for the archived hearing.
-        ["overlap", card.category === "Archived hearing" ? "Building features" : "What matches"],
+        ["overlap", archived ? "Building features" : "What matches"],
         // Adapt the difference label to the record and show unresolved verification needs.
         ["difference", archived ? "Hearing account" : "What differs"], ["unknown", "What to verify"],
       // Read each field's stored value under the corresponding display label.

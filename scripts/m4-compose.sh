@@ -56,46 +56,34 @@ case $action in
 # Finish validating the command line.
 esac
 
-# Select the Application Default Credentials file.
-if [[ -n "${LANDMARKERS_ADC_FILE:-}" ]]; then
-    # Use an explicitly provided path.
-    adc="$LANDMARKERS_ADC_FILE"
-
-elif [[ -n "${M4_ADC_FILE:-}" ]]; then
-    # Support the older project-specific override.
-    adc="$M4_ADC_FILE"
-
-elif [[ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]]; then
-    # Support the standard Google credentials override.
-    adc="$GOOGLE_APPLICATION_CREDENTIALS"
-
-elif [[ "$(uname -s)" == MINGW* ||
-        "$(uname -s)" == MSYS* ||
-        "$(uname -s)" == CYGWIN* ]]; then
-    # Locate the ADC file used by Google Cloud SDK on Windows Git Bash.
-    gcloud_config_dir="$(gcloud info --format='value(config.paths.global_config_dir)')"
-    adc="$(cygpath -u "$gcloud_config_dir")/application_default_credentials.json"
-
-else
-    # Use the standard ADC path on Linux and macOS.
-    adc="${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json"
-fi
-
-# Convert a relative path to an absolute path.
-if [[ "$adc" != /* ]]; then
-    adc="$PWD/$adc"
-fi
-
-# Export the path so Docker Compose can mount it into the containers.
-export LANDMARKERS_ADC_FILE="$adc"
-
-# Stop if the credential file is missing or unreadable.
-if [[ ! -f "$LANDMARKERS_ADC_FILE" ||
-      ! -r "$LANDMARKERS_ADC_FILE" ]]; then
-    echo "ADC file was not found or is not readable:" >&2
-    echo "$LANDMARKERS_ADC_FILE" >&2
-    echo "Run: gcloud auth application-default login" >&2
-    exit 1
+# Only startup creates containers and mounts credentials. Inspection and shutdown
+# operate on the existing Compose project, even after logout or removal of ADC.
+if [[ $action == up ]]; then
+    # Preserve the caller's explicit, legacy, and Google overrides in that order.
+    adc=${LANDMARKERS_ADC_FILE:-${M4_ADC_FILE:-${GOOGLE_APPLICATION_CREDENTIALS:-}}}
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*)
+            # Git Bash can receive either native Windows or POSIX-style paths.
+            if [[ -z $adc ]]; then
+                gcloud_config_dir=$(gcloud info --format='value(config.paths.global_config_dir)')
+                adc="${gcloud_config_dir%$'\r'}/application_default_credentials.json"
+            fi
+            adc=$(cygpath -au "$adc")
+            ;;
+        *)
+            # Resolve relative overrides before changing into the repository.
+            adc=${adc:-${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json}
+            if [[ $adc != /* ]]; then adc="$PWD/$adc"; fi
+            ;;
+    esac
+    # Refuse startup before refreshing the schema or creating a bad bind mount.
+    if [[ ! -f $adc || ! -r $adc ]]; then
+        echo "ADC file was not found or is not readable: $adc" >&2
+        echo "Select a readable LANDMARKERS_ADC_FILE or run gcloud auth application-default login." >&2
+        exit 1
+    fi
+    # Compose reads this host path to create the read-only credential mount.
+    export LANDMARKERS_ADC_FILE="$adc"
 fi
 
 # Read the host user's numeric ID for the container user setting.
@@ -121,14 +109,6 @@ compose=(docker compose -p landmarkers-ms4 -f "$root/docker-compose.yml")
 case $action in
     # Prepare the four live application containers.
     up)
-        # Check that the ADC mount source exists as a readable file.
-        if [[ ! -f $adc || ! -r $adc ]]; then
-            # Tell the operator where to select or create the missing local credential.
-            echo 'Select a readable ADC file with LANDMARKERS_ADC_FILE, or run gcloud auth application-default login in this shell.' >&2
-            # Abort startup before trying to mount an unusable credential.
-            exit 1
-        # Finish the credential readability check.
-        fi
         # Refresh the classifier schema from the registered deployment before building the stack.
         python3 scripts/ms4-desk/classifier_schema.py --refresh
         # Tell the operator where the UI listens and how to perform the follow-up checks.

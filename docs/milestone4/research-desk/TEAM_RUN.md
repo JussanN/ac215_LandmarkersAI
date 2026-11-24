@@ -2,7 +2,7 @@
 
 [Follow one proposal through the annotated code](READ_THE_CODE.md)
 
-Start the application from the repository root in WSL or Linux.
+Start the application from the repository root in WSL, Linux, or Windows Git Bash.
 
 ```bash
 # Start the live stack with the default foreground action.
@@ -50,13 +50,14 @@ The check exercises the live UI configuration, the historical case page and data
 
 1. **Window case.** On the main page, enter `17 King Street, New York, NY` and `Replace existing wood windows with double-hung aluminum windows`. Open Service status. Expect prediction and retrieval to be available and the report to be generated. Open one source, then open the chat and ask “Which retrieved passage supports the report?” Verify it uses this address and result. A partial or unavailable answer counts as degraded even if HTTP returned 200.
 2. **Door cases.** Open <http://127.0.0.1:18100/assets/door-check.html>. Select **Run two live analyses** once. The tool compares the door proposals for 420 West 45th Street with and without “on the front facade” and can save the results. Inspect the classifier limitation on the full proposal, the retrieved sources, generated report and precedent comparison for each. These are two live proposals. A retry may issue an additional classifier call.
-3. **Historical view.** Open <http://127.0.0.1:18100/precedent-example> to inspect the separately labeled archived 711 Walton Avenue case. A retrieved permit at a different address is a comparison case; check its scope and source.
+3. **Proposal and chat.** Open the chat attached to each result. Ask “Which permits were retrieved for this proposal?” Match the returned permit IDs and addresses to **Compare precedents** on that result. Check the displayed message if retrieval returned no permits or the retrieval service was unavailable.
+4. **Historical examples.** Open the Historical examples link to inspect the 711 Walton Avenue window hearing and the 249 Church Street entryway and canopy hearing. Each includes its recorded outcome and sources. [Historical examples in the local Desk](http://127.0.0.1:18100/precedent-example).
 
 For a TA or team walkthrough, record the branch commit, result status and one source excerpt with the UI screenshot. Keep the original prediction and any partial service status visible.
 
 ## Troubleshooting and shutdown
 
-- For startup failures, use `bash scripts/m4-compose.sh status` and `bash scripts/m4-compose.sh logs`. Docker health checks delay downstream services until their dependencies are ready.
+- For startup failures, use `bash scripts/m4-compose.sh status` and `bash scripts/m4-compose.sh logs`. Both commands work without local Google credentials. Docker health checks delay downstream services until their dependencies are ready.
 - If the schema verifier reports a changed Vertex deployment, compare the active model and its registered schema before using the front-facade adapter. Shortening the proposal is unnecessary.
 - If a report is unavailable, inspect the RAG log and the retrieval check. If a council role hits a quota limit, the chat shows partial status. Retain the prediction and evidence that actually returned.
 - To stop the project and preserve its cache, use `bash scripts/m4-compose.sh down`. Existing Vertex deployments have a separate lifecycle.

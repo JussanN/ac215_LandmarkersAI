@@ -15,8 +15,8 @@
     short: "Replace the historic main entrance door.",
   // Finish defining the two versions of the door proposal.
   };
-  // Allocate separate results for both analyses, the Walton case, and browser observations.
-  const result = {mode: "live", full: null, short: null, walton: null, ui: {}};
+  // Allocate separate results for both analyses, the independent archives, and browser observations.
+  const result = {mode: "live", full: null, short: null, historical_examples: null, walton: null, ui: {}};
   // Track issued result IDs to catch accidental reuse between proposals.
   const receipts = new Set();
   // Read a saved result or archive record and retain an informative error status.
@@ -111,8 +111,10 @@
     const normalized = text => text.replace(/\s+/g, " ").trim();
     // Collect the displayed precedent cards for this proposal.
     const compareCards = [...doc.querySelectorAll("#precedents-content .record-card")];
-    // Expand evidence, details, and comparison disclosures so their contents can be checked.
-    for (const disclosure of doc.querySelectorAll("#sources details,#details details,#precedents-content details")) disclosure.open = true;
+    // Open the same disclosure that users open to inspect the model's cutoff.
+    const explanation = byId("threshold-note")?.closest("details");
+    if (explanation) explanation.open = true;
+    for (const disclosure of doc.querySelectorAll("#details details,#precedents-content details")) disclosure.open = true;
 
     // Read the saved hearing probability before any display formatting.
     const score = snapshot.probability;
@@ -133,22 +135,23 @@
         // Independently compare both fields against the saved server result.
         && snapshot.address === ADDRESS && snapshot.proposed_work === WORK[key], byId("work").value);
     // Require the pathway label and both score fields to be visible.
-    record(key, "Review pathway and score", visible(byId("pathway")) && visible(byId("score")) && visible(byId("threshold"))
+    record(key, "Review pathway and score", visible(byId("pathway")) && visible(byId("score")) && visible(byId("threshold-note"))
         // Validate the fractions, positive threshold, and translated pathway.
         && isProbability(score) && isProbability(threshold) && threshold > 0 && text("pathway") === pathway
         // Compare the hearing flag with the numeric decision at the returned threshold.
         && rawPathway !== "" && flagsHearing === (score >= threshold)
         // Compare formatted probability and threshold with the displayed values.
-        && text("score") === percent(score) && text("threshold") === percent(threshold),
+        && explanation?.querySelector("summary")?.textContent.trim() === "How was this estimated?"
+        && text("score") === percent(score) && text("threshold-note").match(/\d[\d,.]*%/g)?.includes(percent(threshold)),
         // Record the actual displayed numbers for inspection.
-        text("pathway") + " | " + text("score") + " | threshold " + text("threshold"));
+        text("pathway") + " | " + text("score") + " | " + text("threshold-note"));
 
-    // Find the main page's link to the separate Walton Avenue archive.
+    // Find the main page's link to the separate historical examples.
     const archiveLink = doc.querySelector("a[href='/precedent-example']");
-    // Check that the visible link names the correct address.
-    record(key, "Historical case link", visible(archiveLink) && archiveLink.textContent.includes("711 Walton Avenue") &&
+    // Check that the visible link identifies the archive.
+    record(key, "Historical case link", visible(archiveLink) && /^Historical examples(?:\s*↗)?$/.test(archiveLink.textContent.trim()) &&
         // Require that the historical page itself passed its independent check.
-        result.ui.historical_page === true, "The proposal links to the verified window-case page.");
+        result.ui.historical_page === true, "The proposal links to the historical examples page with both verified cases.");
     // Use the warning code that identifies the verified model schema limitation.
     const limitation = "FRONT_FACADE_NOT_MODELED";
     // Inspect the authoritative warning list in this result.
@@ -219,49 +222,16 @@
     const permits = sources.filter(s => s.kind === "permit");
     // Read the comparison cards attached to this exact snapshot.
     const cards = snapshot.comparison?.cards || [];
-    // Match saved permit IDs to the two allowed retrieved-card categories.
-    const cardsShown = permits.filter(s => cards.some(c => c.id === s.id && ["Shared feature · verify scope","General context"].includes(c.category)
-      // Check that the corresponding identifier and category are visible on the page.
-      && compareCards.some(d => visible(d) && d.querySelector(".record-category")?.textContent === s.id + " · " + c.category
-      // Match the card's title, proposed work, and recorded outcome against the snapshot.
-      && d.querySelector("strong")?.textContent === c.title && d.textContent.includes(c.proposed) && d.textContent.includes(c.outcome))));
-    // Count the cards for which the comparison found a shared feature.
-    const common = cards.filter(card => card.category === "Shared feature · verify scope").length;
-    // Find the separately labeled curated door case by its fixed ID and category.
-    const curated = cards.filter(card => card.id === "ARCHIVE-DOOR" && card.category === "Curated door comparison");
-    // Require every card to come from a retrieved permit or the curated case.
-    const honest = cards.every(card => permits.some(s => s.id === card.id) || curated.includes(card));
-    // Require visible precedents, at least one actual retrieval, and known card provenance.
-    record(key, "Historical permits displayed", visible(byId("precedents")) && permits.length > 0 && honest &&
-      // Compare card counts and report the number with shared features.
-      compareCards.length === cards.length && cardsShown.length === permits.length, cardsShown.length + " permit card(s); " + common +
-      // Record that an overlap still requires reviewing the original excerpt.
-      " with a detected feature in common. Inspect the excerpt before relying on a match.");
-
-    // Select the first curated case for detailed checks.
-    const archived = curated[0];
-    // Find the displayed curated door card by its exact category.
-    const display = compareCards.find(d => d.querySelector(".record-category")?.textContent === "Curated door comparison");
-    // Collect original-document URLs, stripping fragments before comparing files.
-    const urls = display ? [...display.querySelectorAll("a")].map(a => a.href.split("#")[0]) : [];
-    // Restrict the expected archive documents to the NYC LPC calendar location.
-    const official = "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/";
-    // Require retrieved permits, exactly one curated comparison, and its visible card.
-    const archivedOK = permits.length > 0 && curated.length === 1 && visible(display) &&
-      // Match the curated address to the 249 Church Street card on the page.
-      /249 church street/i.test(archived.title) && display.textContent.includes(archived.title) &&
-      // Require a displayed recorded outcome whose text mentions approval.
-      display.textContent.includes(archived.outcome) && /approv/i.test(archived.outcome) &&
-      // Require the scope or outcome to specify the canopy.
-      /canopy/i.test(archived.proposed + " " + archived.outcome) &&
-      // Check that both dated official calendar documents are linked.
-      urls.includes(official + "03_04_08.pdf") && urls.includes(official + "01_22_08.pdf");
-    // Record the outcome of the complete curated-case check.
-    record(key, "Curated door case", archivedOK, archivedOK ?
-      // Summarize the expected entryway/canopy evidence on a pass.
-      "249 Church Street: official entryway/canopy case and primary-source links displayed." :
-      // Show an explicit missing/incomplete-source explanation otherwise.
-      "The source-backed door comparison was missing or incomplete.");
+    // Compare the complete ordered list to the IDs gathered from this result's permit passages.
+    const sameIds = permits.length === cards.length && permits.every((source, i) => source.id === cards[i].id);
+    const cardsMatch = cards.every((card, i) => {
+      const element = compareCards[i];
+      return visible(element) && element.querySelector(".record-category")?.textContent === card.id + " · " + card.category
+        && element.querySelector("strong")?.textContent === card.title
+        && element.textContent.includes(card.proposed) && element.textContent.includes(card.outcome);
+    });
+    record(key, "Historical permits displayed", visible(byId("precedents")) && sameIds && cardsMatch
+        && cards.length === compareCards.length, cards.length + " displayed card(s) checked against saved permit IDs.");
   // Finish validating the visible result against its saved snapshot.
   }
   // Submit one door variant through the real UI and inspect its saved result.
@@ -275,7 +245,8 @@
     // Wait up to twenty seconds for the form to complete its session handshake.
     await poll(() => doc.querySelector("#analyze:enabled"), 20, "The proposal form did not become ready.");
     // Abort if the form would run a saved demo instead of a live proposal.
-    if (!doc.getElementById("environment").textContent.startsWith("Live")) throw new Error("Expected a live proposal form.");
+    const config = await doc.defaultView.DeskUI.sessionConfig();
+    if (config.mode !== "live") throw new Error("Expected a live proposal form.");
     // Find the actual address input inside the frame.
     const address = doc.getElementById("address");
     // Use the fixed 420 West 45th Street address for this case.
@@ -317,35 +288,44 @@
   // Finish checking one door proposal and saving its results.
   }
 
-  // Verify that the independent archived Walton hearing is visible with primary sources.
+  // Check both archive cards before making either live proposal request.
   async function historical() {
-    // Show the archive section before opening its frame.
     el("history-section").hidden = false;
-    // Load the curated precedent route into the archive frame.
     const doc = await frameDocument(el("history-frame"), "/precedent-example");
-    // Wait for its rendered historical record rather than only document load.
-    const card = await poll(() => doc.querySelector("#archive-content .record-card"), 15, "Archived case did not render.");
-    // Expand the card to make its recorded facts visible.
-    card.open = true;
-    // Fetch the historical data behind the example for comparison.
-    result.walton = await get("/api/examples/walton");
-    // Select the expected first archive record if one is present.
-    const saved = result.walton.cards?.[0];
-    // Read every source URL from the displayed card.
-    const links = [...card.querySelectorAll("a")].map(a => a.href);
-    // Match the archived category, exact docket, and title.
-    const ok = saved?.category === "Archived hearing" && saved.id === "LPC-19-26494" && card.textContent.includes(saved.title) &&
-      // Check the partial-approval wording and Walton Avenue page heading.
-      card.textContent.includes("Approved in part/No action") && doc.querySelector("h1")?.textContent === "711 Walton Avenue" &&
-      // Require an NYC source and verify all declared source URLs are present.
-      links.some(link => new URL(link).hostname === "www.nyc.gov") && saved.links.every(link => links.includes(link.url));
-    // Abort preflight if the historical case cannot be verified.
-    if (!ok) throw new Error("The Walton example is incomplete or its docket, decision or sources did not render.");
-    // Distinguish the passing window archive from the separate door-proposal matches.
-    el("history-status").textContent = "PASS · Archived window hearing and source links displayed. Door matches are shown separately on each proposal.";
-    // Record that the archive entry point passed before live analyses begin.
+    const archive = await get("/api/examples");
+    result.historical_examples = archive;
+    const cards = await poll(() => {
+      const elements = [...doc.querySelectorAll("#archive-content .record-card")];
+      return elements.length === 2 && elements;
+    }, 15, "Expected two historical example cards.");
+    if (doc.querySelector("h1")?.textContent.trim() !== "Historical examples" || archive.cards?.length !== 2) {
+      throw new Error("The historical examples page and archive data disagree.");
+    }
+    const cases = [
+      {id: "LPC-19-26494", address: "711 Walton Avenue", outcome: /approved in part\/no action/i,
+       calendars: ["02-11-20.pdf"]},
+      {id: "ARCHIVE-DOOR", address: "249 Church Street", outcome: /approv/i,
+       calendars: ["01_22_08.pdf", "03_04_08.pdf"]},
+    ];
+    for (const example of cases) {
+      const saved = archive.cards.find(card => card.id === example.id);
+      const element = cards.find(card => card.querySelector("summary strong")?.textContent === saved?.title);
+      if (!saved?.title.includes(example.address) || !element || !example.outcome.test(saved.outcome)) {
+        throw new Error("The archived case or its recorded outcome is missing for " + example.address + ".");
+      }
+      element.open = true;
+      const urls = [...element.querySelectorAll("a")].map(link => link.href);
+      const official = "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/";
+      const files = urls.map(url => url.split("#")[0]);
+      if (!element.textContent.includes(saved.outcome) || !saved.links?.every(link => urls.includes(link.url))
+          || !example.calendars.every(name => files.includes(official + name))) {
+        throw new Error("The archived decision or sources did not render for " + example.address + ".");
+      }
+    }
+    // Keep the standalone Walton field readable by earlier evidence export consumers.
+    result.walton = {cards: archive.cards.filter(card => card.id === "LPC-19-26494")};
+    el("history-status").textContent = "PASS · 711 Walton Avenue and 249 Church Street displayed with their sources.";
     result.ui.historical_page = true;
-  // Finish validating the independently archived Walton Avenue example.
   }
   // Export the completed or partial browser check for the team.
   el("download").addEventListener("click", () => {
@@ -403,7 +383,7 @@
       if (!["127.0.0.1","localhost","[::1]"].includes(location.hostname)) throw new Error("Open this check on the loopback Research Desk.");
       // Verify the Desk reports live mode and a usable browser session.
       if ((await DeskUI.sessionConfig()).mode !== "live") throw new Error("Start the Research Desk in live mode.");
-      // Check the Walton archive before spending inference on either door case.
+      // Check both archived cases before spending inference on either door case.
       await historical();
       // Enable the live-test button after all preflight checks pass.
       el("start").disabled = false;

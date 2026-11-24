@@ -169,7 +169,13 @@ async def precedent_example():
     return FileResponse(HERE / "ui" / "precedent-example.html")
 
 
-# Register the data endpoint for the curated Walton Avenue case.
+# The gallery is independent of the visitor's session and the live model services.
+@app.get("/api/examples")
+async def historical_examples():
+    return precedents.historical_examples()
+
+
+# Preserve the existing data endpoint for callers requesting Walton alone.
 @app.get("/api/examples/walton")
 # Supply the historical example independently of any live proposal.
 async def historical_comparison():
@@ -242,7 +248,7 @@ async def analyze(proposal: Proposal, request: Request):
         body = await fetch_analysis(proposal)
     # Preserve this input and the normalized upstream output together.
     snapshot = make_snapshot(proposal.address, proposal.proposed_work, body)
-    # Attach comparable permits and any relevant curated example to that result.
+    # Attach the saved result’s own retrieved permit cards.
     snapshot["comparison"] = precedents.build_comparison(snapshot)
     # Store the snapshot under its owner and return a copy including the analysis ID.
     return store.save(request.state.owner, snapshot)
