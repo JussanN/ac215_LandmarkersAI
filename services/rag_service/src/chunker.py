@@ -6,17 +6,21 @@ from src.config import BASE_DIR  # Reuse the service directory when a legacy cal
 from src.vector_db import get_chroma_collection  # Reuse the existing Chroma connection and collection helper rather than implement another client.
 
 
+# Extracts raw text across all pages of a PDF document.
 def extract_text_from_pdf(pdf_path: Path) -> str:  # Define a helper that returns the combined extractable text of one PDF.
     """Extracts raw text across all pages of a PDF document."""  # Document the existing helper; this description is not part of the indexed PDF text.
     reader = PdfReader(str(pdf_path))  # Open the PDF from its filesystem path so its pages can be read.
     full_text = []  # Collect each page's extracted text before joining the pages.
+    # Process each page from reader.pages.
     for page in reader.pages:  # Visit pages in their original PDF order.
         text = page.extract_text()  # Ask pypdf for text already present on this page.
+        # Select this path when text.
         if text:  # Skip a page when extraction returns no text.
             full_text.append(text)  # Keep this page's text without adding a page-number metadata record.
     return "\n".join(full_text)  # Join page texts with newlines; downstream chunks are not mapped back to individual pages here.
 
 
+# Splits Title 63 PDF rules using LangChain's RecursiveCharacterTextSplitter and stores them in ChromaDB.
 def ingest_title63_rules(pdf_path: Path):  # Define the rules ingestion step using the existing collection helper.
     """Splits Title 63 PDF rules using LangChain's RecursiveCharacterTextSplitter and stores them in ChromaDB."""  # Describe this helper without changing how the PDF is processed.
     print(f"Ingesting Title 63 PDF from: {pdf_path}")  # Print the selected PDF path so the run log identifies the source being processed.
@@ -36,18 +40,29 @@ def ingest_title63_rules(pdf_path: Path):  # Define the rules ingestion step usi
     metadatas = []  # Prepare metadata aligned by position with each text chunk.
     ids = []  # Prepare record IDs aligned by position with the texts and metadata.
     
+    # Process each (idx, chunk) from enumerate(chunks).
     for idx, chunk in enumerate(chunks):  # Assign each generated chunk its zero-based position.
         documents.append(chunk)  # Add the chunk text to the upcoming Chroma write.
         metadatas.append({"type": "rule", "source": pdf_path.name})  # Tag the record as a rule and record its filename; page/section citations are not added here.
         ids.append(f"rule_{idx}")  # Derive an ID from the chunk position; reuse of this ID replaces the corresponding record.
         
+    # Select this path when documents.
     if documents:  # Write only when PDF splitting produced at least one chunk.
         # Upsert replaces matching IDs but does not delete extra old IDs; the new CLI uses a fresh index.
         collection.upsert(documents=documents, metadatas=metadatas, ids=ids)  # Insert new IDs or update existing IDs; Chroma's configured embedding function processes the texts.
         print(f"Successfully ingested {len(chunks)} rule chunks into ChromaDB.")  # Report the number of rule chunks submitted by this run.
 
 
+# Parses LPC permit CSV using batched ChromaDB upserts for high throughput.
 def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 5000):  # Define CSV ingestion with an optional row cap and batched database writes.
+    # The following notes describe the literal in order and preserve the exact text passed to its reader.
+    # Literal line 1. Open the permit-ingestion helper’s parameter documentation.
+    # Literal line 2. Describe the use of grouped Chroma writes to keep ingestion efficient.
+    # Literal line 4. Introduce the three caller-configurable inputs.
+    # Literal line 5. Locate the source CSV containing permit records.
+    # Literal line 6. Explain when to cap the number of input rows for smaller evaluations.
+    # Literal line 7. Define the size of each group sent to Chroma.
+    # Literal line 8. End the parameter descriptions before any file access.
     """
     Parses LPC permit CSV using batched ChromaDB upserts for high throughput.
 
@@ -64,9 +79,11 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
     ids = []  # Accumulate each permit record's ID in the same order.
     total_processed = 0  # Count only records successfully submitted by completed upserts below.
 
+    # Scope resource cleanup to open(csv_path, mode='r', encoding='utf-8-sig', newline='').
     with open(csv_path, mode="r", encoding="utf-8-sig", newline="") as file:  # Read UTF-8 with optional BOM removal and let the csv module handle newline conventions.
         reader = csv.DictReader(file)  # Use the first CSV row as column names for each following record.
 
+        # Process each (idx, row) from enumerate(reader).
         for idx, row in enumerate(reader):  # Read one permit at a time and retain its zero-based position for IDs and the row cap.
             # The new CLI permits only positive caps, while this legacy helper also accepts None or zero.
             if max_rows and idx >= max_rows:  # Stop at the supplied positive cap; None or zero remains unlimited for this legacy helper.
@@ -158,11 +175,13 @@ def ingest_permit_csv(csv_path: Path, max_rows: int = None, batch_size: int = 50
     )  # Print the completed message after all pending batches have been written.
 
 
+# Master execution function orchestrating full ingestion for both PDF rules and CSV permits.
 def run_full_ingestion(  # Define the existing combined PDF-and-CSV ingestion entry point.
     data_dir: Path = None, *, csv_name: str = None,  # Accept an optional input folder and an explicitly named CSV; later arguments are keyword-only.
     max_rows: int = 20000, batch_size: int = 5000,  # Keep the legacy 20,000-row cap and 5,000-row batches; the new CLI supplies its own cap.
 ):  # Finish the function signature without changing the existing call interface defaults.
     """Master execution function orchestrating full ingestion for both PDF rules and CSV permits."""  # Document that this helper invokes both ingestion steps.
+    # Select this path when data_dir is None.
     if data_dir is None:  # Use the legacy bundled input folder only when the caller did not supply one.
         data_dir = BASE_DIR / "input-datasets"  # Resolve that default input folder relative to the service directory.
         
@@ -170,23 +189,27 @@ def run_full_ingestion(  # Define the existing combined PDF-and-CSV ingestion en
 
     # An explicit filename removes ambiguity; the fallback remains for older callers.
     csv_files = [data_dir / csv_name] if csv_name else sorted(data_dir.glob("*.csv"))  # Select the named CSV when provided; otherwise retain the alphabetically sorted legacy search.
+    # Detect the case reported as “No permit CSV found in”.
     if not csv_files:  # Detect an empty legacy CSV search before trying to choose a file.
         raise FileNotFoundError(  # Raise an explicit error when that search found no candidate CSV.
             f"No permit CSV found in {data_dir}"  # Identify the input directory in the error message.
         )  # Complete the error construction and stop this function.
     csv_path = csv_files[-1]  # Choose the explicit CSV or the alphabetically last match; this does not inspect file dates.
     
+    # Select this path when pdf_path.exists().
     if pdf_path.exists():  # Check PDF presence before the legacy helper attempts to read it.
         ingest_title63_rules(pdf_path)  # Create rule chunks and write them to the collection.
     else:  # Retain the legacy missing-PDF branch; the new CLI rejects missing inputs beforehand.
         print(f"Warning: PDF file not found at {pdf_path}")  # Log the missing PDF instead of raising in this older entry point.
         
+    # Select this path when csv_path.exists().
     if csv_path.exists():  # Check that the selected CSV exists before trying to read it.
         ingest_permit_csv(csv_path, max_rows=max_rows, batch_size=batch_size)  # Pass the requested row cap and batch size to the existing permit-ingestion helper.
     else:  # Retain the legacy missing-CSV warning branch for an explicit nonexistent path.
         print(f"Warning: CSV file not found at {csv_path}")  # Report the missing CSV path; the new CLI validates it before reaching this helper.
 
 
+# Run the command only when this file is invoked as a script.
 if __name__ == "__main__":  # Run the default ingestion only when this module is executed as a program.
     # This preserves the existing direct-run behavior; the separate CLI validates inputs first.
     run_full_ingestion()  # Invoke the legacy default inputs and limits for direct chunker execution.

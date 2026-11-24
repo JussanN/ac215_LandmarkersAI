@@ -1,10 +1,21 @@
+# Measure the two HTTP services exercised by the MS4 contract suite.
+# The run section controls which execution data coverage.py records.
 [run]
+# Record whether each branch was taken so a tested success path alone cannot cover its failure path.
 branch = True
+# Store source paths relative to the checkout so reports from different computers name the same files.
 relative_files = True
+# Restrict the measurement to the following service entry points.
 include =
+    # Count the gateway that resolves a property and coordinates the classifier and RAG service.
     services/orchestrator/app.py
+    # Count the handler that retrieves permit and rule evidence and requests a Gemini report.
     services/rag_service/src/app.py
 
+# Format the coverage report printed to the terminal by m4-test-liam.sh.
+# The report section applies after test execution.
 [report]
+# Print the line numbers that were missed, making gaps easy to locate in the two entry points.
 show_missing = True
+# Show one digit after the decimal point in reported coverage percentages.
 precision = 1

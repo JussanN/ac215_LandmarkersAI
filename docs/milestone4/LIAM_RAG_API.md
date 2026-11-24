@@ -90,35 +90,63 @@ The submitted RAG collection contains Title 63 chunks and permit records disting
 
 ```mermaid
 flowchart TD
+%% The first line arranges data preparation and request paths from top to bottom.
+%% Start index preparation with the Title 63 source material and historical permits.
     A["Title 63 and permit records"] --> B["Chunk and embed"]
+%% Capture the indexed chunks and embeddings in a versioned snapshot.
     B --> C["Versioned Chroma snapshot"]
+%% Verify the snapshot identity and integrity when restoring it for use.
     C --> D["Restore and verify manifest"]
+%% Read rules and permits from the restored collection.
     D --> E["Retrieve rules and permits"]
+%% Resolve the submitted site and prepare the classifier input from the proposal.
     F["Address and proposed work"] --> G["Prepare property and predict pathway"]
+%% Use the proposal workflow to request supporting evidence.
     G --> E
+%% Use retrieved material when preparing the report.
     E --> H["Generate report with evidence"]
+%% Return the result with status information and evidence references.
     H --> I["Return states and citations"]
 ```
 
 ```mermaid
 sequenceDiagram
+%% The first line selects a sequence diagram for the calls made during one proposal.
+%% Identify the browser as the report’s consumer.
     participant U as Browser
+%% Introduce the orchestrator that coordinates the request.
     participant O as Orchestrator
+%% Group the property lookup and model scoring steps in this diagram.
     participant P as Property and model
+%% Identify the evidence retrieval service.
     participant R as RAG service
+%% Identify the generator used for report text.
     participant G as Gemini
+%% Submit the analysis request from the browser.
     U->>O: POST /analyze
+%% Ask the property and model components for a resolved property and prediction.
     O->>P: Resolve property and predict
+%% Return the property data and model result to the orchestrator.
     P-->>O: Property, lookup, prediction
+%% Send the proposal context to the RAG query endpoint.
     O->>R: POST /query
+%% Read the local Chroma index and fetch supporting passages.
     R->>R: Verify Chroma and retrieve evidence
+%% Begin the branch where the report can use evidence and a prediction.
     alt Retrieval and prediction usable
+%% Supply the proposal, model result and evidence to the generator.
         R->>G: Proposed work, prediction, evidence
+%% Return the generated report or a generation failure.
         G-->>R: Report text or provider failure
+%% Select the alternate branch when scoring is unavailable.
     else Prediction unavailable
+%% Preserve retrieved evidence while skipping a prediction-dependent report.
         R->>R: Preserve evidence and skip generation
+%% Join the success and unavailable-prediction paths.
     end
+%% Return the retrieved evidence with component state and metadata.
     R-->>O: Evidence, report state, metadata
+%% Expose both existing result fields and the per-component outcome to the browser.
     O-->>U: Existing fields and component_status
 ```
 
@@ -129,7 +157,9 @@ The gateway first attempts the remote property resolver, then calls local `prepa
 Jussan's runtime should supply full URLs, including their routes.
 
 ```bash
+# Inside the Compose network, address the resolver by its service name.
 export PROPERTY_RESOLVER_URL=http://property_resolver:8000/resolve
+# Send evidence requests to the local RAG container’s query route.
 export RAG_SERVICE_URL=http://rag_service:8001/query
 ```
 
@@ -140,12 +170,17 @@ Use the team's selected snapshot, including its published manifest and generatio
 From the repository root, run the focused backend checks.
 
 ```bash
+# Run the MS4 API contracts and focused coverage checks.
 bash scripts/m4-test-liam.sh
 ```
 
 Then run the live capture against the gateway URL selected by the local startup setup.
 
 ```bash
+# Capture a reproducible orchestrator response.
+# Select the base URL of the running gateway.
+# Use the documented proposal fixture as input.
+# Write the request and returned evidence to the specified directory.
 python3 scripts/m4-capture-liam.py \
   --base-url http://127.0.0.1:8080 \
   --request docs/milestone4/examples/analyze-request.json \

@@ -1,24 +1,50 @@
+<!-- Use standards mode for the paired live browser test. -->
 <!doctype html>
+<!-- Declare the language of the test report. -->
 <html lang="en">
+<!-- Set up the test page's metadata, styles, and scripts. -->
 <head>
+  <!-- Decode addresses, warnings, and sources as UTF-8. -->
   <meta charset="utf-8">
+  <!-- Fit the test harness to the viewport. -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- Identify this property-specific test in the browser tab. -->
   <title>420 West 45th Street · Live checks</title>
+  <!-- Reuse styles from the actual Desk pages under test. -->
   <link rel="stylesheet" href="/assets/styles.css">
+  <!-- Constrain test-only styling to this wrapper and its embedded forms. -->
   <style>
+    /* Center a bounded test workspace and scale its main heading to the viewport. */
     .check{width:min(96%,84rem);margin:2rem auto}.check h1{font-size:clamp(2rem,5vw,3rem)}
+    /* Space controls apart and give both proposal frames matching dimensions. */
     .check button{margin:.3rem .6rem .3rem 0}.check iframe{width:100%;height:34rem;border:1px solid #becac1;border-radius:.4rem;background:white}
+    /* Separate result sections, space their observations, and conceal inactive sections. */
     .check section{margin:1.5rem 0}.check li{line-height:1.6}.check [hidden]{display:none}
+  /* Finish the inline styling for the test harness. */
   </style>
+  <!-- Load the Desk session check before enabling the paid live workflow. -->
+  <script defer src="/assets/common.js"></script>
+  <!-- Load the code that submits both forms and verifies their saved results. -->
   <script defer src="/assets/door-check.js"></script>
+<!-- End test metadata and dependencies. -->
 </head>
+<!-- Open the visible test workspace in a main landmark. -->
 <body><main class="check">
+<!-- Label the property held constant across the two tests. -->
 <h1>420 West 45th Street</h1>
+<!-- Explain the number of submissions and distinguish backend retries from chat requests. -->
 <p>Run both door proposals through the live Research Desk. Each form submits once. Backend retries may add provider calls. This check sends no chat questions.</p>
+<!-- Start both live proposals only after explicit action and preflight success. -->
 <button id="start" class="primary" disabled>Run two live analyses</button>
+<!-- Offer the structured results download after the run has finished. -->
 <button id="download" class="text-button" disabled>Save results JSON</button>
+<!-- Announce preflight status, progress, and errors. -->
 <p id="state" role="status">Checking the local Research Desk…</p>
+<!-- Reserve a checklist and visible application frame for the full front-facade scope. -->
 <section id="full-section" hidden><h2>Door on the front facade</h2><ul id="full-checks"></ul><iframe id="full-frame" title="Full door proposal"></iframe></section>
+<!-- Give the shorter scope a separate checklist and application frame. -->
 <section id="short-section" hidden><h2>Door without the facade detail</h2><ul id="short-checks"></ul><iframe id="short-frame" title="Short door proposal"></iframe></section>
+<!-- Keep the independent archived window hearing distinct from the two actual door proposals. -->
 <section id="history-section" hidden><h2>Historical window case</h2><p id="history-status"></p><iframe id="history-frame" title="Historical hearing at 711 Walton Avenue"></iframe></section>
+<!-- End the test workspace and document. -->
 </main></body></html>

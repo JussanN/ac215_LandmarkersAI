@@ -1,47 +1,84 @@
 # RAG service data
+# Exclude downloaded evidence, generated datasets and environment-specific development files.
+# Ignore CSV files downloaded into the RAG input folder.
 services/rag_service/input-datasets/*.csv
+# Ignore the database created by the local Chroma embedding/indexing process.
 services/rag_service/chroma_db/
 
 # LPC data and planning documents
+# Keep downloaded raw Parquet data outside Git tracking.
 data/datasets/raw/*.parquet
+# Ignore raw CSV exports in the ingestion directory.
 data/datasets/raw/*.csv
+# Omit hidden temporary files written during raw-data preparation.
 data/datasets/raw/.*.tmp
+# Ignore prepared LPC CSV tables.
 data/datasets/prepared/lpc_*.csv
+# Exclude hidden temporary files produced in the prepared-data directory.
 data/datasets/prepared/.*.tmp
+# Exclude CSV files produced for model development.
 data/datasets/modeling/*.csv
+# Exclude intermediate modeling files with the .tmp suffix.
 data/datasets/modeling/*.tmp
+# Ignore downloaded RAG source PDFs below the RAG dataset directory.
 data/datasets/rag/**/*.pdf
+# Ignore Python bytecode cache directories.
 __pycache__/
+# Ignore pytest's cached local test state.
 .pytest_cache/
+# Keep development virtual environments out of source control.
 .venv/
 
 # Generated Vertex pipeline datasets
+# Keep generated Vertex pipeline datasets under artifacts outside Git.
 artifacts/datasets/
 
 # temporary tests for data pipeline building phase
+# Ignore transient pipeline tests while retaining the query-layer regression test.
+# Ignore paths directly under the data tests directory by default.
 data/tests/*
+# Re-include the data test package's initializer.
 !data/tests/__init__.py
+# Re-include the maintained query-layer regression module.
 !data/tests/test_query_layer.py
 
 # Secrets
+# Keep local environment settings, experiment logs and RAG credentials out of commits.
+# Ignore environment files named .env.
 .env
 
 # wandb
+# Ignore local Weights & Biases run output directories.
 wandb/
+# Ignore machine-specific configuration for the ML workflow.
 ml-workflow/config.env
+# Ignore machine-specific configuration for model deployment.
 model-deploy/config.env
 
 # Local RAG handoff runtime and credentials.
+# Ignore working artifacts under the checkout's top-level var directory.
 /var/
+# Ignore persisted database files at the repository's RAG service path.
 /services/rag_service/chroma_db/
+# Ignore cache data written under the RAG service directory.
 /services/rag_service/.cache/
+# Ignore the RAG service's local virtual environment.
 /services/rag_service/.venv/
+# Ignore CSV inputs in this checkout's RAG input directory.
 /services/rag_service/input-datasets/*.csv
+# Ignore PDF inputs in the same directory.
 /services/rag_service/input-datasets/*.pdf
+# Ignore ZIP downloads in the same directory.
 /services/rag_service/input-datasets/*.zip
+# Ignore compressed tar archives in the same directory.
 /services/rag_service/input-datasets/*.tar.gz
+# Ignore the Chroma cache under the repository-root cache.
 /.cache/chroma/
+# Ignore the checkout's top-level directory for secrets.
 /secrets/
+# Ignore the checkout's top-level directory for credentials.
 /credentials/
+# Ignore application-default credential files at any nesting depth.
 **/application_default_credentials.json
+# Explicitly ignore the repository-root .env file.
 /.env

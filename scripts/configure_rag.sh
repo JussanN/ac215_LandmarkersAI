@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
+# Locate Bash on the caller's PATH so session settings can be emitted with Bash-safe quoting.
 # Prepare local settings once; this script does not download data or write to GCS.
+# Export source metadata and verify that the selected host credential exists.
 set -euo pipefail # Stop on failed setup commands and missing required variables.
 RAG_REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" # Find the checkout containing this script.
 cd "$RAG_REPO_ROOT" # Run metadata export and create paths relative to this repository.
@@ -9,6 +11,7 @@ if [ ! -f "$RAG_SETUP_ADC" ]; then # Require authentication before preparing a D
   printf 'ADC is missing. Run: gcloud auth application-default login\nThen rerun this setup script.\n' >&2 # Explain the one-time authentication command.
   exit 1 # Leave the successfully exported public metadata in place for the retry.
 fi # Finish the credential-file existence check.
+# Provision local writeable directories and preserve any previously configured session.
 mkdir -p var/rag-model-cache services/rag_service/chroma_db # Create host mounts as the WSL user, avoiding root-owned Docker-created directories.
 test -w services/rag_service/chroma_db # Require write access to the existing artifact directory before starting a container.
 test -w var/rag-model-cache # Require a writable host cache for the MiniLM model download.
@@ -19,6 +22,7 @@ if [ -e var/rag-session.env ]; then # Preserve any output prefix or upload choic
   printf 'Existing settings preserved: var/rag-session.env\nRun: source var/rag-session.env\n' # Explain how to reuse the saved settings.
   exit 0 # Avoid resetting an existing session configuration.
 fi # Finish the idempotent setup check.
+# Write a private, sourceable environment file for the 20,000-permit workflow.
 umask 077 # Make the local settings file private to the current user.
 { # Write only non-secret runtime settings using Bash-safe quoting.
   printf '# Local RAG settings; source this file after reopening WSL.\n' # Explain how this ignored configuration is used.

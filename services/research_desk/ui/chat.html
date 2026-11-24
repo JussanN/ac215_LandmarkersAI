@@ -1,53 +1,106 @@
+<!-- Use standards-mode HTML for both popup and embedded chat. -->
 <!doctype html>
+<!-- Declare English as the language of the chat window. -->
 <html lang="en">
+<!-- Set up chat metadata and browser dependencies. -->
 <head>
+  <!-- Decode quotes, source excerpts, and user questions as UTF-8. -->
   <meta charset="utf-8">
+  <!-- Adapt the chat layout to narrow popups and devices. -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- Name the chat document in the browser tab or popup. -->
   <title>Research chat · LandmarkersAI</title>
+  <!-- Use the same visual styles as the proposal page. -->
   <link rel="stylesheet" href="/assets/styles.css">
+  <!-- Load the common request and DOM helpers after the document parses. -->
   <script defer src="/assets/common.js"></script>
+  <!-- Load the shared functions for precedent source links. -->
   <script defer src="/assets/precedents.js"></script>
+  <!-- Connect the chat form, sources, and host window after parsing. -->
   <script defer src="/assets/chat.js"></script>
+<!-- Finish declaring the chat page's dependencies. -->
 </head>
+<!-- Use the compact chat page surface. -->
 <body class="chat-page">
+  <!-- Group the product name with the chat heading. -->
   <header class="chat-head">
+    <!-- Show the application's wordmark in the compact header. -->
     <div class="wordmark">Landmarkers<span>AI</span></div>
+    <!-- Give the chat its primary heading. -->
     <h1>Research chat</h1>
+  <!-- End the compact header. -->
   </header>
+  <!-- Wrap the linked context, turns, and composer in the main landmark. -->
   <main class="chat-content">
+    <!-- Name the region that identifies which saved proposal owns the conversation. -->
     <section class="context-box" aria-label="Linked analysis">
+      <!-- Display a provisional title until the host supplies a result. -->
       <h2 id="context-title">Linking to the proposal…</h2>
+      <!-- Announce the progress of linking to the main proposal window. -->
       <p id="context-state" role="status">Waiting for the main window.</p>
+      <!-- Show the details disclosure only after the saved result is verified. -->
       <details id="context-details" hidden>
+        <!-- Let the reader inspect the exact proposal behind the chat. -->
         <summary>View linked proposal</summary>
+        <!-- Reserve separate text fields for work wording and returned prediction metrics. -->
         <p id="linked-work"></p><p id="linked-result"></p>
+      <!-- End the linked-proposal disclosure. -->
       </details>
+    <!-- End the context area before answer selection. -->
     </section>
+    <!-- Keep the mode label and selector together. -->
     <div class="mode-row">
+      <!-- Give the mode selector an accessible visible name. -->
       <label for="mode">Answer mode</label>
+      <!-- Define quick and council choices, both gated on a valid linked context. -->
       <select id="mode" disabled><option value="quick">Quick answer</option><option value="council">Research council</option></select>
+    <!-- End the answer-mode controls. -->
     </div>
+    <!-- Reserve an explanation of the selected mode and availability. -->
     <p id="mode-help" class="small"></p>
+    <!-- Associate the suggested questions with their visible heading. -->
     <section aria-labelledby="question-ideas">
+      <!-- Identify the prewritten questions separately from the free-text composer. -->
       <h2 id="question-ideas" class="section-label">Suggested questions</h2>
+      <!-- Lay out preset question buttons that can wrap in a narrow chat. -->
       <div class="suggestions">
+        <!-- Offer a prediction explanation tied to the current result. -->
         <button type="button" data-question="Explain this prediction." disabled>Explain this prediction</button>
+        <!-- Ask for the comparison built from this proposal's saved precedents. -->
         <button type="button" data-question="Which precedents support this proposal?" disabled>Compare precedents</button>
+        <!-- Ask which retrieved sources support this analysis. -->
         <button type="button" data-question="Which sources support the analysis?" disabled>Show supporting sources</button>
+        <!-- Ask for information still requiring verification. -->
         <button type="button" data-question="What information should I verify?" disabled>What should I verify?</button>
+        <!-- Ask how to interpret the model's operating mode. -->
         <button type="button" data-question="What does the operating mode mean?" disabled>Explain operating mode</button>
+      <!-- End the preset button group. -->
       </div>
+    <!-- Close the suggested-questions section. -->
     </section>
+    <!-- Expose the conversation history as a politely announced live log. -->
     <div id="messages" class="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
+    <!-- Use one form for a new free-text question. -->
     <form id="chat-form">
+      <!-- Associate the visible composer label with the question field. -->
       <label for="question">Your question</label>
+      <!-- Require a linked result before allowing a question of up to 1,500 characters. -->
       <textarea id="question" rows="3" placeholder="Ask about this proposal…" required maxlength="1500" disabled></textarea>
+      <!-- Group answer progress and the submit button next to the composer. -->
       <div class="composer-actions"><p id="chat-status" class="small" role="status"></p><button id="send" class="primary" type="submit" disabled>Send</button></div>
+    <!-- End the question submission form. -->
     </form>
+  <!-- Finish the main chat content before its source modal. -->
   </main>
+  <!-- Reserve a native modal for viewing a cited source excerpt. -->
   <dialog id="source-dialog">
+    <!-- Let the browser close the dialog without sending a request. -->
     <form method="dialog"><button class="text-button" aria-label="Close source">Close</button></form>
+    <!-- Render the source title and the full stored passage inside the modal. -->
     <h2 id="source-title"></h2><p id="source-text" class="source-text"></p>
+  <!-- End the citation viewer. -->
   </dialog>
+<!-- Finish the chat page body. -->
 </body>
+<!-- Close the proposal-linked chat document. -->
 </html>

@@ -1,89 +1,178 @@
+<!-- Select standards-mode HTML for the proposal page. -->
 <!doctype html>
+<!-- Declare English as the document language for assistive tools. -->
 <html lang="en">
+<!-- Set up document metadata and the ordered browser dependencies. -->
 <head>
+  <!-- Decode address, façade, and source text as UTF-8. -->
   <meta charset="utf-8">
+  <!-- Match the layout viewport to the device width. -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- Name the main proposal page in the tab and browser history. -->
   <title>Proposal review · LandmarkersAI</title>
+  <!-- Load the shared Desk layout and typography. -->
   <link rel="stylesheet" href="/assets/styles.css">
+  <!-- Load same-origin request and formatting helpers after parsing the document. -->
   <script defer src="/assets/common.js"></script>
+  <!-- Install the shared comparison renderer before the main page uses it. -->
   <script defer src="/assets/precedents.js"></script>
+  <!-- Load form handling, snapshot rendering, and the chat-window handoff. -->
   <script defer src="/assets/main.js"></script>
+<!-- Finish declaring the page dependencies. -->
 </head>
+<!-- Begin the visible proposal interface. -->
 <body>
+  <!-- Group the shared brand and product name in the top banner. -->
   <header class="mast">
+    <!-- Align header content with the main Desk column. -->
     <div class="mast-inner">
+      <!-- Show the LandmarkersAI wordmark with an independently styled suffix. -->
       <span class="wordmark">Landmarkers<span>AI</span></span>
+      <!-- Identify the application as the NYC landmarks research desk. -->
       <span class="mast-label">NYC landmarks research desk</span>
+    <!-- Finish the aligned banner content. -->
     </div>
+  <!-- End the site header before the main workspace. -->
   </header>
+  <!-- Group the proposal workflow in the page's main landmark. -->
   <main class="desk">
+    <!-- Introduce the proposal task and research purpose. -->
     <header class="page-intro">
+      <!-- Give the main view its primary heading. -->
       <h1>Proposal review</h1>
+      <!-- Explain the model's review-pathway estimate and the available evidence. -->
       <p>Estimate the review pathway for work on a New York City property and inspect the evidence behind the report.</p>
+    <!-- End the introduction before displaying runtime status. -->
     </header>
+    <!-- Group the current mode with navigation to the independent historical example. -->
     <div class="desk-mode-row">
+      <!-- Open the Walton case in a separate tab with no opener access. -->
       <a class="case-link" href="/precedent-example" target="_blank" rel="noopener">View a historical case · 711 Walton Avenue ↗</a>
+      <!-- Announce connection status until the Desk configuration supplies a mode. -->
       <p id="environment" class="environment" role="status">Connecting to the research desk…</p>
+    <!-- End the status and archive navigation row. -->
     </div>
+    <!-- Arrange inputs and model output in the responsive two-column layout. -->
     <div class="desk-grid">
+      <!-- Connect the proposal input region to its accessible heading. -->
       <section class="card proposal" aria-labelledby="proposal-title">
+        <!-- Label the area in which the user supplies property and work. -->
         <h2 id="proposal-title">Property and work</h2>
+        <!-- Group the address and proposal so Enter and the submit button use one handler. -->
         <form id="proposal-form">
+          <!-- Associate the address field's visible label with its input ID. -->
           <label for="address">Property address</label>
+          <!-- Accept a required street address up to 320 characters after session setup. -->
           <input id="address" name="address" type="text" maxlength="320" autocomplete="street-address" required disabled>
+          <!-- Associate the proposed-work label with its multiline input. -->
           <label for="work">Proposed work</label>
+          <!-- Accept up to 4,000 characters of required work detail after startup. -->
           <textarea id="work" name="proposed_work" rows="5" maxlength="4000" required disabled></textarea>
+          <!-- Group the submit and demo-restore actions together. -->
           <div class="actions">
+            <!-- Keep analysis disabled until the Desk session is ready. -->
             <button id="analyze" class="primary" type="submit" disabled>Analyze proposal</button>
+            <!-- Expose sample restoration only when the script selects demo mode. -->
             <button id="sample" type="button" class="text-button" hidden>Restore sample</button>
+          <!-- End the proposal action row. -->
           </div>
+        <!-- Finish the fields submitted as one proposal. -->
         </form>
+      <!-- Close the input card before the adjacent result card. -->
       </section>
+      <!-- Make the prediction a separate named result region. -->
       <section class="card result" aria-labelledby="result-title">
+        <!-- Label the pathway output for readers and assistive technology. -->
         <h2 id="result-title">Predicted review pathway</h2>
+        <!-- Provide instructions and announce analyzing or failed states. -->
         <p id="analysis-state" class="state" role="status">Enter a property and proposed work to see the model result.</p>
+        <!-- Reserve space for result fields and reveal them only after analysis. -->
         <div id="result-body" hidden>
+          <!-- Provide a target for the translated staff or commission label. -->
           <p id="pathway" class="route"></p>
+          <!-- Group the hearing probability and threshold as labeled numeric measurements. -->
           <dl class="metrics">
+            <!-- Associate the displayed probability with its unit and meaning. -->
             <div><dt>Hearing probability</dt><dd id="score"></dd></div>
+            <!-- Associate the model's decision cutoff with its displayed value. -->
             <div><dt>Decision threshold</dt><dd id="threshold"></dd></div>
+          <!-- End the prediction metrics group. -->
           </dl>
+          <!-- Reserve a place for the returned operating mode or its missing-state note. -->
           <p id="mode-note" class="small"></p>
+          <!-- Collect model limitations and partial-service warnings when present. -->
           <ul id="warnings" class="warning-list" hidden></ul>
+          <!-- Identify who makes the official review-pathway determination. -->
           <p class="small">The model estimates a review pathway. The NYC Landmarks Preservation Commission makes the official determination.</p>
+        <!-- Finish the initially hidden result content. -->
         </div>
+      <!-- End the prediction card. -->
       </section>
+    <!-- Close the two-column input and prediction layout. -->
     </div>
+    <!-- Reserve a named comparison region, visible once an analysis returns. -->
     <section id="precedents" class="card precedents" aria-labelledby="precedents-title" hidden>
+      <!-- Identify the area where historical records can be compared. -->
       <h2 id="precedents-title">Compare precedents</h2>
+      <!-- Let the renderer insert the returned comparison cards here. -->
       <div id="precedents-content"></div>
+    <!-- End the precedent comparison section. -->
     </section>
+    <!-- Connect the linked-chat controls to their visible section heading. -->
     <section class="chat-link" aria-labelledby="research-title">
+      <!-- Keep the chat action description together inside the callout. -->
       <div>
+        <!-- Label this chat as a follow-up to the current analysis. -->
         <h2 id="research-title">Ask about this result</h2>
+        <!-- Describe the questions supported by the linked chat. -->
         <p>Explore the prediction, cited sources, and questions for a reviewer.</p>
+      <!-- End the explanatory part of the chat callout. -->
       </div>
+      <!-- Group the separate-window and embedded chat options. -->
       <div class="actions">
+        <!-- Open a separate chat only for a saved analysis; hide the decorative arrow from screen readers. -->
         <button class="primary" id="chat-open" type="button" disabled>Open chat window <span aria-hidden="true">↗</span></button>
+        <!-- Offer the same conversation in the current page when a popup is inconvenient. -->
         <button class="light-link" id="chat-dock" type="button" disabled>Open in this page</button>
+      <!-- End the chat action group. -->
       </div>
+    <!-- End the linked-chat callout. -->
     </section>
+    <!-- Reserve a named region for sources, report, and processing status. -->
     <section id="details" class="card details" aria-labelledby="evidence-title" hidden>
+      <!-- Label the evidence area before any disclosures. -->
       <h2 id="evidence-title">Evidence and report</h2>
+      <!-- Mount one disclosure for every retrieved excerpt here. -->
       <div id="sources"></div>
+      <!-- Group the generated report behind a native disclosure. -->
       <details class="disclosure">
+        <!-- Label the report as preliminary in its interactive heading. -->
         <summary>Generated report · preliminary</summary>
+        <!-- Mount the formatted report text here. -->
         <div id="report" class="report"></div>
+      <!-- End the generated-report disclosure. -->
       </details>
+      <!-- Keep service availability in a separate disclosure from the report. -->
       <details class="disclosure">
+        <!-- Label the component-status disclosure. -->
         <summary>Service status</summary>
+        <!-- Mount the paired component names and statuses here. -->
         <dl id="component-status" class="services"></dl>
+      <!-- End the service-status disclosure. -->
       </details>
+    <!-- End the evidence and report region. -->
     </section>
+  <!-- End the main page workflow before its floating drawer. -->
   </main>
+  <!-- Reserve a labeled complementary panel that can host embedded chat. -->
   <aside id="chat-drawer" class="drawer" aria-label="Research chat panel" hidden>
+    <!-- Give the drawer an identifiable title and a close control. -->
     <header class="drawer-bar"><span>Research chat panel</span><button id="drawer-close" class="text-button" type="button">Close panel</button></header>
+    <!-- Load the same chat application into this titled iframe when the drawer opens. -->
     <iframe id="chat-frame" title="Linked research chat"></iframe>
+  <!-- End the drawer panel. -->
   </aside>
+<!-- Finish the visible proposal interface. -->
 </body>
+<!-- Close the main proposal document. -->
 </html>

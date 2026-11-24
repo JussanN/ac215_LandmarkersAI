@@ -1,9 +1,17 @@
 # Lightweight test environment. Vertex, Chroma, and Gemini stay at mocked boundaries.
+# Install the API framework used to construct the orchestrator routes in the contract tests.
 fastapi==0.141.1
+# Use the same validation behavior for the proposal and response models throughout this test environment.
 pydantic==2.13.4
+# Supply the HTTPX transport used by the FastAPI test client.
 httpx==0.28.1
+# Provide the HTTP API used by the gateway to reach its resolver and retrieval dependencies.
 requests==2.34.2
+# Provide the Google credential and request types imported by the gateway even when authentication is mocked.
 google-auth==2.62.2
+# Make the storage client available to the model input preparation code imported during the tests.
 google-cloud-storage==3.17.1
+# Make the DataFrame implementation used by the model feature preparation imports available in the test process.
 pandas==2.2.3
+# Measure the exercised lines and branches and export the focused API coverage results.
 coverage==7.17.3

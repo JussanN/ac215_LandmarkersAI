@@ -27,6 +27,23 @@ COLLECTION_NAME = "nyc_landmarks"  # Use the same collection name when the chunk
 DEFAULT_TOP_K = 3  # Provide the default retrieval count for callers that use this setting; callers can choose another count.
 
 # Preserve the entire prompt literally. Its individual instructions are explained in the review guide.
+# The following notes describe the literal in order and preserve the exact text passed to its reader.
+# Literal line 1. Open the literal supplied to the report model.
+# Literal line 2. Assign the model the role of an NYC LPC rules and permit researcher.
+# Literal line 3. Restrict its evidence to retrieved chunks.
+# Literal line 4. Exclude outside knowledge and unsupported assumptions.
+# Literal line 6. Introduce the procedure for answering an individual query.
+# Literal line 7. Read both the regulatory and permit evidence.
+# Literal line 8. Select passages relevant to this proposal.
+# Literal line 9. Compose the answer using only those passages.
+# Literal line 10. Specify the exact response to use when the retrieved records are insufficient.
+# Literal line 11. Set a professional tone for the generated response.
+# Literal line 12. Ask for the supplied Title 63 sections and historical docket identifiers.
+# Literal line 14. Introduce the final constraints on generation.
+# Literal line 15. Keep the claimed expertise bounded by available sources.
+# Literal line 16. Forbid unsupported docket numbers or rules.
+# Literal line 17. Keep the answer concise while covering the pertinent records.
+# Literal line 18. Close the prompt without adding characters to its value.
 SYSTEM_INSTRUCTION = """
 You are an AI assistant specialized in New York City Landmarks Preservation Commission (LPC) rules and historical permit precedents. 
 Your responses are based solely on the information provided in the text chunks given to you. 

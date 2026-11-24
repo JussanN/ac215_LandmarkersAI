@@ -1,57 +1,63 @@
-# Run Liam's MS4 Research Desk
+# Run the live LandmarkersAI Research Desk
 
-[Review the three saved live runs and their chat transcripts](../../evidence/milestone4/research-desk-live/README.md). This option needs no cloud account or running services.
+[Follow one proposal through the annotated code](READ_THE_CODE.md)
 
-## Start a fresh copy
-
-Use WSL or Linux with Git, Python 3, uv (able to run Python 3.12), GNU timeout, the Google Cloud CLI, and a running Docker engine. Your Google account needs project access to read the deployed model metadata and GCS artifacts, invoke the existing Vertex prediction endpoint, and generate the RAG report with Gemini. Use your own identity. The team's service account key and Liam's local credentials are unnecessary.
+Start the application from the repository root in WSL or Linux.
 
 ```bash
-git clone --single-branch --branch feature/liam-m4-research-desk \
-  https://github.com/JussanN/ac215_LandmarkersAI.git LandmarkersAI-liam-review &&
-cd LandmarkersAI-liam-review
+# Start the live stack with the default foreground action.
+bash scripts/m4-compose.sh
 ```
 
-If you already cloned into that directory, reuse it. From that review checkout run `git pull --ff-only` on the named branch.
+Wait for startup, then open <http://127.0.0.1:18100/>. For the API documentation, open <http://127.0.0.1:18080/docs>. The shell launcher verifies the classifier schema and runs one Docker Compose project, `landmarkers-ms4`, using the root `docker-compose.yml`. Leave this terminal running. For detached mode use `bash scripts/m4-compose.sh up -d`.
 
-For a quick UI walkthrough of the saved 17 King example, run `bash scripts/m4-research-desk.sh demo` from the checkout and open <http://127.0.0.1:18100/>. This mode uses scripted answers and a saved prediction; changing the proposal requires live mode. Stop demo mode with Ctrl+C before starting the live stack.
+## First use on a teammate's computer
 
-For live mode, if this is your first time authenticating on this machine:
+Install Docker Engine with Compose v2 or enable Docker Desktop's WSL integration. Install Python 3 and the Google Cloud CLI in the shell where you run the launcher. The project is `apcomp-215-508000`. Each teammate uses their own authorized account with access to the existing Vertex deployment, its model artifacts, prepared datasets, pinned RAG snapshot and Gemini models.
 
 ```bash
+# Select the CLI identity used to verify the deployed model and its schema.
 gcloud auth login
+# Create the local application credentials that Compose mounts for the services.
 gcloud auth application-default login
 ```
 
-## Terminal 1 · run the local services
+The launcher verifies the model using the CLI identity and mounts the application credential file read-only for the cloud clients inside Docker. If your ADC file is in a custom location, set `LANDMARKERS_ADC_FILE` to its absolute host path. Keep credentials outside the repository. Stop older local copies of these four services using their original terminals before the first start. The new stack publishes loopback ports 18100, 18080, 18000 and 18001.
 
-From the repo root, run:
+## Runtime
+
+| Container | Connection |
+|---|---|
+| Research Desk | The browser sends proposals and questions to the same origin on port 18100. The gateway sends proposals to `http://orchestrator:8080/analyze`. |
+| Orchestrator | Calls `http://property_resolver:8000/resolve`, the team's existing Vertex classifier, and `http://rag_service:8001/query`. Passes the prediction and original proposal to RAG. |
+| Property resolver | Serves lookups locally and calls NYC GeoSearch for address data. |
+| RAG | Restores the pinned GCS snapshot at startup, opens embedded Chroma in the container, retrieves rule and permit passages locally, and calls Gemini to generate the report. |
+
+Docker may take several minutes to build images on first use. The RAG service restores a verified snapshot into its container. The embedding model is downloaded on first retrieval and cached in a named volume. Live analysis and chat use the existing cloud services and can incur charges. Scaling, deployment and retraining are outside this local launcher.
+
+## Verify your checkout
+
+In a second terminal at the repository root, run:
 
 ```bash
-bash scripts/ms4-desk/run.sh all
+# Display each container’s state before probing its endpoints.
+bash scripts/m4-compose.sh status
+# Check health, historical examples and local retrieval without submitting a proposal.
+bash scripts/m4-compose.sh check
 ```
 
-Leave this terminal running. It starts local Docker RAG on 18001, the resolver on 18000, the orchestrator on 18080, and the live Research Desk on 18100. The launcher checks the existing Vertex deployment and retrieves the model schema. First startup may create a Python environment and restore the Chroma snapshot from GCS. Wait for the RAG ready message and the Uvicorn listener on 18100.
+The check exercises the live UI configuration, the historical case page and data, the service health endpoints, and a local retrieval. Expect four running services, a ready embedded index (the pinned snapshot contains 21,127 records), and at least one rule and one permit result. The check submits no classifier prediction or Gemini generation. It cannot establish whether a live model call will succeed.
 
-## Terminal 2 · check readiness
+1. **Window case.** On the main page, enter `17 King Street, New York, NY` and `Replace existing wood windows with double-hung aluminum windows`. Open Service status. Expect prediction and retrieval to be available and the report to be generated. Open one source, then open the chat and ask “Which retrieved passage supports the report?” Verify it uses this address and result. A partial or unavailable answer counts as degraded even if HTTP returned 200.
+2. **Door cases.** Open <http://127.0.0.1:18100/assets/door-check.html>. Select **Run two live analyses** once. The tool compares the door proposals for 420 West 45th Street with and without “on the front facade” and can save the results. Inspect the classifier limitation on the full proposal, the retrieved sources, generated report and precedent comparison for each. These are two live proposals. A retry may issue an additional classifier call.
+3. **Historical view.** Open <http://127.0.0.1:18100/precedent-example> to inspect the separately labeled archived 711 Walton Avenue case. A retrieved permit at a different address is a comparison case; check its scope and source.
 
-From the same repo root, run:
+For a TA or team walkthrough, record the branch commit, result status and one source excerpt with the UI screenshot. Keep the original prediction and any partial service status visible.
 
-```bash
-bash scripts/ms4-desk/run.sh check
-```
+## Troubleshooting and shutdown
 
-This checks that all services answer, the historical page loads and the RAG container can refresh its own credentials. It warms local retrieval and requires at least one rule and permit match. It does not submit any proposal or chat question. If Docker times out in WSL, confirm Docker Desktop is running and WSL integration is enabled for this distribution, then rerun the check.
-
-## See a result
-
-- For the ordinary UI, open <http://127.0.0.1:18100/>.
-- To compare the two live door inputs, open <http://127.0.0.1:18100/assets/door-check.html> and select **Run two live analyses** once. Then save the result as JSON. This submits two proposals. A retry may trigger an additional provider call.
-- For the standalone historical window case, open <http://127.0.0.1:18100/precedent-example>.
-- To run the regression tests without submitting analyses, use `bash scripts/ms4-desk/run.sh test` after the gateway environment is set up.
-
-For a manual window test, use **17 King Street, New York, NY** and **Replace existing wood windows with double-hung aluminum windows**. For each live result, expand **Service status** and check for an available prediction, available retrieval and a generated report. Network or provider errors can yield partial results even when the local API responds with HTTP 200.
-
-The full door proposal should display the classifier's front-façade limitation. Both door proposals retain their full text for evidence retrieval. The historical permit and archived comparison cards describe their own scopes. Use the retrieved passages to assess the generated explanation.
-
-Stop the local services with Ctrl+C in terminal 1. The existing team Vertex endpoint has a separate lifecycle; coordinate any cloud changes with the team.
+- For startup failures, use `bash scripts/m4-compose.sh status` and `bash scripts/m4-compose.sh logs`. Docker health checks delay downstream services until their dependencies are ready.
+- If the schema verifier reports a changed Vertex deployment, compare the active model and its registered schema before using the front-facade adapter. Shortening the proposal is unnecessary.
+- If a report is unavailable, inspect the RAG log and the retrieval check. If a council role hits a quota limit, the chat shows partial status. Retain the prediction and evidence that actually returned.
+- To stop the project and preserve its cache, use `bash scripts/m4-compose.sh down`. Existing Vertex deployments have a separate lifecycle.
+- For the saved offline walkthrough on the same port, stop the live project, then run `bash scripts/m4-research-desk.sh demo`.

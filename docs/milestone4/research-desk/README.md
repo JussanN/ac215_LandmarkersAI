@@ -1,6 +1,8 @@
 # LandmarkersAI Research Desk
 
-A local prediction page and research chat for the AC215 Milestone 4 application. The desk runs at **http://127.0.0.1:18100**. In live mode the proposal goes to Liam’s existing orchestrator at **http://127.0.0.1:18080/analyze**. The independent frontend lets Jussan develop the team’s UI while Liam tests the backend and council.
+[Follow one proposal through the annotated code](READ_THE_CODE.md)
+
+Research Desk is the browser UI for the integrated MS4 application. From the repository root, start the four live containers with `bash scripts/m4-compose.sh` and open <http://127.0.0.1:18100/>. The gateway calls the local orchestrator over the Compose network. See [team setup, readiness checks, and three verification cases](TEAM_RUN.md).
 
 ![Prediction, session-bound chat and multi-model review](architecture.png)
 
@@ -11,35 +13,44 @@ The editable diagram is [architecture.svg](architecture.svg).
 From the repository root in WSL:
 
 ```bash
+# Exercise the Desk’s tests using local fixtures.
 bash scripts/m4-research-desk.sh test
+# Launch the saved 17 King example so the UI can be explored offline.
 bash scripts/m4-research-desk.sh demo
 ```
 
-The launcher uses the existing MS4 gateway venv if its imports are present, otherwise it uses `uv` with the service requirements. Set `DESK_PYTHON` to select a prepared Python 3.12+ executable. This prototype supports one worker. `DESK_PORT` changes the desk port.
+The default launcher uses Python 3.12 and the service’s committed `uv.lock`. Live mode and the test suite install the `live` extra for the Gemini SDK. The live image uses the same lockfile. Set `DESK_PYTHON` only when you want to use an already prepared interpreter and manage its dependencies yourself. This prototype supports one worker. `DESK_PORT` changes the desk port.
 
 For a containerized **demo** the equivalent foreground command is:
 
 ```bash
+# Build and run the standalone demo using its separate Compose definition.
 docker compose -f compose.liam-research-desk.yml up --build
 ```
 
-Run one of these options at a time on port 18100. The separate Compose file packages this desk’s offline demo. The team’s full-stack Compose, CI and MS5 deployment are separate integration tasks.
+Run one of these options at a time on port 18100. The separate demo file serves the saved case. The team launcher uses the root `docker-compose.yml` for live analysis.
 
 1. Select **Analyze proposal** on the supplied 17 King Street case. The replay should show staff review, approximately **0.667%** commission-hearing probability and **3.103%** threshold.
 2. Open the chat window. Click **Explain this prediction**. Switch to **Council** and type “Which permit examples were retrieved, and how closely do they match my proposal?” Open the cited excerpts and individual findings.
 3. Edit the work in the main window while the chat is open. The old conversation disconnects. In demo, restore the exact sample and analyze again. In live mode, submit the edited work to obtain a fresh result.
 4. Use **Open in this page** for a side panel or if the browser blocks popups. Browsers that disable separate-window sizing may open the chat in a new tab.
 
-## Run against your MS4 services and Vertex
+## Run individual services for development
 
 Commands below assume the existing local RAG, property resolver, gateway and GCP Application Default Credentials used in Liam’s successful MS4 capture. In a new terminal check the services:
 
 ```bash
+# Enter the checkout that contains the manual startup scripts.
 cd "$HOME/projects/LandmarkersAI-m4-liam"
+# Check RAG, resolver and orchestrator in order.
 for port in 18001 18000 18080; do
+# Print the port so the next response has a service identifier.
   echo "$port"
+# Call that service’s health route with a ten-second limit and identify any failed check.
   curl -fsS --max-time 10 "http://127.0.0.1:$port/health" || echo "Check service on $port"
+# Separate adjacent health responses in the terminal.
   echo
+# Finish after all three upstream ports have been checked.
 done
 ```
 
@@ -48,7 +59,9 @@ If they are running, go straight to terminal C. A successful gateway health chec
 **Terminal A, if RAG is stopped**
 
 ```bash
+# Enter the project checkout before launching the RAG container.
 cd "$HOME/projects/LandmarkersAI-m4-liam"
+# Restore and serve the pinned local index for the manual three-terminal setup.
 bash scripts/m4-run-rag-local.sh
 ```
 
@@ -57,7 +70,9 @@ The existing branch script builds the RAG image and restores its configured Chro
 **Terminal B, if the resolver and orchestrator are both stopped**
 
 ```bash
+# Use the project that contains the resolver and orchestrator.
 cd "$HOME/projects/LandmarkersAI-m4-liam"
+# Start the resolver and orchestrator together using host-local URLs.
 bash scripts/m4-desk-upstream.sh
 ```
 
@@ -66,15 +81,25 @@ This starts the original MS4 resolver and orchestrator on ports 18000 and 18080.
 **Terminal C, live web app**. Stop any demo already listening on 18100 first. These example model IDs use two different Google models. Access depends on your project, region and quota. You can substitute models your project already serves. The model IDs do not change the Vertex endpoint for CatBoost.
 
 ```bash
+# Enter the repository containing the Desk launcher.
 cd "$HOME/projects/LandmarkersAI-m4-liam"
+# Select the Google Cloud project used by the Desk.
 export DESK_PROJECT=apcomp-215-508000
+# Select the global location for its Gemini requests.
 export DESK_LOCATION=global
+# Point the Desk’s proposal requests at the orchestrator running on this host.
 export DESK_ANALYZE_URL=http://127.0.0.1:18080/analyze
+# Choose the model that reads and selects evidence passages.
 export DESK_ANALYST_MODEL=gemini-3.1-flash-lite
+# Choose the model that interprets the saved classifier result.
 export DESK_REVIEWER_MODEL=gemini-3.5-flash
+# Assign the model that challenges the initial reviewers.
 export DESK_CRITIC_MODEL=gemini-3.5-flash
+# Assign the model that reconciles the findings into a final answer.
 export DESK_CHAIR_MODEL=gemini-3.5-flash
+# Request the specified thinking level for the chair’s provider call.
 export DESK_CHAIR_THINKING_LEVEL=HIGH
+# Start the Desk in live mode with those settings.
 bash scripts/m4-research-desk.sh live
 ```
 
@@ -114,9 +139,14 @@ One Council question uses up to four generation requests. Quick uses one. Follow
 Open a second terminal while the desk is running:
 
 ```bash
+# Enter the checkout that contains the evaluator and sample fixture.
 cd "$HOME/projects/LandmarkersAI-m4-liam"
+# Create the parent for local evaluation output.
 mkdir -p var/milestone4
+# Allocate a fresh evaluation directory so earlier results are preserved.
 run_dir=$(mktemp -d "$PWD/var/milestone4/desk-eval-XXXXXX")
+# Run the Research Desk evaluation.
+# Write the scored output and a separate blinded review file to this run directory.
 python3 scripts/m4-eval-research-desk.py \
   --output "$run_dir/comparison.json" --blind-output "$run_dir/blind-review.json"
 ```
@@ -126,8 +156,12 @@ This demo run makes one saved analysis, asks three questions in both modes, chec
 **Native popup and drawer check**, with the **demo server** running:
 
 ```bash
+# Install the browser testing dependency under the local milestone directory.
 npm install --prefix var/milestone4/desk-browser playwright
+# Download the Chromium browser used by the Playwright checks.
 var/milestone4/desk-browser/node_modules/.bin/playwright install chromium
+# Expose the local Playwright installation to Node for this command.
+# Exercise the popup, evidence display and browser session behavior.
 NODE_PATH="$PWD/var/milestone4/desk-browser/node_modules" \
   node services/research_desk/tests/browser_demo.cjs
 ```
@@ -141,12 +175,19 @@ The two HTML views and their CSS live under `services/research_desk/ui/`. The te
 To review this increment before sharing:
 
 ```bash
+# Stage the original standalone prototype and its service directory.
+# Include the project documentation and Desk entry point.
+# Include the manual upstream launcher and evaluation tool.
 git add -- compose.liam-research-desk.yml services/research_desk \
   docs/milestone4/research-desk scripts/m4-research-desk.sh \
   scripts/m4-desk-upstream.sh scripts/m4-eval-research-desk.py
+# Check the staged patch for whitespace errors.
 git diff --cached --check
+# Review which files the original prototype commit would record.
 git diff --cached --stat
+# Save the staged prototype as a Git commit.
 git commit -m "Add linked prediction and multi-model research chat prototype"
+# Publish the feature branch and set its upstream tracking reference.
 git push -u origin feature/liam-m4-research-desk
 ```
 
