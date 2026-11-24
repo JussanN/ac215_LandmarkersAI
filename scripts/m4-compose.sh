@@ -56,14 +56,48 @@ case $action in
 # Finish validating the command line.
 esac
 
-# Resolve a relative credential path from the caller's directory before changing directories.
-# Select the credential mount and the Unix identity the Desk and gateway should run under.
-# Prefer the launcher's ADC override, then older overrides, then the gcloud config directory.
-adc=${LANDMARKERS_ADC_FILE:-${M4_ADC_FILE:-${GOOGLE_APPLICATION_CREDENTIALS:-${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json}}}
-# Resolve a relative credential path while the caller's working directory is still current.
-if [[ $adc != /* ]]; then adc="$PWD/$adc"; fi
-# Expose that absolute path for interpolation of the Compose credential mount.
+# Select the Application Default Credentials file.
+if [[ -n "${LANDMARKERS_ADC_FILE:-}" ]]; then
+    # Use an explicitly provided path.
+    adc="$LANDMARKERS_ADC_FILE"
+
+elif [[ -n "${M4_ADC_FILE:-}" ]]; then
+    # Support the older project-specific override.
+    adc="$M4_ADC_FILE"
+
+elif [[ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]]; then
+    # Support the standard Google credentials override.
+    adc="$GOOGLE_APPLICATION_CREDENTIALS"
+
+elif [[ "$(uname -s)" == MINGW* ||
+        "$(uname -s)" == MSYS* ||
+        "$(uname -s)" == CYGWIN* ]]; then
+    # Locate the ADC file used by Google Cloud SDK on Windows Git Bash.
+    gcloud_config_dir="$(gcloud info --format='value(config.paths.global_config_dir)')"
+    adc="$(cygpath -u "$gcloud_config_dir")/application_default_credentials.json"
+
+else
+    # Use the standard ADC path on Linux and macOS.
+    adc="${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json"
+fi
+
+# Convert a relative path to an absolute path.
+if [[ "$adc" != /* ]]; then
+    adc="$PWD/$adc"
+fi
+
+# Export the path so Docker Compose can mount it into the containers.
 export LANDMARKERS_ADC_FILE="$adc"
+
+# Stop if the credential file is missing or unreadable.
+if [[ ! -f "$LANDMARKERS_ADC_FILE" ||
+      ! -r "$LANDMARKERS_ADC_FILE" ]]; then
+    echo "ADC file was not found or is not readable:" >&2
+    echo "$LANDMARKERS_ADC_FILE" >&2
+    echo "Run: gcloud auth application-default login" >&2
+    exit 1
+fi
+
 # Read the host user's numeric ID for the container user setting.
 LANDMARKERS_UID=$(id -u)
 # Read the host user's primary group ID for the corresponding group setting.

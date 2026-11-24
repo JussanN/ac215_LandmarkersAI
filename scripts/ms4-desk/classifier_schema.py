@@ -17,6 +17,8 @@ import sys
 # Stage the verified schema on the target filesystem before atomic replacement.
 import tempfile
 
+import shutil
+
 # Select the shared GCP project for registry reads.
 PROJECT = "apcomp-215-508000"
 # Select the region that hosts the verified classifier.
@@ -36,11 +38,17 @@ TARGET = Path("var/milestone4/420-verified-schema.json")
 # Name the facade token checked against both vocabulary and trained columns.
 FRONT = "facade_locations_front_facade"
 
+# Use the Windows command launcher when running from Git Bash.
+GCLOUD = shutil.which("gcloud.cmd") or shutil.which("gcloud")
+
+if GCLOUD is None:
+    raise FileNotFoundError("Google Cloud CLI executable was not found.")
+
 
 # Run read-only gcloud metadata and storage commands in the selected project.
 def read_cloud(*args):
     # Run the CLI without prompting and target the shared project explicitly.
-    result = subprocess.run(["gcloud", *args, f"--project={PROJECT}", "--quiet"],
+    result = subprocess.run([GCLOUD, *args, f"--project={PROJECT}", "--quiet"],
                             # Capture output and limit the wait for a metadata operation.
                             capture_output=True, text=True, timeout=50)
     # Detect a failed cloud lookup before interpreting stdout as JSON.

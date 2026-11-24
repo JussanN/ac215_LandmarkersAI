@@ -296,3 +296,49 @@ dialog h2 { margin-bottom: .65rem; overflow-wrap: anywhere; }
   .record-facts dd + dt { margin-top: .7rem; }
 /* Finish the small-screen adjustments. */
 }
+
+/* User-friendly prediction summary. */
+.probability-summary {
+  border-block: 1px solid var(--line);
+  padding-block: .8rem;
+  margin-bottom: 1rem;
+}
+
+.metric-label {
+  color: var(--muted);
+  font-size: .9rem;
+  margin-bottom: .15rem;
+}
+
+.metric-value {
+  font-size: 1.65rem;
+  font-weight: 650;
+  margin: 0;
+}
+
+.explanation {
+  margin-top: 1rem;
+}
+
+.explanation h3 {
+  font-size: 1rem;
+  margin-bottom: .35rem;
+}
+
+.explanation p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.technical-details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.technical-details summary {
+  font-size: .9rem;
+}
+
+.technical-details .small {
+  margin-top: .5rem;
+}

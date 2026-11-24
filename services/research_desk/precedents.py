@@ -280,7 +280,7 @@ def build_comparison(snapshot):
         # Append Walton after the live retrieved records.
         cards.append(card)
         # Label Walton as a separate archived hearing.
-        summary += " The separate Walton Avenue illustration comes from a curated historical hearing."
+        # summary += " The separate Walton Avenue illustration comes from a curated historical hearing."
     # Detect when the vocabulary cannot identify any proposed architectural feature.
     if not requested:
         # Explain the resulting limitation to the comparison user.

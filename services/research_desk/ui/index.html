@@ -28,8 +28,8 @@
     <div class="mast-inner">
       <!-- Show the LandmarkersAI wordmark with an independently styled suffix. -->
       <span class="wordmark">Landmarkers<span>AI</span></span>
-      <!-- Identify the application as the NYC landmarks research desk. -->
-      <span class="mast-label">NYC landmarks research desk</span>
+      <!-- Identify the application as the NYC Landmarks Preservation Commission AI Agent. -->
+      <span class="mast-label">NYC Landmarks Preservation Commission AI Agent</span>
     <!-- Finish the aligned banner content. -->
     </div>
   <!-- End the site header before the main workspace. -->
@@ -46,8 +46,6 @@
     </header>
     <!-- Group the current mode with navigation to the independent historical example. -->
     <div class="desk-mode-row">
-      <!-- Open the Walton case in a separate tab with no opener access. -->
-      <a class="case-link" href="/precedent-example" target="_blank" rel="noopener">View a historical case · 711 Walton Avenue ↗</a>
       <!-- Announce connection status until the Desk configuration supplies a mode. -->
       <p id="environment" class="environment" role="status">Connecting to the research desk…</p>
     <!-- End the status and archive navigation row. -->
@@ -82,29 +80,36 @@
       </section>
       <!-- Make the prediction a separate named result region. -->
       <section class="card result" aria-labelledby="result-title">
-        <!-- Label the pathway output for readers and assistive technology. -->
-        <h2 id="result-title">Predicted review pathway</h2>
-        <!-- Provide instructions and announce analyzing or failed states. -->
-        <p id="analysis-state" class="state" role="status">Enter a property and proposed work to see the model result.</p>
-        <!-- Reserve space for result fields and reveal them only after analysis. -->
+        <h2 id="result-title">Estimated review pathway</h2>
+
+        <p id="analysis-state" class="state" role="status">
+          Enter a property and proposed work to see the model result.
+        </p>
+
         <div id="result-body" hidden>
-          <!-- Provide a target for the translated staff or commission label. -->
           <p id="pathway" class="route"></p>
-          <!-- Group the hearing probability and threshold as labeled numeric measurements. -->
-          <dl class="metrics">
-            <!-- Associate the displayed probability with its unit and meaning. -->
-            <div><dt>Hearing probability</dt><dd id="score"></dd></div>
-            <!-- Associate the model's decision cutoff with its displayed value. -->
-            <div><dt>Decision threshold</dt><dd id="threshold"></dd></div>
-          <!-- End the prediction metrics group. -->
-          </dl>
-          <!-- Reserve a place for the returned operating mode or its missing-state note. -->
-          <p id="mode-note" class="small"></p>
-          <!-- Collect model limitations and partial-service warnings when present. -->
+
+          <div class="probability-summary">
+            <p class="metric-label">Estimated chance of Commission hearing</p>
+            <p id="score" class="metric-value"></p>
+            <p id="probability-level" class="small"></p>
+          </div>
+
+          <section class="explanation" aria-labelledby="why-result-title">
+            <h3 id="why-result-title">Why this result?</h3>
+            <p id="why-result"></p>
+          </section>
+
+          <details class="technical-details">
+            <summary>How was this estimated?</summary>
+            <p id="threshold-note" class="small"></p>
+          </details>
+
           <ul id="warnings" class="warning-list" hidden></ul>
-          <!-- Identify who makes the official review-pathway determination. -->
-          <p class="small">The model estimates a review pathway. The NYC Landmarks Preservation Commission makes the official determination.</p>
-        <!-- Finish the initially hidden result content. -->
+
+          <p class="small">
+            This is an estimate only. The NYC Landmarks Preservation Commission makes the official determination.
+          </p>
         </div>
       <!-- End the prediction card. -->
       </section>

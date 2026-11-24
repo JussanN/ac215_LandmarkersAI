@@ -133,18 +133,51 @@
     document.documentElement.dataset.analysisId = snapshot.analysis_id;
     // Clear the prior loading message after the response arrives.
     el("analysis-state").textContent = "";
-    // Translate the recorded pathway label for the main result.
+    // Display the user-facing review pathway.
     el("pathway").textContent = route(snapshot.pathway);
-    // Format the returned commission-hearing fraction.
+
+    // Display the estimated chance of Commission hearing.
     el("score").textContent = percent(snapshot.probability);
-    // Format the decision threshold alongside the score.
-    el("threshold").textContent = percent(snapshot.threshold);
-    // Choose how to explain the model's operating mode.
-    el("mode-note").textContent = snapshot.mode_label ?
-      // Show its actual label and point the user to the returned threshold.
-      "Reported operating mode: " + snapshot.mode_label + ". The returned threshold is shown above." :
-      // Report that the service omitted a label when none was returned.
-      "The service did not return an operating-mode label.";
+
+    // Describe the probability in plain language.
+    const probability = snapshot.probability;
+    const threshold = snapshot.threshold;
+
+    let probabilityLevel = "Unavailable";
+
+    if (typeof probability === "number" && Number.isFinite(probability)) {
+      probabilityLevel = probability < 0.01
+        ? "Low likelihood"
+        : probability < 0.05
+          ? "Moderate likelihood"
+          : "Higher likelihood";
+    }
+
+    el("probability-level").textContent = probabilityLevel;
+
+    // Explain why the model selected the pathway.
+    if (
+      typeof probability === "number" &&
+      Number.isFinite(probability) &&
+      typeof threshold === "number" &&
+      Number.isFinite(threshold)
+    ) {
+      const belowThreshold = probability < threshold;
+
+      el("why-result").textContent = belowThreshold
+        ? "The estimated chance of a Commission hearing is below the model’s review cutoff, so this proposal was classified as likely Staff review."
+        : "The estimated chance of a Commission hearing meets or exceeds the model’s review cutoff, so this proposal may require Commission review.";
+
+      el("threshold-note").textContent =
+        "The model’s review cutoff for this assessment was " + percent(threshold) + ".";
+    } else {
+      el("why-result").textContent =
+        "The model returned a review-pathway estimate, but the supporting probability information is unavailable.";
+
+      el("threshold-note").textContent =
+        "The model cutoff was not returned.";
+    }
+
     // Read the warning list defensively from the snapshot.
     const warnings = Array.isArray(snapshot.warnings) ? snapshot.warnings : [];
     // Build one list item per warning and replace earlier warning content.
@@ -199,8 +232,23 @@
     el("details").hidden = false;
     // Reveal the completed prediction card.
     el("result-body").hidden = false;
-    // Render comparisons from this exact result via the shared card renderer.
-    DeskPrecedents.render(el("precedents-content"), snapshot.comparison);
+    // Display only proposal-specific comparison cards.
+    // Curated historical examples are kept available for dedicated research pages.
+    const liveComparison = snapshot.comparison
+      ? {
+          ...snapshot.comparison,
+          cards: (snapshot.comparison.cards || []).filter(
+            card =>
+              card.category !== "Curated window comparison" &&
+              card.category !== "Archived hearing"
+          ),
+        }
+      : null;
+
+    DeskPrecedents.render(
+      el("precedents-content"),
+      liveComparison
+    );
     // Show the comparison panel, including its possible unavailable state.
     el("precedents").hidden = false;
     // Enable opening a popup now that this proposal has an analysis ID.
@@ -353,17 +401,16 @@
     el("address").value = data.default_address || "";
     // Prepopulate the matching work description when supplied.
     el("work").value = data.default_work || "";
-    // Distinguish scripted demonstration data from a live service call.
-    el("environment").textContent = data.mode === "demo"
-      // Explain the demo's exact-input requirement.
-      ? "Demo · Saved 17 King Street analysis and scripted chat. Use the sample inputs."
-      // Label live mode as connected to the configured analysis and research services.
-      : "Live · This desk uses the configured analysis and research services.";
+    // Keep the technical environment status out of the user-facing interface.
+    el("environment").textContent = "";
+    el("environment").hidden = true;
     // Offer the restore-sample action only during a demonstration.
     el("sample").hidden = data.mode !== "demo";
     // Release the Analyze button once the session and inputs are ready.
     el("analyze").disabled = false;
   // Leave the form gated and display a useful startup error if the configuration fails.
-  }).catch(error => { el("environment").textContent = "Could not load desk settings. " + error.message; });
+  }).catch(error => {
+  console.error("Could not load Research Desk settings:", error);
+});
 // Initialize the proposal page within its private scope.
 })();
