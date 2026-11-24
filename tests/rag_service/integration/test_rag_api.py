@@ -1,12 +1,9 @@
-"""Integration tests for RAG Service HTTP Handler.
+"""Integration tests for the RAG HTTP handler using a local server."""
 
-Tests the HTTP request lifecycle, route handling, input validation,
-retrieval integration, and response contracts using a mock HTTP harness.
-"""
-
-import io
 import json
-from types import SimpleNamespace
+from contextlib import closing
+from http.client import HTTPConnection
+from http.server import HTTPServer
 from unittest.mock import Mock, patch
 
 from src import app
@@ -14,6 +11,17 @@ from src import app
 
 class TestRagServiceAPI:
     """Integration tests for RagHandler endpoints."""
+
+    @staticmethod
+    def _execute_request(method, path):
+        """Send one request to the real handler on an available local port."""
+        with HTTPServer(("127.0.0.1", 0), app.RagHandler) as server:
+            server.timeout = 5
+            with closing(HTTPConnection("127.0.0.1", server.server_port, timeout=5)) as client:
+                client.request(method, path)
+                server.handle_request()
+                response = client.getresponse()
+                return response.status, json.load(response)
 
     def test_health_check_healthy(self):
         """GET /health returns 200 and collection status when index is available."""
