@@ -52,9 +52,9 @@ EMPTY = {"", "null", "none", "unknown", "n/a", "na", "nan", "not available"}
 PERMIT_FINDER = "https://www.nyc.gov/site/lpc/applications/permit-application-finder-map.page"
 
 
-# Keep the single Walton archive record in the process cache.
+# Keep the Walton archive record in the process cache.
 @lru_cache(maxsize=1)
-# Read the curated Walton record shared by live comparisons and the historical page.
+# Read the curated Walton record shared by the archive and explicit questions about that hearing.
 def _walton():
     # Open the checked-in UTF-8 record adjacent to the Python package.
     with Path(__file__).with_name("data").joinpath("walton-avenue.json").open(encoding="utf-8") as source:
@@ -175,8 +175,8 @@ def _record_card(source, requested, snapshot):
     return card
 
 
-# Prepare the curated Walton window case for either historical or proposal display.
-def _walton_card(historical=False):
+# Prepare the curated window case with its official and secondary sources.
+def _walton_card():
     # Load the same cached record for both views.
     case = _walton()
     # Build the historical card using its stored provenance.
@@ -185,16 +185,13 @@ def _walton_card(historical=False):
         "id": case["docket"],
         # Pair the street and borough with its docket in the card title.
         "title": f'{case["address"]}, {case["borough"]} · {case["docket"]}',
-        # Label the case according to how the user reached it.
-        "category": "Archived hearing" if historical else "Curated window comparison",
+        "category": "Archived hearing",
         # Present the proposed work from the archived record.
         "proposed": case["proposed"],
         # Attribute the action and date explicitly to the official LPC record.
         "outcome": f'Official LPC action, {case["hearing_date"]}: “{case["official_action"]}”.',
-        # Summarize the façades involved when illustrating the original hearing.
-        "overlap": ("Historic front windows and windows on the secondary and rear façades were at issue."
-                    # For live comparisons, limit the overlap to windows and ask the reader to check detail.
-                    if historical else "Both scopes mention windows. Check the façade, material and treatment separately."),
+        # Describe what the archived hearing covered independently of a proposal.
+        "overlap": f'Historic front, secondary and rear windows in the {case["district"]}.',
         # Include the secondary account as a separate source of additional detail.
         "difference": case["secondary_account"],
         # Identify the evidence limits of the official action line.
@@ -214,13 +211,22 @@ def historical_example():
                    # Explain why this archive response does not carry a new probability.
                    "There is no new prediction or probability for this example.",
         # Supply Walton in its archived-hearing display mode.
-        "cards": [_walton_card(historical=True)],
+        "cards": [_walton_card()],
     # Complete the historical-only response.
     }
 
 
-# Build the comparison displayed to the user and reused by the chat.
-# Compare the current proposal with available permit records and relevant curated cases.
+def historical_examples():
+    """Return both archived examples without looking up a proposal or contacting a provider."""
+    path = Path(__file__).with_name("data") / "door-case.json"
+    door = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "summary": "Two curated examples from past LPC hearings, with links to the original sources.",
+        "cards": [_walton_card(), door],
+    }
+
+
+# Compare only the permits actually retrieved for the current proposal.
 def build_comparison(snapshot):
     # Read the original submitted work for feature extraction.
     work = snapshot.get("proposed_work") or ""
@@ -244,43 +250,8 @@ def build_comparison(snapshot):
         if cards else "No permit excerpts came back for this proposal."
     # Finish the evidence summary for the current proposal.
     )
-    # Select curated examples separately so they do not inflate the live retrieval count.
-    # Keep a hand-selected historical case separate from the count of live permits.
-    # Only surface it for an affirmative request to replace an entrance door.
-    # Define the affirmative entrance-door replacement scope used to select the curated door case.
-    entry_replacement = (
-        # Match replacement wording and optional descriptors preceding the door.
-        r"\b(?:replace|replacing|replacement of)\s+(?:(?:the|an?|existing|historic|original|"
-        # Recognize entrance, entry and front doors with common location or material modifiers.
-        r"main|wood|wooden|metal|exterior|front)\s+)*(?:entrance|entry|front)\s+doors?\b"
-        # Exclude replacement of hardware and other adjacent components from the door-case trigger.
-        r"(?![ -](?:hardware|knobs?|hinges?|locks?|frames?|surrounds?|handles?|closers?)\b)"
-    # Finish the whole-door replacement expression.
-    )
-    # Require a retrieved permit and a positively identified door component.
-    if cards and "doors" in requested and any(
-        # Look for a full entry-door replacement in an eligible clause.
-        re.search(entry_replacement, clause) for clause in _work_clauses(work)
-    # Enter the curated-door branch only after all three scope checks succeed.
-    ):
-        # Locate the separate 249 Church Street case fixture.
-        path = Path(__file__).with_name("data") / "door-case.json"
-        # Include that source-backed illustration alongside retrieved cards.
-        cards.append(json.loads(path.read_text(encoding="utf-8")))
-        # Explain the curated case's archival provenance in the summary.
-        summary += " The separate 249 Church Street example comes from two archived NYC LPC meeting records."
-    # Check whether the proposal actually includes work on windows.
-    if "windows" in requested:
-        # Prepare Walton as a window comparison for this proposal.
-        card = _walton_card()
-        # Retrieve the record's location fields for the comparison note.
-        case = _walton()
-        # Pair the case's location with the current designation when available.
-        card["difference"] += " " + _location_note(case["borough"], case["district"], snapshot)
-        # Append Walton after the live retrieved records.
-        cards.append(card)
-        # Label Walton as a separate archived hearing.
-        # summary += " The separate Walton Avenue illustration comes from a curated historical hearing."
+    if not cards and snapshot.get("component_status", {}).get("retrieval") == "unavailable":
+        summary = "Evidence retrieval was unavailable for this proposal. There are no permit excerpts to compare."
     # Detect when the vocabulary cannot identify any proposed architectural feature.
     if not requested:
         # Explain the resulting limitation to the comparison user.
@@ -321,7 +292,7 @@ def comparison_reply(snapshot, question):
         # Return a recorded, source-linked answer about this historical window question.
         return {
             # State the archived action and details from the secondary account.
-            "answer": "No. " + case["outcome"] + " " + case["difference"] +
+            "answer": "No. Archived hearing at 711 Walton Avenue. " + case["outcome"] + " " + case["difference"] +
                       # Bound the conclusion to the historic front-window vinyl question.
                       " That record supplies no support for replacing the historic front windows with vinyl.",
             # Mark the reply as deterministic historical comparison rather than a quoted retrieved passage.
@@ -340,11 +311,14 @@ def comparison_reply(snapshot, question):
         r"are (?:similar|comparable)(?: to (?:this|my) proposal)?", normalized
     # Complete the full-string check.
     )
-    # Check the suggested question and its narrow paraphrases before using this shortcut.
-    if normalized != QUESTION.casefold().rstrip("?") and not comparison_question:
+    retrieved_question = re.fullmatch(
+        r"(?:which|what) (?:permits|precedents|records|cases) were retrieved"
+        r"(?: for (?:this|my) (?:proposal|analysis))?", normalized
+    )
+    if normalized not in {QUESTION.casefold().rstrip("?"), "compare precedents"} and not (comparison_question or retrieved_question):
         # Let other questions use the regular chat review path.
         return None
-    # Build the chat reply from the same comparison, linking curated records and quoting retrieved permits separately.
+    # Quote the same saved permit records listed on the proposal page.
     # Reuse the saved comparison, or build it for older snapshots.
     comparison = snapshot.get("comparison") or build_comparison(snapshot)
     # Begin the answer with the same comparison summary shown on the proposal page.
@@ -353,33 +327,18 @@ def comparison_reply(snapshot, question):
     sources = {source["id"]: source for source in snapshot.get("sources", []) if source.get("id")}
     # Accumulate quotations tied to retrieved sources.
     citations = []
-    # Accumulate external links supplied by curated historical cards.
-    links = []
-    # Add one explanation per displayed comparison card.
     for card in comparison["cards"]:
-        # Handle the two curated examples through their documented source links.
-        if card["category"] in {"Curated window comparison", "Curated door comparison"}:
-            # Include the curated case title, outcome and difference from the proposal.
-            answer.append(f'{card["title"]}: {card["outcome"]} {card["difference"]} '
-                          # Keep the historical result separate from any conclusion about the new design.
-                          'This is a historical comparison and cannot confirm the current design.')
-            # Retain the archive citations provided with that case.
-            links.extend(card["links"])
-        # For an actual retrieved match, require a source with the corresponding identifier.
-        elif card["id"] in sources:
-            # Summarize the docket, category and feature overlap beside its local source alias.
-            answer.append(f'[{card["id"]}] {card["title"]} — {card["category"]}. {card["overlap"]}')
-            # Retrieve the original permit excerpt for verbatim support.
-            record = sources[card["id"]]["text"]
-            # Prefer its work-type text, then docket, then the original excerpt itself.
-            quote = _field(record, "Work Type") or _field(record, "Docket Number") or record.strip()
-            # Include a citation only when supporting text exists.
-            if quote:
-                # Keep the quote to 240 characters and identify its exact saved source.
-                citations.append({"id": card["id"], "quote": quote[:240]})
+        source = sources.get(card["id"])
+        if not source or source.get("kind") != "permit":
+            continue
+        answer.append(f'[{card["id"]}] {card["title"]} — {card["category"]}. {card["overlap"]}')
+        # Keep each citation an exact substring of the same linked permit.
+        record = source["text"]
+        quote = _field(record, "Work Type") or _field(record, "Docket Number") or record.strip()
+        citations.append({"id": card["id"], "quote": quote[:240]})
     # Join the card summaries and report insufficient context for an empty comparison.
-    return {"answer": "\n\n".join(answer), "status": "answered" if comparison["cards"] else "insufficient_context",
+    return {"answer": "\n\n".join(answer), "status": "answered" if citations else "insufficient_context",
             # Identify the deterministic answer origin and send both forms of supporting evidence.
-            "answer_origin": "precedent_comparison", "citations": citations, "source_links": links,
+            "answer_origin": "precedent_comparison", "citations": citations, "source_links": [],
             # Return the vocabulary limitation alongside the empty model-review history.
             "rounds": [], "limitations": ["Work-type matches use a limited vocabulary. Check the underlying case before relying on it."]}

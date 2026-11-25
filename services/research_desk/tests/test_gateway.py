@@ -72,31 +72,63 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         result = await self.saved()
         # Track any attempt to invoke model-backed chat for a local comparison question.
         provider = self.enterContext(patch.object(desk.council, "answer_question", AsyncMock()))
-        # Send the same chat request a browser would send for the saved result.
-        response = await self.client.post("/api/chat", json={
-            # Select the existing proposal with the identifier returned by the Desk.
-            "analysis_id": result["analysis_id"],
-            # Choose the question handled directly by the precedent comparator.
-            "question": "Which precedents support this proposal?",
-            # Request council mode to check that the local comparison still takes precedence.
-            "mode": "council",
-        # Complete the browser request and retain the response.
-        })
-        # Expect HTTP 200 (successful handling) for response.
-        self.assertEqual(response.status_code, 200)
-        # Read the answer origin, sources and conversation handle from the response.
-        answer = response.json()
-        # Identify "precedent_comparison" as the origin of the answer displayed to the user.
-        self.assertEqual(answer["answer_origin"], "precedent_comparison")
-        # Compare id values from answer.citations with the expected value ["P1", "P2"].
-        self.assertEqual([item["id"] for item in answer["citations"]], ["P1", "P2"])
-        # Compare answer.source_links with the expected value result["comparison"]["cards"][-1].links.
-        self.assertEqual(answer["source_links"], result["comparison"]["cards"][-1]["links"])
-        # Require a truthy value for answer.turn_id.
-        self.assertTrue(answer["turn_id"])
+        retrieved = [source["id"] for source in result["sources"] if source["kind"] == "permit"]
+        self.assertEqual([card["id"] for card in result["comparison"]["cards"]], retrieved)
+        for mode, question in (("quick", "Which permits were retrieved for this proposal?"),
+                               ("council", "Which precedents support this proposal?")):
+            with self.subTest(mode=mode):
+                response = await self.client.post("/api/chat", json={
+                    "analysis_id": result["analysis_id"], "question": question, "mode": mode,
+                })
+                self.assertEqual(response.status_code, 200, response.text)
+                answer = response.json()
+                self.assertEqual(answer["answer_origin"], "precedent_comparison")
+                self.assertEqual([item["id"] for item in answer["citations"]], retrieved)
+                self.assertEqual(answer["source_links"], [])
+                self.assertNotIn("Walton", answer["answer"])
+                self.assertTrue(answer["turn_id"])
         # Compare the body returned by GET "/api/results/" + result["analysis_id"] with the expected value result.
         self.assertEqual((await self.client.get("/api/results/" + result["analysis_id"])).json(), result)
         # Verify the provider was never invoked in this path.
+        provider.assert_not_awaited()
+
+    async def test_live_door_chat_uses_its_own_result_and_handles_missing_permits(self):
+        self.enterContext(patch.object(desk, "MODE", "live"))
+        upstream = self.enterContext(patch.object(desk, "fetch_analysis", AsyncMock()))
+        provider = self.enterContext(patch.object(desk.council, "answer_question", AsyncMock()))
+        work = "Replace the historic main entrance door"
+        address = "420 West 45th Street, New York, NY"
+        # A real retrieved record can mention the same street as an archived illustration.
+        evidence = {"rules": "A rule excerpt.", "permits": "Docket Number: LIVE-01\nAddress: 249 Church Street\nWork Type: Door repair"}
+        saved = []
+        for scope, status, records in [
+            (work + ".", "available", evidence),
+            (work + " on the front facade.", "partial", {"rules": "A rule excerpt."}),
+            (work + " on the front facade.", "unavailable", evidence),
+        ]:
+            upstream.return_value = {"prediction": {}, "retrieved_evidence": records,
+                                     "component_status": {"retrieval": status}}
+            response = await self.client.post("/api/analyze", json={"address": address, "proposed_work": scope})
+            self.assertEqual(response.status_code, 200, response.text)
+            saved.append(response.json())
+
+        # Revisit the first analysis after submitting the others to catch stale or cross-result cards.
+        for result, expected_ids in zip(saved, (["P1"], [], [])):
+            self.assertEqual([card["id"] for card in result["comparison"]["cards"]], expected_ids)
+            for mode in ("quick", "council"):
+                response = await self.client.post("/api/chat", json={
+                    "analysis_id": result["analysis_id"], "question": "Which permits were retrieved for this proposal?",
+                    "mode": mode,
+                })
+                self.assertEqual(response.status_code, 200, response.text)
+                reply = response.json()
+                self.assertEqual([citation["id"] for citation in reply["citations"]], expected_ids)
+                self.assertEqual(reply["status"], "answered" if expected_ids else "insufficient_context")
+                self.assertIn(result["comparison"]["summary"], reply["answer"])
+                self.assertEqual("LIVE-01" in reply["answer"], bool(expected_ids))
+                self.assertEqual(reply["source_links"], [])
+        self.assertIn("No permit excerpts", saved[1]["comparison"]["summary"])
+        self.assertIn("unavailable", saved[2]["comparison"]["summary"])
         provider.assert_not_awaited()
 
     # Load the historical page and data in live mode without a new proposal.
@@ -121,6 +153,11 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(example["cards"][0]["id"], "LPC-19-26494")
         # Ensure archive example omits "probability".
         self.assertNotIn("probability", example)
+        self.assertEqual(len(example["cards"]), 1)
+        gallery = await self.client.get("/api/examples")
+        self.assertEqual(gallery.status_code, 200)
+        self.assertEqual([card["id"] for card in gallery.json()["cards"]], ["LPC-19-26494", "ARCHIVE-DOOR"])
+        self.assertNotIn("probability", gallery.json())
         # Verify the upstream was never invoked in this path.
         upstream.assert_not_awaited()
 

@@ -33,8 +33,10 @@ def main():
         ("Browser test page", "http://127.0.0.1:18100/assets/door-check.html", lambda raw: b"door-check.js" in raw),
         # Verify the historical case page references its renderer.
         ("Historical case page", "http://127.0.0.1:18100/precedent-example", lambda raw: b"precedent-example.js" in raw),
-        # Require the archived Walton JSON to contain comparison cards.
-        ("Historical case data", "http://127.0.0.1:18100/api/examples/walton", lambda raw: bool(json.loads(raw).get("cards"))),
+        # Verify both independently sourced hearings before submitting a live proposal.
+        ("Historical examples", "http://127.0.0.1:18100/api/examples",
+         lambda raw: {"LPC-19-26494", "ARCHIVE-DOOR"}.issubset(
+             card.get("id") for card in json.loads(raw).get("cards", []) if card.get("links"))),
     # Finish the routes checked before a live analysis.
     ]
     # Start with a successful overall result and accumulate failures.

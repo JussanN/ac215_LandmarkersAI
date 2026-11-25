@@ -3,7 +3,7 @@
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
 # Exercise the permit comparison and archived-case logic used by the UI.
-from services.research_desk.precedents import QUESTION, build_comparison, comparison_reply
+from services.research_desk.precedents import QUESTION, build_comparison, comparison_reply, historical_examples
 
 
 # Build a minimal analysis with a rule and, optionally, a retrieved historical permit.
@@ -18,10 +18,9 @@ def snapshot(work, permits=True):
     return {"proposed_work": work, "sources": sources}
 
 
-# Check when the archive door case is eligible and how its recorded outcome is attributed.
+# Keep the two full-scope door proposals separate from archived hearing records.
 class CuratedDoorTests(unittest.TestCase):
-    # Both door cases get archival decision with full scope.
-    def test_both_door_cases_get_archival_decision_with_full_scope(self):
+    def test_both_door_proposals_and_chat_show_only_their_retrieved_permit(self):
         # Exercise a door proposal with no explicit facade location.
         for work in ("Replace the historic main entrance door.",
                      # Repeat with the front-facade wording that previously affected classification.
@@ -34,31 +33,24 @@ class CuratedDoorTests(unittest.TestCase):
                 comparison = build_comparison(snap)
                 # Look for "1 retrieved permit excerpt(s). 0 with" in comparison.summary.
                 self.assertIn("1 retrieved permit excerpt(s). 0 with", comparison["summary"])
-                # Check live retrieval and historical illustration independently before asking chat about the same case.
-                # Unpack the retrieved permit separately from the curated historical illustration.
-                permit, door = comparison["cards"]
-                # Compare (permit["id"], permit["category"]) with the expected value ("P1", "General context").
-                self.assertEqual((permit["id"], permit["category"]), ("P1", "General context"))
-                # Compare (door["id"], door["category"]) with the expected value ("ARCHIVE-DOOR", "Curated door comparison").
-                self.assertEqual((door["id"], door["category"]), ("ARCHIVE-DOOR", "Curated door comparison"))
-                # Look for "08-3436" in door.title.
-                self.assertIn("08-3436", door["title"])
-                # Look for "combined entryway and canopy" in door.outcome.
-                self.assertIn("combined entryway and canopy", door["outcome"])
-                # Look for "7–0–0" in door.outcome.
-                self.assertIn("7–0–0", door["outcome"])
-                # Look for "door-only" in door.unknown.
-                self.assertIn("door-only", door["unknown"])
-                # Compare door.links[0].url with the expected value "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/01_22_08.pdf#page=2".
-                self.assertEqual(door["links"][0]["url"], "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/01_22_08.pdf#page=2")
-                # Compare door.links[1].url with the expected value "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/03_04_08.pdf#page=4".
-                self.assertEqual(door["links"][1]["url"], "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/03_04_08.pdf#page=4")
-                # Ask the saved-analysis chat to explain these same comparisons.
+                self.assertEqual([card["id"] for card in comparison["cards"]], ["P1"])
+                self.assertEqual(comparison["cards"][0]["category"], "General context")
                 answer = comparison_reply(snap, QUESTION)
-                # Compare answer.source_links with the expected value door.links.
-                self.assertEqual(answer["source_links"], door["links"])
-                # Compare id values from answer.citations with the expected value ["P1"].
+                self.assertEqual(answer["source_links"], [])
+                self.assertNotIn("249 Church", answer["answer"])
                 self.assertEqual([c["id"] for c in answer["citations"]], ["P1"])
+
+    def test_archive_preserves_full_door_application_and_official_sources(self):
+        door = historical_examples()["cards"][1]
+        self.assertEqual((door["id"], door["category"]), ("ARCHIVE-DOOR", "Archived hearing"))
+        self.assertIn("08-3436", door["title"])
+        self.assertIn("combined entryway and canopy", door["outcome"])
+        self.assertIn("7–0–0", door["outcome"])
+        self.assertIn("door-only", door["unknown"])
+        self.assertEqual([link["url"] for link in door["links"]], [
+            "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/01_22_08.pdf#page=2",
+            "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/03_04_08.pdf#page=4",
+        ])
 
     # Missing permits and unrelated or negated work.
     def test_missing_permits_and_unrelated_or_negated_work(self):

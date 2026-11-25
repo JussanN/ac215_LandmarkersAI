@@ -232,23 +232,8 @@
     el("details").hidden = false;
     // Reveal the completed prediction card.
     el("result-body").hidden = false;
-    // Display only proposal-specific comparison cards.
-    // Curated historical examples are kept available for dedicated research pages.
-    const liveComparison = snapshot.comparison
-      ? {
-          ...snapshot.comparison,
-          cards: (snapshot.comparison.cards || []).filter(
-            card =>
-              card.category !== "Curated window comparison" &&
-              card.category !== "Archived hearing"
-          ),
-        }
-      : null;
-
-    DeskPrecedents.render(
-      el("precedents-content"),
-      liveComparison
-    );
+    // Use the same saved permit cards and summary as the linked chat.
+    DeskPrecedents.render(el("precedents-content"), snapshot.comparison);
     // Show the comparison panel, including its possible unavailable state.
     el("precedents").hidden = false;
     // Enable opening a popup now that this proposal has an analysis ID.

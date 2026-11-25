@@ -45,8 +45,6 @@ DOM_LABELS = {
     "Verified-model façade limitation", "Service status", "Retrieved rule evidence",
     # Require permit evidence, generated report and historical permit display.
     "Retrieved permit evidence", "Generated report", "Historical permits displayed",
-    # Require the separate curated comparison case to appear.
-    "Curated door case",
 # Finish the expected browser check labels.
 }
 # Recognize comparison cards with general permit context only.
@@ -96,6 +94,8 @@ def snapshot_checks(name, snapshot):
     threshold = snapshot.get("threshold")
     # Normalize the returned pathway label for comparison.
     pathway = str(snapshot.get("pathway", "")).upper()
+    if pathway == "COMMISSION":
+        pathway = "COMMISSION_RISK"
     # Start with no expected class until both numbers can be used.
     expected = None
     # Require valid fractions and a positive threshold before interpreting the score.
@@ -110,28 +110,19 @@ def snapshot_checks(name, snapshot):
     rules = [s for s in sources if s.get("kind") == "rule" and nonblank(s.get("text")) and nonblank(s.get("id"))]
     # Select only permit records with text and usable source IDs.
     permits = [s for s in sources if s.get("kind") == "permit" and nonblank(s.get("text")) and nonblank(s.get("id"))]
-    # Build the permit IDs against which precedent cards can be checked.
-    permit_ids = {s["id"] for s in permits}
+    # The proposal UI and chat use the same retrieval order.
+    permit_ids = [s["id"] for s in permits]
     # Read the structured comparison block if present.
     comparison = snapshot.get("comparison") or {}
     # Gather the structured cards shown for this analysis.
     cards = records(comparison.get("cards"))
-    # A similar-case search may legitimately return only general context.
-    # The separate Walton window hearing must never be counted as a door precedent.
     # Name the fields explaining a precedent's scope, outcome and limits.
     fields = ("title", "proposed", "outcome", "overlap", "difference", "unknown")
     # Require every displayed card to explain all of those fields.
     all_verifiable = all(all(nonblank(card.get(k)) for k in fields) for card in cards)
-    # Identify cards backed by the live permit search.
-    indexed = [card for card in cards if card.get("category") in (SHARED, GENERAL)]
-    # Identify separately curated door examples.
-    curated = [card for card in cards if card.get("category") == "Curated door comparison"]
-    # Check that every card belongs to one of the supported categories.
-    all_verifiable &= len(indexed) + len(curated) == len(cards)
-    # Require official links and distinct IDs for curated examples.
-    all_verifiable &= all(official_link(card) and card.get("id") not in permit_ids for card in curated)
-    # Gather the source identifiers claimed by indexed precedent cards.
-    card_ids = [card.get("id") for card in indexed]
+    # Every proposal card must be backed by a retrieved permit in this analysis.
+    all_verifiable &= all(card.get("category") in (SHARED, GENERAL) for card in cards)
+    card_ids = [card.get("id") for card in cards]
     # Create a named pass/fail result for every acceptance requirement.
     return {
         # Check both the submitted address and the exact wording of this variant.
@@ -146,37 +137,32 @@ def snapshot_checks(name, snapshot):
         "retrieval available with rule and permit excerpts": statuses.get("retrieval") == "available" and bool(rules) and bool(permits),
         # Require both generated status and real report text.
         "generated report present": statuses.get("report") == "generated" and nonblank(snapshot.get("report")),
-        # Name the separate historical door-case check.
-        "distinct curated door case includes the separately sourced 249 Church Street record":
-            # Match the curated case's internal identifier and property address.
-            any(card.get("id") == "ARCHIVE-DOOR" and "249 Church Street" in str(card.get("title", ""))
-                # Confirm the expected docket and an official source link on that case.
-                and "08-3436" in str(card.get("title", "")) and official_link(card) for card in curated),
-        # Name the consistency check between displayed cards and saved permit records.
+        # An empty result can be displayed honestly, but these two acceptance cases require live permit hits.
         "per-proposal precedents map to retrieved permits and disclose match limitations":
-            # Require a summary, complete explanations and one indexed card per retrieved permit ID.
-            bool(cards) and nonblank(comparison.get("summary")) and all_verifiable and set(card_ids) == permit_ids and len(card_ids) == len(permit_ids),
+            bool(cards) and nonblank(comparison.get("summary")) and all_verifiable
+            and isinstance(comparison.get("cards"), list) and len(cards) == len(comparison["cards"])
+            and card_ids == permit_ids and len(set(permit_ids)) == len(permit_ids),
     # Finish the acceptance results for this proposal.
     }
 
 
-# Verify the archived Walton window hearing independently of the two door cases.
-def walton_checks(archive):
-    # Read the curated archive cards.
+# Verify both archived examples independently of the proposal's retrieved permits.
+def archive_checks(archive):
     cards = records(archive.get("cards"))
-    # Look up Walton by docket, using an empty fallback if it is missing.
-    found = next((c for c in cards if c.get("id") == "LPC-19-26494"), {})
-    # Check whether the selected card has an official city source.
-    official = official_link(found)
-    # Build the separate archived-case acceptance result.
+    walton = next((card for card in cards if card.get("id") == "LPC-19-26494"), {})
+    church = next((card for card in cards if card.get("id") == "ARCHIVE-DOOR"), {})
+    church_links = {str(link.get("url", "")).split("#")[0] for link in records(church.get("links"))}
+    calendar = "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/"
     return {
-        # Describe the scope and outcome fields needed for a verifiable example.
-        "711 Walton archived hearing includes official source, scope and recorded outcome":
-            # Confirm this is the archived hearing for the correct Walton property.
-            found.get("category") == "Archived hearing" and "711 Walton Avenue" in str(found.get("title", ""))
-            # Require window work, an outcome and a working-format official source link.
-            and "window" in str(found.get("proposed", "")).lower() and nonblank(found.get("outcome")) and official
-    # Finish the archived-case validation object.
+        "711 Walton Avenue window hearing has its recorded outcome and official source":
+            walton.get("category") == "Archived hearing" and "711 Walton Avenue" in str(walton.get("title", ""))
+            and "window" in str(walton.get("proposed", "")).lower() and "Approved in part/No action" in str(walton.get("outcome", ""))
+            and official_link(walton),
+        "249 Church Street entryway and canopy hearing has its docket, outcome and both calendars":
+            church.get("category") == "Archived hearing" and "249 Church Street" in str(church.get("title", ""))
+            and "08-3436" in str(church.get("title", "")) and "canopy" in str(church.get("proposed", "")).lower()
+            and "approved" in str(church.get("outcome", "")).lower()
+            and {calendar + "01_22_08.pdf", calendar + "03_04_08.pdf"} <= church_links,
     }
 
 
@@ -309,8 +295,6 @@ def describe(label, snapshot):
     shared = sum(card.get("category") == SHARED for card in cards)
     # Count the records qualifying as general context only.
     general = sum(card.get("category") == GENERAL for card in cards)
-    # Count separately curated comparisons.
-    curated = sum(card.get("category") == "Curated door comparison" for card in cards)
     # Read the raw score and decision threshold together.
     prob, threshold = snapshot.get("probability"), snapshot.get("threshold")
     # Format the score as a percentage only when it is valid.
@@ -319,8 +303,7 @@ def describe(label, snapshot):
     boundary = f"{threshold:.3%}" if fraction(threshold) else "unavailable"
     # Report the case's pathway, score and threshold.
     print(f"{label}: {snapshot.get('pathway')} | probability {score} | threshold {boundary} | "
-          # Also report the three precedent categories so matches are not overstated.
-          f"{shared} shared-feature lead(s), {general} general-context card(s), {curated} curated door example(s).", flush=True)
+          f"{shared} shared-feature lead(s), {general} general-context card(s).", flush=True)
 
 
 # Reuse previously recorded results to validate the contract without additional inference.
@@ -346,8 +329,12 @@ def grade(directory):
             passed = False
     # Grade the separate historical example even if a door case failed.
     try:
-        # Load and validate the archived Walton hearing record.
-        passed &= print_checks("archive", walton_checks(read(directory / "walton.json")))
+        # Older directories can still be inspected, but their Walton-only record cannot verify both examples.
+        path = directory / "historical_examples.json"
+        if not path.exists() and (directory / "walton.json").is_file():
+            print("Legacy Walton-only capture. The two-example historical page requires a new capture.")
+            path = directory / "walton.json"
+        passed &= print_checks("archive", archive_checks(read(path)))
     # Handle missing or malformed archive evidence separately.
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         # Identify the archive-side problem in the output.
@@ -389,12 +376,15 @@ def live(args):
     if config.get("mode") != "live":
         # Stop before submitting proposals to a demo instance.
         raise ValueError("Research Desk must say Live. No proposal was submitted.")
+    # Prove session continuity with a second inexpensive GET before paying for either proposal.
+    if config.get("session_ready") is not True and desk.request("/api/config").get("session_ready") is not True:
+        raise ValueError("Research Desk could not confirm session ownership. No proposal was submitted.")
     # Fetch the main proposal page for marker checks.
     homepage = desk.request("/", json_reply=False)
     # Fetch the archived case page for a separate rendering check.
     archivepage = desk.request("/precedent-example", json_reply=False)
-    # Read the historical hearing record from its JSON route.
-    archive = desk.request("/api/examples/walton")
+    # Read both historical hearing records independently of a proposal.
+    archive = desk.request("/api/examples")
     # Check the scripts needed by the precedent views.
     for rel in ("/assets/precedents.js", "/assets/precedent-example.js"):
         # Fetch each script and require actual content.
@@ -408,13 +398,13 @@ def live(args):
                  # Require the archive page's rendering target.
                  "historical page served": 'id="archive-content"' in archivepage,
                  # Add content checks for the official historical hearing.
-                 **walton_checks(archive)}
+                 **archive_checks(archive)}
     # Print all preflight checks and combine their results.
     if not print_checks("free preflight", preflight):
         # Stop before paid model calls if required views or records are missing.
         raise ValueError("missing historical page, data or UI assets. No proposal was submitted.")
-    # Save a sanitized copy of the archived hearing evidence.
-    write(directory / "walton.json", scrub(archive))
+    # Save the separate archive so the run can be regraded offline.
+    write(directory / "historical_examples.json", scrub(archive))
     # Start run metadata with UTC time, local target and an empty timing table.
     timing = {"utc_start": datetime.now(timezone.utc).isoformat(), "base_url": desk.base, "cases": {}}
     # Track session readbacks separately from prediction and retrieval fields.
@@ -470,16 +460,12 @@ def self_test():
     card = dict.fromkeys(("title", "proposed", "outcome", "overlap", "difference", "unknown"), "Fixture")
     # Classify the retrieved fixture as general context using the permit ID.
     card.update(id="P1", category=GENERAL)
-    # Create a separate historical door comparison using the expected docket.
-    door_card = {**card, "id": "ARCHIVE-DOOR", "title": "249 Church Street · 08-3436",
-                 # Give it an official-format source link and curated-case category.
-                 "category": "Curated door comparison", "links": [{"url": "https://www.nyc.gov/fixture"}]}
     # Construct a full proposal whose zero probability is valid.
     full = {"address": ADDRESS, "proposed_work": CASES["full"], "pathway": "STAFF", "probability": 0.,
             # Include a positive threshold and the expected full-case limitation.
             "threshold": 0.03, "mode_label": "BALANCED", "warnings": [WARNING], "sources": src,
-            # Supply a generated report and both kinds of comparison cards.
-            "report": "Fixture report", "comparison": {"summary": "General context only.", "cards": [card, door_card]},
+            # Retrieved permit sources alone produce proposal comparison cards.
+            "report": "Fixture report", "comparison": {"summary": "General context only.", "cards": [card]},
             # Set stage statuses to match a successful complete run.
             "component_status": {"prediction": "available", "retrieval": "available", "report": "generated"}}
     # Check that the fully populated full-proposal fixture passes.
@@ -506,8 +492,19 @@ def self_test():
     assert not browser_checks(rows[:-1] + [rows[0]])
     # Reject a full list when one required visual check failed.
     assert not browser_checks(rows[:-1] + [{**rows[-1], "pass": False}])
-    # Reject an empty historical archive.
-    assert not all(walton_checks({}).values())
+    # Even when a real retrieved card exists, mixing an archive card into a proposal must fail.
+    mixed = [card, {**card, "id": "ARCHIVE-DOOR", "category": "Archived hearing"}]
+    assert not all(snapshot_checks("full", {**full, "comparison": {"summary": "Facts", "cards": mixed}}).values())
+    # Neither a missing archive nor a Walton-only archive proves the two-example page is complete.
+    assert not any(archive_checks({}).values())
+    library = Path(__file__).resolve().parents[2] / "services/research_desk/data"
+    church = read(library / "door-case.json")
+    historical = read(library / "walton-avenue.json")
+    walton = {"id": historical["docket"], "category": "Archived hearing", "title": historical["address"],
+              "proposed": historical["proposed"], "outcome": historical["official_action"], "links": historical["links"]}
+    assert all(archive_checks({"cards": [walton, church]}).values())
+    assert not all(archive_checks({"cards": [walton]}).values())
+    assert not all(archive_checks({"cards": [walton, {**church, "links": church["links"][:1]}]}).values())
     # Demonstrate recursive stripping of session identifiers while preserving numeric evidence.
     assert scrub({"analysis_id": "x", "inner": {"turn_id": "y", "keep": 0}}) == {"inner": {"keep": 0}}
     # Print the successful offline self-test outcome.
@@ -528,7 +525,7 @@ def main():
     # Select a previously downloaded browser export for offline grading.
     mode.add_argument("--browser-json", type=Path, help="offline review of a paired live browser export")
     # Select a saved set of individual case files instead.
-    mode.add_argument("--saved-dir", type=Path, help="grade full.json, short.json and walton.json offline")
+    mode.add_argument("--saved-dir", type=Path, help="grade full.json, short.json and historical_examples.json offline")
     # Allow a new evidence directory for a live run.
     mode.add_argument("--output-dir", type=Path, help="new/empty destination for live checks")
     # Select a purely local fixture-based self-test.
@@ -559,8 +556,12 @@ def main():
                 describe(name, snapshot)
                 # Apply the same snapshot checks used for direct live captures.
                 ok &= print_checks(name, snapshot_checks(name, snapshot))
-            # Independently grade the archived hearing included in the export.
-            ok &= print_checks("archive", walton_checks(export.get("walton") or {}))
+            # Explain why older exports prove only part of the current contract.
+            if "historical_examples" not in export and export.get("walton"):
+                print("Legacy browser export. Use the updated door checker to verify both historical examples separately.")
+            archive = export.get("historical_examples", export.get("walton")) or {}
+            complete_archive = print_checks("archive", archive_checks(archive))
+            ok &= complete_archive
             # Read the browser's own record of UI checks.
             ui = export.get("ui") or {}
             # Inspect display coverage separately for each variant.
@@ -584,7 +585,7 @@ def main():
                         # Print the failed requirement and the detail captured by the browser.
                         print("  " + str(check.get("label", "")) + ": " + str(check.get("detail", "")))
             # Require confirmation that the archive rendered and the browser run completed without an error.
-            ok &= print_checks("browser historic view", {"historical case displayed in browser": ui.get("historical_page") is True and not ui.get("error")})
+            ok &= print_checks("browser historic view", {"both historical examples displayed in browser": complete_archive and ui.get("historical_page") is True and not ui.get("error")})
         # Take the existing-directory path for an offline API capture.
         elif args.saved_dir:
             # Grade the saved proposal and archive files without rerunning the model.

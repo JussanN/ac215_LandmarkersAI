@@ -2,25 +2,25 @@
 <!doctype html>
 <!-- Declare English as the document language. -->
 <html lang="en">
-<!-- Set up metadata and dependencies for the curated historical example. -->
+<!-- Set up metadata and dependencies for the curated historical examples. -->
 <head>
   <!-- Use UTF-8 for property names, punctuation, and source excerpts. -->
   <meta charset="utf-8">
   <!-- Fit the historical-case layout to the viewport. -->
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <!-- Identify the Walton Avenue case in the tab or history. -->
-  <title>711 Walton Avenue · LandmarkersAI</title>
+  <!-- Identify the archive page in the tab or history. -->
+  <title>Historical examples · LandmarkersAI</title>
   <!-- Reuse the main Desk's card and typography styles. -->
   <link rel="stylesheet" href="/assets/styles.css">
   <!-- Load the common Desk API helper. -->
   <script defer src="/assets/common.js"></script>
   <!-- Share the comparison renderer used on the prediction page. -->
   <script defer src="/assets/precedents.js"></script>
-  <!-- Load the Walton archive data after the document parses. -->
+  <!-- Load the archived hearings after the document parses. -->
   <script defer src="/assets/precedent-example.js"></script>
 <!-- End the archive metadata and dependencies. -->
 </head>
-<!-- Begin the visible historical example. -->
+<!-- Begin the visible historical examples. -->
 <body>
   <!-- Reuse the main Desk's header for the archive page. -->
   <header class="mast">
@@ -29,30 +29,22 @@
       <!-- Identify the product by its two-part wordmark. -->
       <span class="wordmark">Landmarkers<span>AI</span></span>
       <!-- Name the research desk in the page header. -->
-      <span class="mast-label">NYC landmarks research desk</span>
+      <span class="mast-label">NYC Landmarks Preservation Commission AI Agent</span>
     <!-- End the aligned header row. -->
     </div>
   <!-- End the shared masthead. -->
   </header>
-  <!-- Group the archived case in its main content landmark. -->
+  <!-- Group both archived hearings in the main content landmark. -->
   <main class="desk">
     <!-- Provide a labeled navigation link back to live proposal review. -->
     <nav class="case-nav" aria-label="Research desk"><a href="/">← Proposal review</a></nav>
-    <!-- Introduce the archived property and location. -->
+    <!-- Both archived hearings can be opened independently of a proposal. -->
     <header class="page-intro">
-      <!-- Name the property associated with the actual hearing. -->
-      <h1>711 Walton Avenue</h1>
-      <!-- Identify the historic district and borough of the example. -->
-      <p>Grand Concourse Historic District · Bronx</p>
-    <!-- End the introduction to this property. -->
+      <h1>Historical examples</h1>
     </header>
-    <!-- Associate the archive card with its visible historical-application label. -->
-    <section class="card precedents" aria-labelledby="case-title">
-      <!-- Distinguish this historical window application from a new door prediction. -->
-      <h2 id="case-title">Historical window application</h2>
-      <!-- Announce loading and replace it with the fetched archive record or an error. -->
-      <div id="archive-content" aria-live="polite"><p class="state">Loading the archived case…</p></div>
-    <!-- End the archive-card region. -->
+    <section class="card precedents" aria-label="Archived LPC hearings">
+      <!-- Display the historical records and their original source links together. -->
+      <div id="archive-content" aria-live="polite"><p class="state">Loading the archived hearings…</p></div>
     </section>
   <!-- End the historical case workspace. -->
   </main>
