@@ -245,6 +245,16 @@
   // Finish rendering the saved prediction, sources, and chat link.
   }
 
+  // Link each error to its field and remove the invalid state as soon as the user edits it.
+  function setFieldError(id, message) {
+    const field = el(id);
+    const hint = el(id + "-error");
+    hint.textContent = message;
+    hint.hidden = !message;
+    if (message) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
+
   // Submit one proposal while excluding obsolete results from later revisions.
   async function analyze(event) {
     // Keep the form submission in the current page.
@@ -255,6 +265,14 @@
     const address = el("address").value.trim();
     // Read the user's full work description and trim only exterior whitespace.
     const proposed_work = el("work").value.trim();
+    // Check both trimmed fields together so the user can correct them in one pass.
+    setFieldError("address", address ? "" : "Enter a New York City street address.");
+    setFieldError("work", proposed_work ? "" : "Describe the work you are proposing.");
+    if (!address || !proposed_work) {
+      invalidate("Check the highlighted fields before submitting.");
+      el(address ? "work" : "address").focus();
+      return;
+    }
     // Clear stale results and show the analysis-in-progress message.
     invalidate("Analyzing this proposal…");
     // Capture this submission's revision for all response checks.
@@ -282,7 +300,14 @@
     // Handle request, validation, and rendering errors.
     } catch (error) {
       // Display the error only if it still belongs to the current proposal.
-      if (revision === mine) el("analysis-state").textContent = error.message;
+      if (revision !== mine) return;
+      if (error.status === 422 && error.field === "address") {
+        setFieldError("address", error.message);
+        el("analysis-state").textContent = "Check the property address before submitting again.";
+        el("address").focus();
+      } else {
+        el("analysis-state").textContent = error.message;
+      }
     // Restore input availability on both success and failure.
     } finally {
       // Avoid changing controls now owned by a newer request.
@@ -359,7 +384,12 @@
   // Route keyboard and button submissions through the same analyze handler.
   el("proposal-form").addEventListener("submit", analyze);
   // Immediately invalidate a saved prediction when proposal inputs change.
-  el("proposal-form").addEventListener("input", () => invalidate("Run a new analysis for the edited proposal."));
+  for (const id of ["address", "work"]) {
+    el(id).addEventListener("input", () => {
+      setFieldError(id, "");
+      invalidate("Run a new analysis for the edited proposal.");
+    });
+  }
   // Restore the exact saved demonstration inputs on demand.
   el("sample").addEventListener("click", () => {
     // Use defaults only after the settings response is present.
@@ -368,6 +398,8 @@
     el("address").value = config.default_address;
     // Copy the matching sample scope of work.
     el("work").value = config.default_work;
+    setFieldError("address", "");
+    setFieldError("work", "");
     // Require a new explicit submit before showing a result for the restored inputs.
     invalidate("Saved sample restored. Select Analyze proposal to load its result.");
   // Register the handler that restores the packaged example.

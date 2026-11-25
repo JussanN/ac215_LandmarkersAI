@@ -116,6 +116,7 @@ class QuietHandler(rag.RagHandler):
                 **PROPOSAL["property"],
                 # Include the resolver-specific normalized address field.
                 "normalized_address": "17 KING STREET",
+                "status": "resolved",
             # Complete serialization of the deterministic resolver response.
             })
             # Stop dispatch after serving the synthetic property route.
@@ -476,10 +477,9 @@ class ApiContractTests(unittest.TestCase):
     def test_both_dependency_outages_do_not_claim_model_success(self):
         # Fail inference while also arranging a separate service-connection failure.
         self.endpoint.predict.side_effect = RuntimeError("Synthetic endpoint outage")
-        # Prevent both resolver and retrieval calls from reaching their local HTTP target.
-        with patch.object(gateway.requests, "post", side_effect=requests.ConnectionError("Synthetic network outage")):
-            # Analyze with both dependencies disabled.
-            body = self.analyze()
+        # Keep address lookup healthy so the test reaches the two failing stages.
+        self.server.rag_override = (503, {"error": "Synthetic retrieval outage"})
+        body = self.analyze()
         # Inspect statuses to catch a false claim of model or report success.
         self.assertEqual(body["component_status"], {
             # Mark inference and retrieval unavailable and dependent generation failed.

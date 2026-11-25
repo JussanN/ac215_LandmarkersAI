@@ -41,7 +41,7 @@ class VertexRetryTests(unittest.TestCase):
         # Recognize address lookup by its configured destination.
         if url == gateway.PROPERTY_RESOLVER_URL:
             # Return a normalized address for the constant door case.
-            body = {"normalized_address": "420 WEST 45TH STREET"}
+            body = {"input_address": json["address"], "normalized_address": "420 WEST 45TH STREET", "status": "resolved"}
         # Construct a RAG response for all other service calls in this fixture.
         else:
             # Read the prediction error carried into the RAG request.
@@ -57,7 +57,7 @@ class VertexRetryTests(unittest.TestCase):
             # Finish the synthetic retrieval response.
             }
         # Wrap the fields in the successful HTTP response interface used by the gateway.
-        return Mock(ok=True, json=Mock(return_value=body))
+        return Mock(status_code=200, ok=True, json=Mock(return_value=body))
 
     # Submit the same door analysis through the real orchestration entry point.
     def analyze(self):

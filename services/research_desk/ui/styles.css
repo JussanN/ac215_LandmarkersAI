@@ -98,8 +98,10 @@ label + input, label + textarea { margin-top: .35rem; }
 .card h2 { margin-bottom: 1rem; }
 /* Stack proposal form controls using grid layout. */
 .proposal form { display: grid; }
-/* Leave space after the address input before the work label. */
-.proposal input { margin-bottom: .9rem; }
+/* Keep a field's validation message with its input and leave room before the next label. */
+.proposal label[for="work"] { margin-top: .9rem; }
+.proposal [aria-invalid="true"] { border-color: #963d2b; }
+.field-error { margin-top: .25rem; color: #86341f; font-size: .9rem; }
 /* Separate form actions from the proposed-work field. */
 .proposal .actions { margin-top: 1rem; }
 /* Place related actions in a wrapping row with space between controls. */

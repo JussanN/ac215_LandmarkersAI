@@ -20,11 +20,12 @@ import requests
 # Register the analysis routes and expose unhandled pipeline failures as HTTP errors.
 from fastapi import FastAPI, HTTPException
 # Validate incoming proposal fields at the FastAPI boundary.
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 # Load the Google authentication package used by the service-token transport.
 import google.auth
 # Use the HTTP transport expected by Google identity-token acquisition.
 import google.auth.transport.requests
+from google.auth.exceptions import GoogleAuthError
 # Identify a temporarily unavailable model server for the bounded retry.
 from google.api_core.exceptions import ServiceUnavailable
 # Mint a service identity token for authenticated downstream HTTPS calls.
@@ -32,6 +33,7 @@ from google.oauth2 import id_token
 
 # Build the shared property lookup and classifier features from the proposal text.
 from data.preparation.prepare_proposal import prepare_proposal
+from services.property_resolver.schemas import PropertyResolution
 # Load the model transformer that defines accepted token vocabulary and trained columns.
 from modeling.model_features import ModelFeatureTransformer
 
@@ -108,6 +110,8 @@ def health():
 
 # Validate the JSON shape sent by Research Desk to the shared orchestrator.
 class AnalyzeRequest(BaseModel):
+    # Reject whitespace-only fields before contacting any dependency.
+    model_config = ConfigDict(str_strip_whitespace=True)
     # Require a supplied address of at least one character.
     address: str = Field(min_length=1)
     # Require at least one character describing the proposed work.
@@ -283,35 +287,48 @@ def classifier_inputs(model_inputs: dict, schema_path: str | None) -> tuple[dict
     return {**model_inputs, column: "; ".join(remaining)}, True
 
 
-# Resolve the property, classify the proposed work, retrieve local evidence and combine the results.
+# Accept only a confirmed resolution before starting inference or retrieval.
+def resolve_property(address: str) -> PropertyResolution:
+    try:
+        response = requests.post(
+            PROPERTY_RESOLVER_URL, json={"address": address},
+            headers=service_headers(PROPERTY_RESOLVER_URL), timeout=25,
+        )
+        result = PropertyResolution.model_validate(response.json())
+    except (requests.RequestException, GoogleAuthError, ValueError) as exc:
+        # Keep dependencies and payload details in server-side diagnostics.
+        print(f"Address lookup failed ({type(exc).__name__}).")
+    else:
+        if response.status_code == 200 and result.status == "resolved" and (result.normalized_address or "").strip():
+            return result
+        # A bare 404 can mean a misconfigured route. Match the resolver's typed outcome too.
+        if response.status_code == 404 and result.status == "not_found":
+            raise HTTPException(422, detail={
+                "code": "address_not_found", "field": "address",
+                "message": "We couldn’t find that NYC address. Check the street number, street name, and borough.",
+            })
+        if response.status_code == 400 and result.status == "invalid_address":
+            raise HTTPException(422, detail={
+                "code": "invalid_address", "field": "address",
+                "message": "Enter a NYC street number and street name. Include the borough or ZIP code.",
+            })
+        print(f"Unexpected address lookup result (HTTP {response.status_code}, status {result.status}).")
+    # Infrastructure failures are retryable and should never ask the user to correct their address.
+    raise HTTPException(503, detail={
+        "code": "address_lookup_unavailable", "message": "Address lookup is temporarily unavailable. Please try again.",
+    })
+
+
 # Coordinate resolution, model scoring, retrieval and reporting for one proposal.
 def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BALANCED") -> dict[str, Any]:
-    # Document the pipeline shared by the local gateway and deployed services.
-    """Execute the full pipeline across Cloud Run microservices and Vertex AI."""
-    
-    # Step 1: Call property_resolver Cloud Run service securely
-    # Start with an address fallback for use if resolution fails.
-    resolved_property = {"input_address": address, "status": "fallback"}
-    # Isolate resolver failures so model preparation can still be attempted.
-    try:
-        # Choose headers for the configured resolver origin.
-        headers = service_headers(PROPERTY_RESOLVER_URL)
-        # Send the entered address to the resolver with a bounded wait.
-        res = requests.post(PROPERTY_RESOLVER_URL, json={"address": address}, headers=headers, timeout=25)
-        # Use the resolver payload only after a successful HTTP result.
-        if res.ok:
-            # Keep its normalized address, borough and parcel identifiers for retrieval.
-            resolved_property = res.json()
-    # Catch a failed request or unreadable resolver payload.
-    except Exception as exc:
-        # Record where resolution failed while keeping the fallback context.
-        print(f"Could not reach property_resolver at {PROPERTY_RESOLVER_URL}: {exc}")
+    """Execute the full pipeline across the property, prediction and retrieval services."""
+    resolved_property = resolve_property(address)
 
     # Step 2: Run local feature preparation & Vertex AI Endpoint prediction
     # Announce entry into feature preparation and classifier inference.
     print("Preparing proposal and calling Vertex AI Endpoint...")
     # Derive property, lookup and model inputs from the full user proposal.
-    proposal = prepare_proposal(address, proposed_work)
+    proposal = prepare_proposal(address, proposed_work, property_info=resolved_property)
     # Initialize the limitation flag before optional model projection.
     front_facade_omitted = False
 
@@ -408,15 +425,15 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         # Group parcel and landmark fields as property context.
         "property_context": {
             # Prefer the resolver's normalized address and fall back to the user entry.
-            "address": resolved_property.get("normalized_address") or address,
+            "address": resolved_property.normalized_address or address,
             # Include the borough when resolution supplied it.
-            "borough": resolved_property.get("borough"),
+            "borough": resolved_property.borough,
             # Attach the resolved block for parcel matching.
-            "block": resolved_property.get("block"),
+            "block": resolved_property.block,
             # Attach the resolved lot for parcel matching.
-            "lot": resolved_property.get("lot"),
+            "lot": resolved_property.lot,
             # Include the combined borough-block-lot identifier if available.
-            "bbl": resolved_property.get("bbl"),
+            "bbl": resolved_property.bbl,
             # Attach the designation types found during proposal preparation.
             "designation_types": proposal["lookup"].get("designation_types", []),
         # Finish the property context object.
@@ -520,6 +537,9 @@ def analyze(req: AnalyzeRequest) -> dict[str, Any]:
     try:
         # Pass the address, work description and selected mode through together.
         return execute_pipeline(req.address, req.proposed_work, req.operating_mode)
+    except HTTPException:
+        # Preserve typed address and lookup errors for the Desk gateway.
+        raise
     # Catch an unhandled error outside the stage-specific fallback paths.
     except Exception as exc:
         # Return an HTTP 500 with the underlying message for diagnosis.

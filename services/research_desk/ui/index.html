@@ -59,15 +59,17 @@
         <!-- Label the area in which the user supplies property and work. -->
         <h2 id="proposal-title">Property and work</h2>
         <!-- Group the address and proposal so Enter and the submit button use one handler. -->
-        <form id="proposal-form">
+        <form id="proposal-form" novalidate>
           <!-- Associate the address field's visible label with its input ID. -->
           <label for="address">Property address</label>
           <!-- Accept a required street address up to 320 characters after session setup. -->
-          <input id="address" name="address" type="text" maxlength="320" autocomplete="street-address" required disabled>
+          <input id="address" name="address" type="text" maxlength="320" autocomplete="street-address" aria-describedby="address-error" required disabled>
+          <p id="address-error" class="field-error" hidden></p>
           <!-- Associate the proposed-work label with its multiline input. -->
           <label for="work">Proposed work</label>
           <!-- Accept up to 4,000 characters of required work detail after startup. -->
-          <textarea id="work" name="proposed_work" rows="5" maxlength="4000" required disabled></textarea>
+          <textarea id="work" name="proposed_work" rows="5" maxlength="4000" aria-describedby="work-error" required disabled></textarea>
+          <p id="work-error" class="field-error" hidden></p>
           <!-- Group the submit and demo-restore actions together. -->
           <div class="actions">
             <!-- Keep analysis disabled until the Desk session is ready. -->

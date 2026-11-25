@@ -21,10 +21,11 @@ window.DeskUI = (() => {
     const data = await response.json().catch(() => ({}));
     // Translate unsuccessful HTTP responses into errors callers can display.
     if (!response.ok) {
-      // Prefer the server's explanation and fall back to the status code.
-      const detail = typeof data.detail === "string" ? data.detail : "Request failed (HTTP " + response.status + ").";
-      // Keep the human-readable detail as the exception message.
-      const error = new Error(detail);
+      // The Desk returns plain-text errors and structured errors with a field and message.
+      const detail = data?.detail;
+      const message = typeof detail === "string" ? detail : detail?.message;
+      const error = new Error(typeof message === "string" ? message : "Request failed (HTTP " + response.status + ").");
+      error.field = detail?.field;
       // Attach the numeric status so chat can distinguish expired results from retryable errors.
       error.status = response.status;
       // Stop normal response handling and transfer control to the caller's error path.
