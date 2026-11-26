@@ -129,7 +129,7 @@ jobs:
 
       - name: RAG unit tests
         run: |
-          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" \
+          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
             pytest tests/rag_service/unit/ -v --tb=short
 
@@ -151,7 +151,7 @@ jobs:
 
       # - name: RAG coverage
       #   run: |
-      #     docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" \
+      #     docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
       #       landmarkers-rag:${{ github.sha }} \
       #       pytest tests/rag_service/unit/ tests/rag_service/integration/ \
       #         --cov=src --cov-report=term-missing
@@ -188,7 +188,7 @@ jobs:
 
       - name: RAG integration tests
         run: |
-          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" \
+          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
             pytest tests/rag_service/integration/ -v --tb=short
 
