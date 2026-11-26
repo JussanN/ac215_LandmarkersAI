@@ -24,11 +24,11 @@ PROJECT = "apcomp-215-508000"
 # Select the region that hosts the verified classifier.
 REGION = "us-central1"
 # Identify the endpoint used by the paired-door experiment.
-ENDPOINT = "9151433739828461568"
+ENDPOINT = "5100498651566833664"
 # Pin the deployment that received the comparison requests.
-KNOWN_DEPLOYMENT = "1567923922173689856"
+KNOWN_DEPLOYMENT = "777032014174879744"
 # Pin the registered model associated with that deployment.
-KNOWN_MODEL = "8718784710391627776"
+KNOWN_MODEL = "4633984663994499072"
 # Pin the registry version used when testing facade projection.
 KNOWN_VERSION = "1"
 # Build the canonical endpoint resource used to check environment overrides.
