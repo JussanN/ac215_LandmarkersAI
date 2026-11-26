@@ -26,7 +26,8 @@ from fastapi.responses import FileResponse
 # Serve JavaScript and styles from the same origin as the result API.
 from fastapi.staticfiles import StaticFiles
 # Define input validation rules shared by proposal and chat requests.
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic_core import PydanticCustomError
 
 # Connect Desk routes to saved result storage, evidence comparisons and review.
 # Import the model-review and historical-comparison paths.
@@ -73,6 +74,16 @@ class Proposal(StrictInput):
     address: str = Field(min_length=1, max_length=320)
     # Bound the work description at 4,000 characters.
     proposed_work: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("address", "proposed_work", mode="before")
+    @classmethod
+    def reject_blank_fields(cls, value, info: ValidationInfo):
+        """Give API clients the same correction they would see beside a blank form field."""
+        if isinstance(value, str) and not value.strip():
+            message = ("Enter a New York City street address." if info.field_name == "address"
+                       else "Describe the work you are proposing.")
+            raise PydanticCustomError("string_too_short", message, {"min_length": 1})
+        return value
 
 
 # Describe the question, its saved result and its optional conversation branch.
@@ -197,6 +208,29 @@ async def config(request: Request):
             "default_work": SAMPLE["request"]["proposed_work"]}
 
 
+# Only these orchestrator statuses and codes can describe a user-correctable address or lookup outage.
+_ADDRESS_MESSAGES = {
+    (422, "invalid_address"): "Enter a New York City street address with a building number, street name, and borough.",
+    (422, "address_not_found"): "We couldn’t find this NYC address. Check the building number, street name, and borough.",
+    (503, "address_lookup_unavailable"): "Address lookup is temporarily unavailable. Please try again.",
+}
+
+
+def check_analysis_status(reply):
+    """Forward known resolver outcomes using Desk-owned copy. Other failures use the generic gateway response."""
+    if reply.status_code in (422, 503):
+        body = reply.json()
+        detail = body.get("detail") if isinstance(body, dict) else None
+        code = detail.get("code") if isinstance(detail, dict) else None
+        message = _ADDRESS_MESSAGES.get((reply.status_code, code)) if isinstance(code, str) else None
+        if message:
+            public_detail = {"code": code, "message": message}
+            if reply.status_code == 422:
+                public_detail["field"] = "address"
+            raise HTTPException(reply.status_code, detail=public_detail)
+    reply.raise_for_status()
+
+
 # Forward a validated live proposal and translate upstream failures into HTTP responses.
 async def fetch_analysis(proposal):
     # Enclose the network request and JSON parsing in the gateway's error handling.
@@ -210,7 +244,7 @@ async def fetch_analysis(proposal):
             # POST only the fields accepted by the proposal model.
             reply = await client.post(ANALYZE_URL, json=proposal.model_dump())
             # Surface an unsuccessful orchestrator status before parsing the response.
-            reply.raise_for_status()
+            check_analysis_status(reply)
             # Read the orchestrator's JSON response into Python.
             body = reply.json()
     # Recognize a timeout separately from other upstream failures.

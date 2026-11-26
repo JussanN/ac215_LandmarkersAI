@@ -6,6 +6,7 @@ from data.normalization.worktypes import work_feature_tokens
 from data.query.buildings import get_buildings_by_bbl, get_buildings_by_property
 from data.query.csv_store import load_prepared_buildings
 from services.property_resolver import geosearch
+from services.property_resolver.schemas import PropertyResolution
 
 UNKNOWN = "UNKNOWN"
 DESIGNATION_FEATURES = {
@@ -49,9 +50,12 @@ def _list_values(matches: pd.DataFrame, column: str) -> list[str]:
     return sorted(values)
 
 
-def prepare_proposal(address: str, proposed_work: str) -> dict:
-    """Resolve an address, match LPC buildings, and create model inputs in memory."""
-    property_info = geosearch.resolve_address(address)
+def prepare_proposal(
+    address: str, proposed_work: str, *, property_info: PropertyResolution | None = None
+) -> dict:
+    """Build features with the caller’s resolved property, or resolve it for standalone callers."""
+    if property_info is None:
+        property_info = geosearch.resolve_address(address)
 
     can_lookup = bool(
         property_info.bbl

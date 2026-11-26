@@ -146,7 +146,10 @@ class FrontFacadeTests(unittest.TestCase):
         # Record the outgoing resolver and RAG requests while serving responses in order.
         post = self.enterContext(patch.object(gateway.requests, "post", side_effect=[
             # Simulate successful normalized addressing for the door case.
-            Mock(ok=True, json=Mock(return_value={"normalized_address": "420 WEST 45TH STREET"})),
+            Mock(status_code=200, json=Mock(return_value={
+                "input_address": "420 West 45th Street, New York, NY",
+                "normalized_address": "420 WEST 45TH STREET", "status": "resolved",
+            })),
             # Supply the rule returned by retrieval alongside a successful HTTP response.
             Mock(ok=True, json=Mock(return_value={"retrieved_rules": "A rule excerpt",
                 # Include a historical permit and a report to exercise a complete analysis.

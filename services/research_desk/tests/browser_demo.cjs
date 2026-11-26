@@ -255,6 +255,73 @@ async function checkInvalidation(context, main, chat, first) {
 // Finish checking that changing the proposal invalidates the previous conversation.
 }
 
+// Exercise input feedback in Chromium without sending any invalid proposal to a live provider.
+async function checkProposalErrors(main) {
+  const address = main.locator('#address');
+  const work = main.locator('#work');
+  const submit = main.locator('#analyze');
+  const sampleAddress = await address.inputValue();
+  const sampleWork = await work.inputValue();
+  const endpoint = '**/api/analyze';
+  let requests = 0;
+  let reply;
+  await main.route(endpoint, async route => {
+    requests++;
+    await route.fulfill(reply);
+  });
+  try {
+    // A prior demo result exists. Clearing both fields must unlink it and block the request.
+    await address.fill('');
+    await work.fill('   ');
+    await submit.click();
+    for (const id of ['address', 'work']) {
+      assert.equal(await main.locator('#' + id).getAttribute('aria-invalid'), 'true');
+      assert.equal(await main.locator('#' + id).getAttribute('aria-describedby'), id + '-error');
+      assert.ok(await main.locator('#' + id + '-error').isVisible());
+    }
+    assert.equal(await main.evaluate(() => document.activeElement.id), 'address');
+    await address.fill(sampleAddress);
+    await address.press('Enter');
+    assert.equal(await main.evaluate(() => document.activeElement.id), 'work');
+    assert.ok(await main.locator('#address-error').isHidden());
+    await work.fill(sampleWork);
+    await address.fill('   ');
+    await submit.click();
+    assert.equal(await main.evaluate(() => document.activeElement.id), 'address');
+    assert.ok(await main.locator('#work-error').isHidden());
+    assert.ok(await main.locator('#chat-open').isDisabled());
+    assert.ok(await main.locator('#result-body').isHidden());
+    assert.ok(await main.locator('#details').isHidden());
+    assert.ok(await main.locator('#precedents').isHidden());
+    assert.equal(requests, 0, 'blank submissions issued an API call');
+
+    // Distinguish a correctable address error from an outage and keep the typed proposal.
+    const noMatch = {code: 'address_not_found', field: 'address', message: 'We could not find that NYC address.'};
+    reply = {status: 422, json: {detail: noMatch}};
+    await address.fill('987654 Missing Street, Bronx');
+    await work.fill(sampleWork);
+    await submit.click();
+    await main.locator('#address-error').filter({hasText: noMatch.message}).waitFor();
+    assert.equal(await main.evaluate(() => document.activeElement.id), 'address');
+    assert.equal(await address.inputValue(), '987654 Missing Street, Bronx');
+    assert.equal(await work.inputValue(), sampleWork);
+
+    const unavailable = {code: 'address_lookup_unavailable', message: 'Address lookup is temporarily unavailable. Please try again.'};
+    reply = {status: 503, json: {detail: unavailable}};
+    await address.fill(sampleAddress);
+    await submit.click();
+    await main.locator('#analysis-state').filter({hasText: unavailable.message}).waitFor();
+    assert.ok(await main.locator('#address-error').isHidden());
+    assert.equal(await address.getAttribute('aria-invalid'), null);
+    assert.equal(await address.inputValue(), sampleAddress);
+    assert.equal(await work.inputValue(), sampleWork);
+    assert.ok(await submit.isEnabled());
+    assert.equal(requests, 2);
+  } finally {
+    await main.unroute(endpoint);
+  }
+}
+
 // Run the full demo browser flow, from initial analysis through popup fallback and session isolation.
 async function run() {
   // Launch Chromium with configurable executable selection.
@@ -301,7 +368,10 @@ async function run() {
       assert.ok(await card.locator('a[href^="https://www.nyc.gov/"]').count() >= 1);
     }
     await archive.close();
-    // Analyze the initial proposal and retain its receipt.
+    // Confirm invalid inputs unlink a saved result and that a retry succeeds after recovery.
+    await analyze(main);
+    await checkProposalErrors(main);
+    // Analyze the corrected proposal and retain its receipt.
     const first = await analyze(main);
     // Require a visible nonempty pathway label.
     assert.ok((await main.locator('#pathway').innerText()).trim());
@@ -363,7 +433,7 @@ async function run() {
     // Verify the first proposal keeps an independent usable chat.
     assert.ok(await chat.locator('#question').isEnabled(), 'second main window unlinked the first');
     // Print the covered behaviors after all browser checks pass.
-    console.log('PASS: historical examples, demo prediction, matching retrieved permits in both chat modes, popup, drawer, council rounds, citation provenance, stale replies and session isolation.');
+    console.log('PASS: field validation, address lookup errors and recovery, historical examples, demo prediction, matching retrieved permits in both chat modes, popup, drawer, council rounds, citation provenance, stale replies and session isolation.');
   // Clean up Chromium regardless of the suite outcome.
   } finally {
     // Close the browser and its remaining test pages.
