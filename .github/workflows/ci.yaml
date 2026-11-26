@@ -1,7 +1,4 @@
 # LandmarkersAI MS4 CI pipeline
-# Unit/integration tests execute inside service images.
-# System tests exercise running Property Resolver and Orchestrator containers over HTTP.
-# RAG unit/integration tests run; live RAG system tests await Chroma index setup.
 name: CI Pipeline
 
 on:
@@ -23,44 +20,13 @@ permissions:
   contents: read
 
 jobs:
-  # Job 1: Build and share images
-  build:
-    name: Build Docker Images
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker images
-        run: |
-          docker build -f services/property_resolver/Dockerfile -t landmarkers-api:${{ github.sha }} .
-          docker build -f services/rag_service/Dockerfile -t landmarkers-rag:${{ github.sha }} .
-          docker build -f services/orchestrator/Dockerfile -t landmarkers-orchestrator:${{ github.sha }} .
-
-      - name: Save Docker images
-        run: |
-          docker save \
-            landmarkers-api:${{ github.sha }} \
-            landmarkers-rag:${{ github.sha }} \
-            landmarkers-orchestrator:${{ github.sha }} \
-            -o /tmp/landmarkers-images.tar
-
-      - name: Upload Docker image artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: docker-images
-          path: /tmp/landmarkers-images.tar
-          retention-days: 1
-
-  # Job 2: Lint
+  # Job 1: Lint
   lint-and-format:
     name: Lint and Format Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
+        id: checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -96,127 +62,136 @@ jobs:
           fi
 
       - name: Set up Node.js
+        id: setup_node
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Run frontend ESLint
+        if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
         run: npx eslint@8 services/ui/app.js --config services/ui/.eslintrc.json
 
-  # Job 3: Unit tests and coverage
-  unit-tests:
-    name: Unit Tests and Coverage
+  # Job 2: Build Docker images and run automated tests
+  build-and-test:
+    name: Build and Test
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download Docker images
-        uses: actions/download-artifact@v4
-        with:
-          name: docker-images
-          path: /tmp
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Load Docker images
-        run: docker load -i /tmp/landmarkers-images.tar
-
-      - name: Property Resolver unit tests
+      - name: Build Docker images
+        id: build_images
         run: |
+          docker build -f services/property_resolver/Dockerfile -t landmarkers-api:${{ github.sha }} .
+          docker build -f services/rag_service/Dockerfile -t landmarkers-rag:${{ github.sha }} .
+          docker build -f services/orchestrator/Dockerfile -t landmarkers-orchestrator:${{ github.sha }} .
+
+      # Unit and integration tests with coverage
+      - name: Property Resolver unit and integration tests
+        id: property_resolver_tests
+        run: |
+          set +e
+          set -o pipefail
+
           docker run --rm -v "$PWD/tests:/app/tests:ro" \
             landmarkers-api:${{ github.sha }} \
-            pytest tests/property_resolver/unit/ -v --tb=short
+            pytest tests/property_resolver/unit/ tests/property_resolver/integration/ \
+              -v --tb=short \
+              --cov=services.property_resolver \
+              --cov-report=term-missing \
+              --cov-fail-under=50 \
+            2>&1 | tee /tmp/property_resolver-coverage.txt
 
-      - name: RAG unit tests
+          TEST_EXIT_CODE=${PIPESTATUS[0]}
+          COVERAGE=$(grep -oP 'Total coverage: \K[0-9.]+' /tmp/property_resolver-coverage.txt | tail -1)
+          echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
+          if [ -z "$COVERAGE" ]; then
+            echo "coverage_status=—" >> "$GITHUB_OUTPUT"
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+            echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
+          else
+            echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$TEST_EXIT_CODE"
+
+      - name: RAG unit and integration tests
+        id: rag_tests
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
-          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
+          set +e
+          set -o pipefail
+
+          docker run --rm \
+            -v "$PWD/tests:/app/rag_service/tests:ro" \
+            -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
-            pytest tests/rag_service/unit/ -v --tb=short
+            pytest tests/rag_service/unit/ tests/rag_service/integration/ \
+              -v --tb=short \
+              --cov=src.app \
+              --cov=src.agent \
+              --cov=src.vector_db \
+              --cov=src.config \
+              --cov-report=term-missing \
+              --cov-fail-under=50 \
+            2>&1 | tee /tmp/rag-coverage.txt
 
-      - name: Orchestrator unit tests
+          TEST_EXIT_CODE=${PIPESTATUS[0]}
+          COVERAGE=$(grep -oP 'Total coverage: \K[0-9.]+' /tmp/rag-coverage.txt | tail -1)
+          echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
+          if [ -z "$COVERAGE" ]; then
+            echo "coverage_status=—" >> "$GITHUB_OUTPUT"
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+            echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
+          else
+            echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$TEST_EXIT_CODE"
+
+      - name: Orchestrator unit and integration tests
+        id: orchestrator_tests
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
-          docker run --rm -v "$PWD/tests:/app/tests:ro" \
-            landmarkers-orchestrator:${{ github.sha }} \
-            pytest tests/orchestrator/unit/ -v --tb=short
+          set +e
+          set -o pipefail
 
-      # - name: Property Resolver tests
-      #   run: |
-      #     docker run --rm -v "$PWD/tests:/app/tests:ro" \
-      #       landmarkers-api:${{ github.sha }} \
-      #       pytest tests/property_resolver/unit/ tests/property_resolver/integration/ \
-      #         --cov=services.property_resolver.app \
-      #         --cov=services.property_resolver.geosearch \
-      #         --cov-report=term-missing \
-      #         --cov-fail-under=50
-
-      # - name: RAG coverage
-      #   run: |
-      #     docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
-      #       landmarkers-rag:${{ github.sha }} \
-      #       pytest tests/rag_service/unit/ tests/rag_service/integration/ \
-      #         --cov=src --cov-report=term-missing
-      - name: Orchestrator coverage
-        run: |
           docker run --rm -v "$PWD/tests:/app/tests:ro" \
             landmarkers-orchestrator:${{ github.sha }} \
             pytest tests/orchestrator/unit/ tests/orchestrator/integration/ \
-              --cov=services.orchestrator --cov-report=term-missing
+              -v --tb=short \
+              --cov=services.orchestrator \
+              --cov-report=term-missing \
+              --cov-fail-under=50 \
+            2>&1 | tee /tmp/orchestrator-coverage.txt
 
-  # Job 4: Integration tests
-  integration-tests:
-    name: Integration Tests
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+          TEST_EXIT_CODE=${PIPESTATUS[0]}
+          COVERAGE=$(grep -oP 'Total coverage: \K[0-9.]+' /tmp/orchestrator-coverage.txt | tail -1)
+          echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
+          if [ -z "$COVERAGE" ]; then
+            echo "coverage_status=—" >> "$GITHUB_OUTPUT"
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+            echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
+          else
+            echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$TEST_EXIT_CODE"
 
-      - name: Download Docker images
-        uses: actions/download-artifact@v4
-        with:
-          name: docker-images
-          path: /tmp
-
-      - name: Load Docker images
-        run: docker load -i /tmp/landmarkers-images.tar
-
-      - name: Property Resolver integration tests
+      # System tests
+      - name: Run RAG system tests
+        id: rag_system_tests
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
-          docker run --rm -v "$PWD/tests:/app/tests:ro" \
-            landmarkers-api:${{ github.sha }} \
-            pytest tests/property_resolver/integration/ -v --tb=short
-
-      - name: RAG integration tests
-        run: |
-          docker run --rm -v "$PWD/tests:/app/rag_service/tests:ro" -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
+          docker run --rm \
+            -v "$PWD/tests:/app/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
-            pytest tests/rag_service/integration/ -v --tb=short
-
-      - name: Orchestrator integration tests
-        run: |
-          docker run --rm -v "$PWD/tests:/app/tests:ro" \
-            landmarkers-orchestrator:${{ github.sha }} \
-            pytest tests/orchestrator/integration/ -v --tb=short
-
-  # Job 5: Real-container Property Resolver + Orchestrator HTTP system tests
-  system-tests:
-    name: System Tests
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Download Docker images
-        uses: actions/download-artifact@v4
-        with:
-          name: docker-images
-          path: /tmp
-
-      - name: Load Docker images
-        run: docker load -i /tmp/landmarkers-images.tar
+            python -m pytest tests/rag_service/system/ -v --tb=short
 
       - name: Start Property Resolver container
+        id: start_property_resolver
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
           docker run -d \
             --name property-resolver-server \
@@ -225,6 +200,8 @@ jobs:
             landmarkers-api:${{ github.sha }}
 
       - name: Start Orchestrator container
+        id: start_orchestrator
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
           docker run -d \
             --name orchestrator-server \
@@ -233,6 +210,8 @@ jobs:
             landmarkers-orchestrator:${{ github.sha }}
 
       - name: Wait for Property Resolver health
+        id: property_resolver_health
+        if: ${{ !cancelled() && steps.start_property_resolver.outcome == 'success' }}
         run: |
           for i in {1..30}; do
             if curl --fail --silent http://localhost:8080/health; then
@@ -252,6 +231,8 @@ jobs:
           exit 1
 
       - name: Wait for Orchestrator health
+        id: orchestrator_health
+        if: ${{ !cancelled() && steps.start_orchestrator.outcome == 'success' }}
         run: |
           for i in {1..30}; do
             if curl --fail --silent http://localhost:8002/health; then
@@ -271,34 +252,32 @@ jobs:
           exit 1
 
       - name: Set up Python
+        id: setup_python
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install system test dependencies
+        id: install_dependencies
+        if: ${{ !cancelled() && steps.setup_python.outcome == 'success' }}
         run: python -m pip install pytest requests
 
       - name: Run Property Resolver HTTP system tests
+        id: property_resolver_system_tests
+        if: ${{ !cancelled() && steps.property_resolver_health.outcome == 'success' && steps.install_dependencies.outcome == 'success' }}
         env:
           PROPERTY_RESOLVER_BASE_URL: http://localhost:8080
         run: |
           python -m pytest tests/property_resolver/system/ -v --tb=short
 
       - name: Run Orchestrator HTTP system tests
+        id: orchestrator_system_tests
+        if: ${{ !cancelled() && steps.orchestrator_health.outcome == 'success' && steps.install_dependencies.outcome == 'success' }}
         env:
           ORCHESTRATOR_BASE_URL: http://localhost:8002
         run: |
           python -m pytest tests/orchestrator/system/ -v --tb=short
-
-      # FUTURE: RAG HTTP system tests
-      # The real RAG container requires a restored ChromaDB index/manifest.
-      # After configuring its startup and credentials, start it on port 8001
-      # and uncomment the following step.
-      # - name: Run RAG HTTP system tests
-      #   env:
-      #     RAG_BASE_URL: http://localhost:8001
-      #   run: |
-      #     python -m pytest tests/rag_service/system/ -v --tb=short
 
       - name: Show server logs
         if: always()
@@ -311,48 +290,60 @@ jobs:
         run: |
           docker rm -f property-resolver-server orchestrator-server || true
 
-  # =========================================================================
-  # Job 6: Test Summary (GitHub Actions checkmarks)
-  # =========================================================================
+
+      - name: Generate detailed test summary
+        if: always()
+        run: |
+          cat << EOF >> "$GITHUB_STEP_SUMMARY"
+          ## 🧪 LandmarkersAI Automated Tests
+
+          | Service | Unit & Integration | System |
+          | :--- | :---: | :---: |
+          | Property Resolver | ${{ steps.property_resolver_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.property_resolver_system_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | RAG | ${{ steps.rag_tests.outcome == 'success' && '✅ Passed' || steps.rag_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.rag_system_tests.outcome == 'success' && '✅ Passed' || steps.rag_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Orchestrator | ${{ steps.orchestrator_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.orchestrator_system_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+
+          **Docker Build:** ${{ steps.build_images.outcome == 'success' && '✅ Passed' || steps.build_images.outcome == 'skipped' && '⏭️ Skipped' || steps.build_images.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
+
+          ## 📊 Application Code Coverage
+
+          | Service | Coverage | Minimum | Requirement |
+          | :--- | :---: | :---: | :---: |
+          | Property Resolver | ${{ steps.property_resolver_tests.outputs.coverage && steps.property_resolver_tests.outputs.coverage != 'N/A' && format('{0}%', steps.property_resolver_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.property_resolver_tests.outputs.coverage_status || '—' }} |
+          | RAG | ${{ steps.rag_tests.outputs.coverage && steps.rag_tests.outputs.coverage != 'N/A' && format('{0}%', steps.rag_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.rag_tests.outputs.coverage_status || '—' }} |
+          | Orchestrator | ${{ steps.orchestrator_tests.outputs.coverage && steps.orchestrator_tests.outputs.coverage != 'N/A' && format('{0}%', steps.orchestrator_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.orchestrator_tests.outputs.coverage_status || '—' }} |
+
+          **Minimum Coverage:** 50% per service
+
+          EOF
+
+  # Job 3: Test Summary
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [build, lint-and-format, unit-tests, integration-tests, system-tests]
+    needs: [lint-and-format, build-and-test]
     if: always()
     steps:
       - name: Check test results
         env:
-          BUILD_RESULT: ${{ needs.build.result }}
           LINT_RESULT: ${{ needs.lint-and-format.result }}
-          UNIT_RESULT: ${{ needs.unit-tests.result }}
-          INTEGRATION_RESULT: ${{ needs.integration-tests.result }}
-          SYSTEM_RESULT: ${{ needs.system-tests.result }}
+          BUILD_TEST_RESULT: ${{ needs.build-and-test.result }}
         run: |
-          echo "Build: $BUILD_RESULT"
           echo "Lint and Format: $LINT_RESULT"
-          echo "Unit Tests: $UNIT_RESULT"
-          echo "Integration Tests: $INTEGRATION_RESULT"
-          echo "System Tests: $SYSTEM_RESULT"
+          echo "Build and Test: $BUILD_TEST_RESULT"
 
           STATUS="success"
-          if [ "$BUILD_RESULT" != "success" ] || \
-             [ "$LINT_RESULT" != "success" ] || \
-             [ "$UNIT_RESULT" != "success" ] || \
-             [ "$INTEGRATION_RESULT" != "success" ] || \
-             [ "$SYSTEM_RESULT" != "success" ]; then
+          if [ "$LINT_RESULT" != "success" ] || [ "$BUILD_TEST_RESULT" != "success" ]; then
             STATUS="failure"
           fi
 
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
-          ## 🧪 LandmarkersAI CI Pipeline Test Summary
+          ## 🧪 LandmarkersAI CI Pipeline Summary
 
-          | Test Category | Status |
+          | Category | Status |
           | :--- | :---: |
-          | **Build Docker Images** | ${{ needs.build.result == 'success' && '✅ Passed' || '❌ Failed' }} |
-          | **Lint and Format** | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || '❌ Failed' }} |
-          | **Unit Tests and Coverage** | ${{ needs.unit-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |
-          | **Integration Tests** | ${{ needs.integration-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |
-          | **System Tests (Property Resolver + Orchestrator)** | ${{ needs.system-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+          | **Lint and Format** | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || needs.lint-and-format.result == 'skipped' && '⏭️ Skipped' || needs.lint-and-format.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | **Docker Build and Automated Tests** | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
 
           **Overall Status:** $([ "$STATUS" = "success" ] && echo "✅ All Checks Passed" || echo "❌ Some Checks Failed")
           EOF

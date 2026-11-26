@@ -1,87 +1,64 @@
 # Automated Tests
 
-This directory contains unit and integration tests for the LandmarkersAI
-backend services: Property Resolver, Orchestrator, and RAG Service.
-
-The tests verify individual components, API behavior, service interactions,
-and error handling. External dependencies are mocked where appropriate
-to ensure consistent and reproducible results.
+This directory contains unit, integration, and system tests for the
+LandmarkersAI backend services: Property Resolver, Orchestrator,
+and RAG Service.
 
 ## Running Tests
 
-From the repository root, run all tests:
+Each backend service maintains its own `uv` environment and dependencies.
+The following commands execute the full test suite, including unit,
+integration, and system tests.
+
+Run all commands from the repository root.
+
+### Property Resolver
 
 ```bash
-uv run pytest tests/ -v
+uv run --project services/property_resolver pytest tests/property_resolver/ -v
 ```
 
-Run unit tests:
+### Orchestrator
+
+First, start the Orchestrator service on port 8002:
 
 ```bash
-uv run pytest tests/unit/ -v
+uv run --project services/orchestrator uvicorn services.orchestrator.app:app --app-dir . --port 8002
 ```
 
-Run integration tests:
+Keep the service running and execute the tests in a separate terminal:
 
 ```bash
-uv run pytest tests/integration/ -v
+uv run --project services/orchestrator pytest tests/orchestrator/ -v
 ```
 
-Run tests with code coverage:
+### RAG Service
 
 ```bash
-uv run pytest tests/ --cov=services --cov-report=term-missing
+uv run --project services/rag_service pytest tests/rag_service/ -v
 ```
 
-## Property Resolver
+## Test Types
 
-Tests verify address validation, street address normalization, address
-parsing, GeoSearch response processing, and API error handling.
+- **Unit tests:** Verify individual functions, input validation,
+  business logic, and error handling.
+- **Integration tests:** Verify interactions between components,
+  API endpoints, and dependencies.
+- **System tests:** Verify service behavior through live HTTP requests
+  and running service processes.
 
-Integration tests exercise the FastAPI endpoints, including
-`GET /health` and `POST /resolve`.
+To run a specific test type, append `/unit/`, `/integration/`, or
+`/system/` to the corresponding service test directory.
 
-External NYC GeoSearch API requests are mocked to test successful
-address resolution, unmatched properties, provider errors, and timeouts
-without relying on network availability.
-
-## Orchestrator
-
-Tests verify request validation, pipeline execution, prediction
-processing, and communication between backend services.
-
-External requests to the Property Resolver, RAG Service, and Vertex AI
-endpoint, as well as authentication token generation, are mocked where
-appropriate to isolate the orchestration logic.
-
-## RAG Service
-
-Tests exercise the RAG service against a temporary, persisted ChromaDB
-index containing sample rule and permit documents.
-
-A local RAG process is started on a dynamically assigned port.
-`GET /health` verifies index readiness and consistency between the
-persisted document count and the index manifest.
-
-When the document count does not match the manifest, `GET /health`
-returns HTTP 503 with `RAG_INDEX_UNAVAILABLE`, and `POST /retrieve`
-returns HTTP 503 with `RAG_RETRIEVAL_FAILED`.
-
-Restoring the correct manifest count returns the service to a healthy
-state without restarting the process.
-
-The temporary database and service subprocess are automatically cleaned
-up after execution.
+System tests that depend on a running service require the service
+to be started before execution.
 
 ## Continuous Integration
 
 GitHub Actions automates builds, linting, test execution, and code
-coverage reporting.
+coverage reporting, with a minimum backend and API code coverage
+requirement of 50%.
 
-The minimum backend and API code coverage target is 50%.
-
-Contributors should run the relevant tests locally before pushing
-changes to the repository.
-
-Mocked tests and disposable index tests do not require production
-ChromaDB data, GCP credentials, or deployed cloud services.
+Contributors should run their respective service tests locally before
+pushing changes to GitHub to identify issues early and avoid
+unnecessary CI failures.
