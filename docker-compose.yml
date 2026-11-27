@@ -32,8 +32,10 @@ services:
       - ./artifacts:/app/artifacts
       - ./data:/app/data:ro
     depends_on:
-      - property_resolver
-      - rag_service
+      property_resolver:
+        condition: service_started
+      rag_service:
+        condition: service_healthy
     networks:
       - app-net
 
@@ -54,21 +56,34 @@ services:
     build:
       context: .
       dockerfile: services/rag_service/Dockerfile
+    # Restore the published database and its matching index manifest before serving.
+    command: ["/bin/sh", "/app/rag_service/start-cloud-run.sh"]
     env_file:
       - .env
     environment:
       PORT: "8001"
-      GCP_PROJECT: ${GCP_PROJECT}
+      GCP_PROJECT: ${GCP_PROJECT:-apcomp-215-508000}
       GCP_LOCATION: ${GCP_LOCATION:-global}
       GENERATIVE_MODEL: ${GENERATIVE_MODEL:-gemini-2.5-flash}
       GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
       PYTHONUNBUFFERED: "1"
-      CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
-      CHROMA_DB_DIR: /app/rag_service/chroma_db
+      RAG_MANIFEST_URI: gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json
+      RAG_MANIFEST_GENERATION: "1794127841762576"
+      CHROMA_SERVER_HOST: ""
       CHROMA_REQUIRE_HTTP: "0"
     volumes:
-      - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
-      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
+      - type: bind
+        source: ${RAG_ADC_FILE:-../secrets/llm-service-account.json}
+        target: /secrets/llm-service-account.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health', timeout=5).close()"]
+      interval: 10s
+      timeout: 7s
+      start_period: 2m
+      retries: 12
     networks:
       - app-net
     # Internal only on app-net; reachable as http://rag_service:8001
@@ -83,7 +98,7 @@ services:
     networks:
       - app-net
 
-  # Optional one-shot job: build the local Chroma index from the RAG sources.
+  # Optional legacy index build from local inputs. Normal serving uses the pinned snapshot.
   rag-index:
     profiles: ["rag-setup"]
     build:

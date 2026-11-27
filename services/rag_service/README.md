@@ -101,6 +101,25 @@ The evaluation scripts require valid GCP credentials and access to the configure
 
 ## Serving the published snapshot
 
+From the repository root, local Compose restores the published Chroma snapshot
+and its matching index manifest before starting the RAG API. The service runs
+on the Docker network. It needs read access to the published GCS objects at
+startup. A full report also needs access to the configured Gemini model.
+
+Set `GCP_PROJECT=apcomp-215-508000` in the root `.env`. By default Compose
+mounts the existing `../secrets/llm-service-account.json` read-only. To use
+your own authorized WSL application default credentials, set the host path:
+
+```bash
+export RAG_ADC_FILE="${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json"
+docker compose up --build -d
+docker compose exec -T orchestrator python -c 'from urllib.request import urlopen; print(urlopen("http://rag_service:8001/health", timeout=15).read().decode())'
+```
+
+Expect build `rag-20261101-174719-62c46847`, embedded mode, and 21,127 records.
+The snapshot is restored again each time the RAG container starts. Existing
+host Chroma databases are left in place.
+
 Follow [the serving integration guide](../../docs/M3_RAG_SERVING.md) to restore
 a manifest-selected snapshot and exercise the HTTP application. Serving requires
 an existing nonempty index; retrieval errors return HTTP 503 and generation
