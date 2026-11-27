@@ -173,3 +173,11 @@ bash scripts/m3-rag-test-liam-check.sh verify "$RAG_EVIDENCE_DIRECTORY"
 
 The [17 King Street integration evidence](../../docs/evidence/milestone3/orchestrator-17-king.md)
 records the orchestrator request, Vertex result, retrieved evidence, and report.
+
+### Local Compose verification
+
+On the `ms4-back-to-local` branch with the snapshot restore fix applied,
+the orchestrator container reached `http://rag_service:8001/health`.
+The RAG service reported build `rag-20261101-174719-62c46847` with 21,127 records.
+A `POST /retrieve` request returned both rule and permit matches with
+`generation_performed` set to `false`.
