@@ -1,10 +1,17 @@
 # LandmarkersAI End-to-End Containerized Architecture
 #
-#   Browser/Client  --localhost:8080-->  orchestrator  --http://property_resolver:8000--> property_resolver
-#               (published port)     (gateway/predictor)  --http://rag_service:8001-->       rag_service
+# Browser/Client --localhost:8081--> UI
+# Browser/Client --localhost:8080--> Orchestrator
 #
-# Only orchestrator publishes a port; property_resolver and rag_service stay internal on app-net.
-# Hostnames and ports are configured via environment variables.
+# Orchestrator --http://property_resolver:8000/resolve--> Property Resolver
+# Orchestrator --http://rag_service:8001/query----------> RAG Service
+# Orchestrator ---------------------------------------> Local CatBoost Model
+#
+# Only the Orchestrator and UI publish ports to the host.
+# Property Resolver and RAG Service remain internal on app-net.
+#
+# DEPLOYMENT_MODE=local enables local model inference and Docker networking
+# without requiring Google ID tokens for internal service-to-service calls.
 
 services:
   orchestrator:
@@ -15,10 +22,11 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      PROPERTY_RESOLVER_HOST: property_resolver
-      PROPERTY_RESOLVER_PORT: "8000"
-      RAG_SERVICE_HOST: rag_service
-      RAG_SERVICE_PORT: "8001"
+      DEPLOYMENT_MODE: "local"
+      PORT: "8080"
+      PROPERTY_RESOLVER_URL: "http://property_resolver:8000/resolve"
+      RAG_SERVICE_URL: "http://rag_service:8001/query"
+      MODEL_BUNDLE_PATH: "/app/artifacts/models/lpc_pathway/prototype-2025-v1"
       PYTHONUNBUFFERED: "1"
     volumes:
       - ./artifacts:/app/artifacts
@@ -39,7 +47,7 @@ services:
       PYTHONUNBUFFERED: "1"
     networks:
       - app-net
-    # internal only on app-net; reachable as http://property_resolver:8000
+    # Internal only on app-net; reachable as http://property_resolver:8000
 
   rag_service:
     container_name: rag_service
@@ -51,15 +59,19 @@ services:
     environment:
       PORT: "8001"
       GCP_PROJECT: ${GCP_PROJECT}
+      GCP_LOCATION: ${GCP_LOCATION:-global}
+      GENERATIVE_MODEL: ${GENERATIVE_MODEL:-gemini-2.5-flash}
       GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
       PYTHONUNBUFFERED: "1"
       CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
+      CHROMA_DB_DIR: /app/rag_service/chroma_db
+      CHROMA_REQUIRE_HTTP: "0"
     volumes:
       - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
       - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
     networks:
       - app-net
-    # internal only on app-net; reachable as http://rag_service:8001
+    # Internal only on app-net; reachable as http://rag_service:8001
 
   ui:
     container_name: ui
