@@ -215,10 +215,7 @@ uv run --project services/orchestrator pytest \
 uv run --project services/rag_service pytest \
   tests/rag_service/unit/ tests/rag_service/integration/ \
   -v --tb=short \
-  --cov=src.app \
-  --cov=src.agent \
-  --cov=src.vector_db \
-  --cov=src.config \
+  --cov=src \
   --cov-report=term-missing \
   --cov-fail-under=50
 ```
