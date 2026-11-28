@@ -55,9 +55,8 @@ Open the application at:
 ### Run the tests
 
 The repository uses `pytest`, `pytest-cov`, `uv`, Docker, and GitHub Actions.
-The complete local CI-style check can be started with:
+Instructions to run all tests locally can be found [here](tests/README.md) 
 
-`bash scripts/run_ci_local.sh`
 
 Unit and integration tests use mocks where appropriate. System tests validate running service processes and HTTP behavior. The CI configuration enforces a minimum 50% coverage threshold for each configured backend application scope.
 
