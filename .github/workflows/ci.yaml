@@ -85,9 +85,11 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build model serving image
+        id: build_model_image
         run: docker build -f model-deploy/Dockerfile -t landmarkers-model-deploy:${{ github.sha }} .
 
       - name: Run model deployment unit and integration tests
+        id: model_deploy_tests
         run: |
           docker run --rm \
             -v "$PWD/tests/model-deploy:/app/tests/model-deploy:ro" \
@@ -95,6 +97,19 @@ jobs:
             landmarkers-model-deploy:${{ github.sha }} \
             uv run --project modeling --locked python -m pytest \
               tests/model-deploy/unit tests/model-deploy/integration -q
+
+      - name: Summarize model deployment tests
+        if: always()
+        run: |
+          cat << EOF >> "$GITHUB_STEP_SUMMARY"
+          ## 🧪 Model Deployment Tests
+
+          | Service | Unit & Integration | System |
+          | :--- | :---: | :---: |
+          | Model Deployment | ${{ steps.model_deploy_tests.outcome == 'success' && '✅ Passed' || steps.model_deploy_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.model_deploy_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | — |
+
+          **Docker Build:** ${{ steps.build_model_image.outcome == 'success' && '✅ Passed' || steps.build_model_image.outcome == 'skipped' && '⏭️ Skipped' || steps.build_model_image.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
+          EOF
 
   # Job 3: Build Docker images and run automated tests
   build-and-test:
