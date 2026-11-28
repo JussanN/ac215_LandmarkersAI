@@ -7,7 +7,7 @@ This increment implements the RAG response contract, response examples, and focu
 | Recipient | Files or result | What this lets them do |
 |---|---|---|
 | Nick | This API contract and `examples/*.json` | Wire the form and render prediction, evidence, and report states. |
-| Meghan | `tests/milestone4/`, `scripts/m4-test-liam.sh`, and its coverage output | Add Liam's tests to the shared CI workflow and combine backend coverage. |
+| Meghan | `tests/application/`, `scripts/m4-test-liam.sh`, and its coverage output | Add Liam's tests to the shared CI workflow and combine backend coverage. |
 | Jussan | The runtime diagram, full service URL settings, and a live capture | Connect the services in the team's local startup flow and document the final architecture. |
 
 The local capture command records the current service output. The historical examples document the prior submission. Test fixtures exercise the application's normal HTTP handlers with controlled provider responses. Each serves a different verification purpose.

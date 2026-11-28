@@ -29,7 +29,7 @@ export COVERAGE_FILE="$output_dir/.coverage"
 # Line 1 of 2 below: Start coverage measurement for the milestone test discovery command.
 # Line 2 of 2 below: Discover the milestone's test modules and show each case as it runs.
 "$python_bin" -m coverage run --rcfile=.coveragerc.m4-liam \
-    -m unittest discover -s tests/milestone4 -p 'test_*.py' -v
+    -m unittest discover -s tests/application -p 'test_*.py' -v
 
 # Re-run the existing focused RAG regressions alongside the new gateway checks.
 # Line 1 of 5 below: Append the RAG suite's measurements to the gateway test data.

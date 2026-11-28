@@ -135,9 +135,9 @@ case $mode in
     # End the interpreter check.
     fi
     # Discover tests for the classifier's response to transient and persistent Vertex errors.
-    "$runner" -m unittest discover -s tests/milestone4 -p test_vertex_retry.py -v
+    "$runner" -m unittest discover -s tests/application -p test_vertex_retry.py -v
     # Discover tests for the front-facade classifier schema handling.
-    "$runner" -m unittest discover -s tests/milestone4 -p test_front_facade.py -v
+    "$runner" -m unittest discover -s tests/application -p test_front_facade.py -v
     # Run the Research Desk gateway and chat test suite.
     bash scripts/m4-research-desk.sh test
     # Finish by executing the paired-result grader's built-in tests.
