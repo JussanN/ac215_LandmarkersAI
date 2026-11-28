@@ -136,6 +136,18 @@ uv run --project services/rag_service pytest tests/rag_service/ -v
 The RAG system test initializes a disposable ChromaDB index and starts
 its own service subprocess. No manual server startup is required.
 
+### Application tests
+
+The cross-service API contracts and Compose wiring tests use the
+Orchestrator's locked environment and the RAG service's source code.
+Docker Compose must be installed for the wiring test.
+
+```bash
+PYTHONPATH="$PWD:$PWD/services/rag_service" \
+  uv run --project services/orchestrator --locked python -m unittest discover \
+    -s tests/application -p 'test_*.py' -v
+```
+
 ### Running Specific Test Types
 
 To run a specific test type, append `/unit/`, `/integration/`, or
@@ -246,13 +258,14 @@ is not included in the current unit and integration coverage reports.
 GitHub Actions automates builds, linting, test execution, and code
 coverage reporting.
 
-The CI workflow is defined in `.github/workflows/ci.yml` and includes
+The CI workflow is defined in `.github/workflows/ci.yaml` and includes
 the following checks:
 
 - Docker image builds for all backend services.
 - Python linting and formatting checks using pre-commit.
 - Frontend linting using ESLint.
 - Unit and integration test execution for each backend service.
+- Cross-service application contracts and Compose wiring tests.
 - System test execution against running services.
 - Application code coverage measurement and enforcement.
 - Consolidated test results and coverage reporting.
@@ -280,6 +293,7 @@ The GitHub Actions Summary page provides a consolidated report containing:
 
 - Docker build status.
 - Unit and integration test results for each backend service.
+- Application test results.
 - System test results for each backend service.
 - Application code coverage percentages for each backend service.
 - Coverage threshold compliance.

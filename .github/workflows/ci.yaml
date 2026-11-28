@@ -111,7 +111,43 @@ jobs:
           **Docker Build:** ${{ steps.build_model_image.outcome == 'success' && '✅ Passed' || steps.build_model_image.outcome == 'skipped' && '⏭️ Skipped' || steps.build_model_image.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
           EOF
 
-  # Job 3: Build Docker images and run automated tests
+  # Job 3: Cross-service application contracts and Compose wiring
+  application-tests:
+    name: Application Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Check Docker Compose
+        run: docker compose version
+
+      - name: Run application tests
+        id: application_tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/rag_service
+        run: uv run --project services/orchestrator --locked python -m unittest discover -s tests/application -p 'test_*.py' -v
+
+      - name: Summarize application tests
+        if: always()
+        run: |
+          cat << EOF >> "$GITHUB_STEP_SUMMARY"
+          ## 🧪 Application Tests
+
+          | Suite | Result |
+          | :--- | :---: |
+          | Cross-service contracts and Compose wiring | ${{ steps.application_tests.outcome == 'success' && '✅ Passed' || steps.application_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.application_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          EOF
+
+  # Job 4: Build Docker images and run automated tests
   build-and-test:
     name: Build and Test
     runs-on: ubuntu-latest
@@ -356,26 +392,29 @@ jobs:
 
           EOF
 
-  # Job 4: Test Summary
+  # Job 5: Test Summary
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [lint-and-format, model-deploy-tests, build-and-test]
+    needs: [lint-and-format, model-deploy-tests, application-tests, build-and-test]
     if: always()
     steps:
       - name: Check test results
         env:
           LINT_RESULT: ${{ needs.lint-and-format.result }}
           MODEL_DEPLOY_RESULT: ${{ needs.model-deploy-tests.result }}
+          APPLICATION_RESULT: ${{ needs.application-tests.result }}
           BUILD_TEST_RESULT: ${{ needs.build-and-test.result }}
         run: |
           echo "Lint and Format: $LINT_RESULT"
           echo "Model Deployment Tests: $MODEL_DEPLOY_RESULT"
+          echo "Application Tests: $APPLICATION_RESULT"
           echo "Build and Test: $BUILD_TEST_RESULT"
 
           STATUS="success"
           if [ "$LINT_RESULT" != "success" ] || \
              [ "$MODEL_DEPLOY_RESULT" != "success" ] || \
+             [ "$APPLICATION_RESULT" != "success" ] || \
              [ "$BUILD_TEST_RESULT" != "success" ]; then
             STATUS="failure"
           fi
@@ -387,6 +426,7 @@ jobs:
           | :--- | :---: |
           | **Lint and Format** | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || needs.lint-and-format.result == 'skipped' && '⏭️ Skipped' || needs.lint-and-format.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | **Model Deployment Tests** | ${{ needs.model-deploy-tests.result == 'success' && '✅ Passed' || needs.model-deploy-tests.result == 'skipped' && '⏭️ Skipped' || needs.model-deploy-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | **Application Tests** | ${{ needs.application-tests.result == 'success' && '✅ Passed' || needs.application-tests.result == 'skipped' && '⏭️ Skipped' || needs.application-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | **Docker Build and Automated Tests** | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
 
           **Overall Status:** $([ "$STATUS" = "success" ] && echo "✅ All Checks Passed" || echo "❌ Some Checks Failed")

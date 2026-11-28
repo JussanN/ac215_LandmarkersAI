@@ -12,26 +12,31 @@ requests, RAG request handling, and JSON serialization use production code.
 
 # Duplicate the nested saved response so changes remain local to one test.
 from copy import deepcopy
+
 # Serve real HTTP requests on a temporary loopback port.
 from http.server import HTTPServer
-# Encode and decode the JSON exchanged across the service boundary.
-import json
+
 # Run the local fixture HTTP server beside the synchronous gateway client.
 from threading import Thread
+
 # Represent SDK objects using lightweight attributes without contacting a provider.
 from types import SimpleNamespace
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
+
 # Replace provider calls or configuration temporarily and record how the service uses them.
 from unittest.mock import Mock, patch
 
 # Exercise the FastAPI routes with their real input validation.
 from fastapi.testclient import TestClient
+
 # Use the gateway HTTP client types to emulate responses and connection failures.
 import requests
 
 # Test orchestration through the actual service module.
 from services.orchestrator import app as gateway
+
 # Reuse the production RAG request handler at the local HTTP boundary.
 from src import app as rag
 
@@ -52,7 +57,7 @@ PROPOSAL = {
         "lot": "40",
         # Use the combined borough-block-lot identifier for the lookup.
         "bbl": "1005200040",
-    # Finish the resolved property's address and tax identifiers.
+        # Finish the resolved property's address and tax identifiers.
     },
     # Describe how the synthetic property matched an LPC record.
     "lookup": {
@@ -66,11 +71,11 @@ PROPOSAL = {
         "designation_types": ["HISTORIC_DISTRICT"],
         # Supply a fictional district name to keep the test self-contained.
         "designation_names": ["Fixture historic district"],
-    # Finish the synthetic lookup metadata accompanying the property.
+        # Finish the synthetic lookup metadata accompanying the property.
     },
     # Put a recognizable window-replacement token in the prepared model instance.
     "model_inputs": {"feature_work_tokens": "WINDOW_REPLACEMENT"},
-# Complete the independent preparation fixture returned by the gateway double.
+    # Complete the independent preparation fixture returned by the gateway double.
 }
 # Define a browser-facing request using the same King Street address.
 REQUEST = {
@@ -80,7 +85,7 @@ REQUEST = {
     "proposed_work": "Replace existing wood windows with aluminum windows",
     # Request the standard operating policy for the fixture.
     "operating_mode": "standard",
-# Finish the minimal analysis request accepted by FastAPI.
+    # Finish the minimal analysis request accepted by FastAPI.
 }
 # Give the model stub a complete decision with a probability and threshold.
 PREDICTION = {
@@ -90,7 +95,7 @@ PREDICTION = {
     "predicted_pathway": "STAFF",
     # Preserve the model's threshold with enough precision to catch accidental rewriting.
     "threshold": 0.03102590674256369,
-# Complete the returned prediction instance.
+    # Complete the returned prediction instance.
 }
 
 
@@ -111,14 +116,17 @@ class QuietHandler(rag.RagHandler):
             # Consume the resolver request body before returning its deterministic reply.
             self.rfile.read(int(self.headers["Content-Length"]))
             # Return HTTP success with the shape expected from the resolver.
-            self.send_json(200, {
-                # Reuse the canonical property metadata in the prepared fixture.
-                **PROPOSAL["property"],
-                # Include the resolver-specific normalized address field.
-                "normalized_address": "17 KING STREET",
-                "status": "resolved",
-            # Complete serialization of the deterministic resolver response.
-            })
+            self.send_json(
+                200,
+                {
+                    # Reuse the canonical property metadata in the prepared fixture.
+                    **PROPOSAL["property"],
+                    # Include the resolver-specific normalized address field.
+                    "normalized_address": "17 KING STREET",
+                    "status": "resolved",
+                    # Complete serialization of the deterministic resolver response.
+                },
+            )
             # Stop dispatch after serving the synthetic property route.
             return
         # Honor explicit RAG overrides used to exercise older and broken response shapes.
@@ -145,7 +153,7 @@ class ApiContractTests(unittest.TestCase):
             "rule": ["Synthetic rule excerpt used only by automated tests."],
             # Provide an independent historical permit for joint-retrieval coverage.
             "permit": ["Synthetic permit excerpt used only by automated tests."],
-        # Finish the two-document test corpus.
+            # Finish the two-document test corpus.
         }
         # Create a stand-in for the active Chroma collection.
         self.collection = Mock()
@@ -163,47 +171,67 @@ class ApiContractTests(unittest.TestCase):
             "data_version": "fixture-m4",
             # Give the index build its own observable provenance identifier.
             "index_build_id": "fixture-build",
-        # Finish the index-readiness and provenance record.
+            # Finish the index-readiness and provenance record.
         }
         # Use in-process provider doubles behind the real gateway and RAG HTTP boundary.
         # Override just the retrieval dependency responsible for loading the local index.
-        self.ready = self.enterContext(patch.object(
-            # Return the synthetic collection and its metadata as a matched pair.
-            rag, "ready_collection", return_value=(self.collection, self.index),
-        # Keep the collection hook installed through this test's cleanup.
-        ))
+        self.ready = self.enterContext(
+            patch.object(
+                # Return the synthetic collection and its metadata as a matched pair.
+                rag,
+                "ready_collection",
+                return_value=(self.collection, self.index),
+                # Keep the collection hook installed through this test's cleanup.
+            )
+        )
         # Intercept report generation while observing the actual prompt passed by RAG.
-        self.generate = self.enterContext(patch.object(
-            # Return known report text so successful synthesis can be checked over HTTP.
-            rag, "generate_report", return_value="Synthetic generated report.",
-        # Retain the tracked generator for prompt and call-count assertions.
-        ))
+        self.generate = self.enterContext(
+            patch.object(
+                # Return known report text so successful synthesis can be checked over HTTP.
+                rag,
+                "generate_report",
+                return_value="Synthetic generated report.",
+                # Retain the tracked generator for prompt and call-count assertions.
+            )
+        )
         # Replace preparation upstream of inference with deterministic model inputs.
-        self.prepare = self.enterContext(patch.object(
-            # Return a private copy to keep this test's fixture independent.
-            gateway, "prepare_proposal", return_value=deepcopy(PROPOSAL),
-        # Track preparation calls so input-validation cases can assert they were skipped.
-        ))
+        self.prepare = self.enterContext(
+            patch.object(
+                # Return a private copy to keep this test's fixture independent.
+                gateway,
+                "prepare_proposal",
+                return_value=deepcopy(PROPOSAL),
+                # Track preparation calls so input-validation cases can assert they were skipped.
+            )
+        )
         # Create a Vertex endpoint stand-in for successful and failing score scenarios.
         self.endpoint = Mock()
         # Use the prediction attribute expected by the production SDK adapter.
         self.endpoint.predict.return_value = SimpleNamespace(
             # Return one independent copy of the fixture decision for one input instance.
             predictions=[deepcopy(PREDICTION)],
-        # Complete the default Vertex response used by success cases.
+            # Complete the default Vertex response used by success cases.
         )
         # Intercept endpoint lookup while preserving the production scoring logic.
-        self.vertex = self.enterContext(patch.object(
-            # Return the controllable endpoint double to the actual gateway pipeline.
-            gateway, "get_vertex_endpoint", return_value=self.endpoint,
-        # Keep lookup observable in tests for errors before model inference.
-        ))
+        self.vertex = self.enterContext(
+            patch.object(
+                # Return the controllable endpoint double to the actual gateway pipeline.
+                gateway,
+                "get_vertex_endpoint",
+                return_value=self.endpoint,
+                # Keep lookup observable in tests for errors before model inference.
+            )
+        )
         # Make unexpected token acquisition on local HTTP immediately visible.
-        self.token = self.enterContext(patch.object(
-            # Fail if any loopback service request asks Google for an identity token.
-            gateway, "get_id_token", side_effect=AssertionError("Local HTTP needs no token"),
-        # Retain the tracked token function to verify the local authentication contract.
-        ))
+        self.token = self.enterContext(
+            patch.object(
+                # Fail if any loopback service request asks Google for an identity token.
+                gateway,
+                "get_id_token",
+                side_effect=AssertionError("Local HTTP needs no token"),
+                # Retain the tracked token function to verify the local authentication contract.
+            )
+        )
         # Connect both service URLs to a single temporary server before constructing the FastAPI client.
         # Start an HTTP server on an OS-assigned loopback port using the real RAG route wrapper.
         self.server = HTTPServer(("127.0.0.1", 0), QuietHandler)
@@ -249,7 +277,7 @@ class ApiContractTests(unittest.TestCase):
             "metadatas": [[{"type": kind, "source": "synthetic-test"} for _ in documents]],
             # Supply one deterministic embedding distance per returned document.
             "distances": [[0.25 for _ in documents]],
-        # Finish the single-query response consumed by the production handler.
+            # Finish the single-query response consumed by the production handler.
         }
 
     # Send one valid proposal through the public route and parse its complete result.
@@ -266,11 +294,16 @@ class ApiContractTests(unittest.TestCase):
         # Run the healthy path end to end across the loopback service boundary.
         body = self.analyze()
         # Verify each component independently of the envelope's HTTP success.
-        self.assertEqual(body["component_status"], {
-            # Expect a usable prediction, returned evidence and a generated report.
-            "prediction": "available", "retrieval": "available", "report": "generated",
-        # Finish the normal-response status contract.
-        })
+        self.assertEqual(
+            body["component_status"],
+            {
+                # Expect a usable prediction, returned evidence and a generated report.
+                "prediction": "available",
+                "retrieval": "available",
+                "report": "generated",
+                # Finish the normal-response status contract.
+            },
+        )
         # Check that orchestrator response.warnings is empty for this case.
         self.assertEqual(body["warnings"], [])
         # Compare orchestrator response.report with the expected value "Synthetic generated report.".
@@ -306,13 +339,18 @@ class ApiContractTests(unittest.TestCase):
         # Analyze the request to observe how the model failure reaches the public response.
         body = self.analyze()
         # Check each component in the degraded analysis.
-        self.assertEqual(body["component_status"], {
-            # Preserve retrieved evidence and skip the report that requires a prediction.
-            "prediction": "unavailable", "retrieval": "available", "report": "skipped",
-        # Complete the checks on the model-outage status mapping.
-        })
+        self.assertEqual(
+            body["component_status"],
+            {
+                # Preserve retrieved evidence and skip the report that requires a prediction.
+                "prediction": "unavailable",
+                "retrieval": "available",
+                "report": "skipped",
+                # Complete the checks on the model-outage status mapping.
+            },
+        )
         # Verify that source evidence remains usable and that the unavailable score never reaches synthesis.
-        # Compare unique values in orchestrator response.warnings with the expected value {"PREDICTION_UNAVAILABLE", "REPORT_SKIPPED"}.
+        # Both prediction and report warnings should identify their unavailable states.
         self.assertEqual(set(body["warnings"]), {"PREDICTION_UNAVAILABLE", "REPORT_SKIPPED"})
         # Require a truthy value for orchestrator response.retrieved_evidence.matches.rule.
         self.assertTrue(body["retrieved_evidence"]["matches"]["rule"])
@@ -330,12 +368,17 @@ class ApiContractTests(unittest.TestCase):
         # Run the whole request to test how the index outage propagates through HTTP.
         body = self.analyze()
         # Inspect independent retrieval, prediction and generation outcomes.
-        self.assertEqual(body["component_status"], {
-            # Preserve the available score while declaring evidence unavailable and the report failed.
-            "prediction": "available", "retrieval": "unavailable", "report": "failed",
-        # Complete the expected index-outage status contract.
-        })
-        # Compare unique values in orchestrator response.warnings with the expected value {"RAG_EVIDENCE_UNAVAILABLE", "REPORT_UNAVAILABLE"}.
+        self.assertEqual(
+            body["component_status"],
+            {
+                # Preserve the available score while declaring evidence unavailable and the report failed.
+                "prediction": "available",
+                "retrieval": "unavailable",
+                "report": "failed",
+                # Complete the expected index-outage status contract.
+            },
+        )
+        # Both evidence and report warnings should identify their unavailable states.
         self.assertEqual(set(body["warnings"]), {"RAG_EVIDENCE_UNAVAILABLE", "REPORT_UNAVAILABLE"})
         # Expect orchestrator response.report to be absent (None).
         self.assertIsNone(body["report"])
@@ -349,11 +392,16 @@ class ApiContractTests(unittest.TestCase):
         # Analyze the same proposal and observe which earlier outputs survive.
         body = self.analyze()
         # Inspect all component states for a generation-only failure.
-        self.assertEqual(body["component_status"], {
-            # Keep the score and retrieved sources while surfacing the missing report.
-            "prediction": "available", "retrieval": "available", "report": "failed",
-        # Complete the expected generation-outage mapping.
-        })
+        self.assertEqual(
+            body["component_status"],
+            {
+                # Keep the score and retrieved sources while surfacing the missing report.
+                "prediction": "available",
+                "retrieval": "available",
+                "report": "failed",
+                # Complete the expected generation-outage mapping.
+            },
+        )
         # Compare orchestrator response.warnings with the expected value ["REPORT_UNAVAILABLE"].
         self.assertEqual(body["warnings"], ["REPORT_UNAVAILABLE"])
         # Expect orchestrator response.report to be absent (None).
@@ -481,11 +529,16 @@ class ApiContractTests(unittest.TestCase):
         self.server.rag_override = (503, {"error": "Synthetic retrieval outage"})
         body = self.analyze()
         # Inspect statuses to catch a false claim of model or report success.
-        self.assertEqual(body["component_status"], {
-            # Mark inference and retrieval unavailable and dependent generation failed.
-            "prediction": "unavailable", "retrieval": "unavailable", "report": "failed",
-        # Finish the combined-outage component expectations.
-        })
+        self.assertEqual(
+            body["component_status"],
+            {
+                # Mark inference and retrieval unavailable and dependent generation failed.
+                "prediction": "unavailable",
+                "retrieval": "unavailable",
+                "report": "failed",
+                # Finish the combined-outage component expectations.
+            },
+        )
         # Expect orchestrator response.report to be absent (None).
         self.assertIsNone(body["report"])
         # Look for "PREDICTION_UNAVAILABLE" in orchestrator response.warnings.
@@ -494,15 +547,18 @@ class ApiContractTests(unittest.TestCase):
     # Legacy m3 response keeps its text fields.
     def test_legacy_m3_response_keeps_its_text_fields(self):
         # Serve an older successful RAG shape lacking structured citations and index metadata.
-        self.server.rag_override = (200, {
-            # Make the legacy rules text distinguishable in the gateway response.
-            "retrieved_rules": "Legacy rule excerpt",
-            # Preserve the independent legacy permit-text field.
-            "retrieved_permits": "Legacy permit excerpt",
-            # Include the generated text used by older clients.
-            "report": "Legacy generated report",
-        # Complete the deliberately unstructured successful response.
-        })
+        self.server.rag_override = (
+            200,
+            {
+                # Make the legacy rules text distinguishable in the gateway response.
+                "retrieved_rules": "Legacy rule excerpt",
+                # Preserve the independent legacy permit-text field.
+                "retrieved_permits": "Legacy permit excerpt",
+                # Include the generated text used by older clients.
+                "report": "Legacy generated report",
+                # Complete the deliberately unstructured successful response.
+            },
+        )
         # Exercise gateway compatibility across the real HTTP boundary.
         body = self.analyze()
         # Compare orchestrator response.component_status.report with the expected value "generated".
@@ -517,15 +573,18 @@ class ApiContractTests(unittest.TestCase):
     # Legacy error text never counts as retrieved evidence.
     def test_legacy_error_text_never_counts_as_retrieved_evidence(self):
         # Serve a legacy HTTP success envelope containing textual failure placeholders.
-        self.server.rag_override = (200, {
-            # Replace any actual rule passage with the old unreachable-service marker.
-            "retrieved_rules": "Service unreachable over network.",
-            # Do the same for the permit field to prevent fabricated evidentiary support.
-            "retrieved_permits": "Service unreachable over network.",
-            # Return the historical offline message in the report slot.
-            "report": "RAG service offline. Review pathway model completed successfully.",
-        # Complete the legacy failure fixture.
-        })
+        self.server.rag_override = (
+            200,
+            {
+                # Replace any actual rule passage with the old unreachable-service marker.
+                "retrieved_rules": "Service unreachable over network.",
+                # Do the same for the permit field to prevent fabricated evidentiary support.
+                "retrieved_permits": "Service unreachable over network.",
+                # Return the historical offline message in the report slot.
+                "report": "RAG service offline. Review pathway model completed successfully.",
+                # Complete the legacy failure fixture.
+            },
+        )
         # Verify how the gateway interprets textual placeholders despite HTTP success.
         body = self.analyze()
         # Compare orchestrator response.component_status.retrieval with the expected value "unavailable".
