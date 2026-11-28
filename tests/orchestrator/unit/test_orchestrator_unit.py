@@ -63,7 +63,9 @@ class TestOrchestratorUnit:
         # 1. Mock Property Resolver response
         mock_prop_resp = Mock()
         mock_prop_resp.ok = True
+        mock_prop_resp.status_code = 200
         mock_prop_resp.json.return_value = {
+            "input_address": "420 West 20th Street, New York, NY",
             "normalized_address": "420 WEST 20 STREET",
             "borough": "MANHATTAN",
             "block": "717",
