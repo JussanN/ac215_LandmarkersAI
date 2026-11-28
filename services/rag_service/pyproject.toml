@@ -24,3 +24,14 @@ dependencies = [
     "pypdf>=6.19.0",
 # End the RAG service's common dependency list.
 ]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]
