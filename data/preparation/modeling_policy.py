@@ -7,10 +7,7 @@ from data.normalization.review_types import load_review_mapping
 
 from .config import load_config
 
-PERMIT_DECISIONS = {
-    entry.source_value for entry in load_review_mapping().entries if entry.category == "PERMIT"
-}
-
+PERMIT_DECISIONS = {entry.source_value for entry in load_review_mapping().entries if entry.category == "PERMIT"}
 
 
 @dataclass(frozen=True)
@@ -51,7 +48,9 @@ def cohort(received: date, splits: SplitDates) -> tuple[str, date | None]:
 
 
 def eligibility(
-    record: dict, repeated_dockets: set[str], splits: SplitDates,
+    record: dict,
+    repeated_dockets: set[str],
+    splits: SplitDates,
 ) -> tuple[str, str]:
     """Return cohort and a blank reason when an application is eligible."""
     received_text = record.get("received_date_parsed")

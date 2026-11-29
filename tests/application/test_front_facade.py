@@ -3,16 +3,22 @@
 
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Configure the service through the environment for the duration of each test.
 import os
+
 # Locate repository fixtures relative to the installed test or service module.
 from pathlib import Path
+
 # Write alternate model schemas in a disposable directory.
 from tempfile import TemporaryDirectory
+
 # Represent SDK objects using lightweight attributes without contacting a provider.
 from types import SimpleNamespace
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
+
 # Replace provider calls or configuration temporarily and record how the service uses them.
 from unittest.mock import Mock, patch
 
@@ -21,11 +27,12 @@ import pandas as pd
 
 # Produce work tokens from the same description used by the application.
 from data.normalization.worktypes import work_feature_tokens
+
 # Check the prepared row against the transformer reconstructed from the model schema.
 from modeling.model_features import ModelFeatureTransformer
+
 # Test orchestration through the actual service module.
 from services.orchestrator import app as gateway
-
 
 # Resolve repository-relative fixture paths from the test file.
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +86,7 @@ class FrontFacadeTests(unittest.TestCase):
             transformer.transform_frame(pd.DataFrame([self.inputs])),
             # Transform the compatibility-adjusted row via the inference path.
             transformer.transform_application(projected),
-        # Finish the frame-equivalence check across the two paths.
+            # Finish the frame-equivalence check across the two paths.
         )
 
     # No opt in and other unknown tokens pass through.
@@ -105,7 +112,7 @@ class FrontFacadeTests(unittest.TestCase):
             {"model_features": [*self.schema["model_features"], FRONT]},
             # Represent an incompatible schema version even if its field names are familiar.
             {"schema_version": "2.0.0"},
-        # Finish the list of independent schema variants.
+            # Finish the list of independent schema variants.
         ]
         # Keep the alternate schema files local to this test.
         with TemporaryDirectory() as directory:
@@ -118,44 +125,76 @@ class FrontFacadeTests(unittest.TestCase):
                     # Persist the modified schema without mutating the original fixture.
                     path.write_text(json.dumps({**self.schema, **change}))
                     # Call the compatibility helper with that variant and compare its complete return value.
-                    self.assertEqual(gateway.classifier_inputs(self.inputs, str(path)),
-                                     # Expect the untouched row and no omitted-detail warning.
-                                     (self.inputs, False))
+                    self.assertEqual(
+                        gateway.classifier_inputs(self.inputs, str(path)),
+                        # Expect the untouched row and no omitted-detail warning.
+                        (self.inputs, False),
+                    )
 
     # Orchestrator returns limitation and keeps original retrieval text.
     def test_orchestrator_returns_limitation_and_keeps_original_retrieval_text(self):
         # Enable the narrow compatibility adjustment using the checked-in fixture schema.
         self.enterContext(patch.dict(os.environ, {"LANDMARKERS_CLASSIFIER_SCHEMA": str(SCHEMA)}))
         # Isolate prepared features so this test can observe both outgoing service payloads.
-        self.enterContext(patch.object(gateway, "prepare_proposal", return_value={
-            # Return the same model inputs exercised by the transformation tests.
-            "model_inputs": self.inputs, "property": {}, "lookup": {},
-        # Finish installing the fixture for the duration of the test.
-        }))
+        self.enterContext(
+            patch.object(
+                gateway,
+                "prepare_proposal",
+                return_value={
+                    # Return the same model inputs exercised by the transformation tests.
+                    "model_inputs": self.inputs,
+                    "property": {},
+                    "lookup": {},
+                    # Finish installing the fixture for the duration of the test.
+                },
+            )
+        )
         # Capture classifier and retrieval traffic to verify how the same original proposal is represented for each.
         # Intercept the deployed endpoint handle and record the predict arguments.
         endpoint = self.enterContext(patch.object(gateway, "get_vertex_endpoint")).return_value
         # Build a normal Vertex prediction result with one instance.
-        endpoint.predict.return_value = SimpleNamespace(predictions=[
-            # Supply a valid STAFF result whose score falls below the decision threshold.
-            {"predicted_pathway": "STAFF", "commission_probability": 0.01, "threshold": 0.03}
-        # Complete the predicted instance list returned by the fake endpoint.
-        ])
+        endpoint.predict.return_value = SimpleNamespace(
+            predictions=[
+                # Supply a valid STAFF result whose score falls below the decision threshold.
+                {"predicted_pathway": "STAFF", "commission_probability": 0.01, "threshold": 0.03}
+                # Complete the predicted instance list returned by the fake endpoint.
+            ]
+        )
         # Avoid generating real service credentials for local fixture responses.
         self.enterContext(patch.object(gateway, "service_headers", return_value={}))
         # Record the outgoing resolver and RAG requests while serving responses in order.
-        post = self.enterContext(patch.object(gateway.requests, "post", side_effect=[
-            # Simulate successful normalized addressing for the door case.
-            Mock(status_code=200, json=Mock(return_value={
-                "input_address": "420 West 45th Street, New York, NY",
-                "normalized_address": "420 WEST 45TH STREET", "status": "resolved",
-            })),
-            # Supply the rule returned by retrieval alongside a successful HTTP response.
-            Mock(ok=True, json=Mock(return_value={"retrieved_rules": "A rule excerpt",
-                # Include a historical permit and a report to exercise a complete analysis.
-                "retrieved_permits": "A permit excerpt", "report": "Report text"})),
-        # Complete the two ordered responses supplied to the orchestrator.
-        ]))
+        post = self.enterContext(
+            patch.object(
+                gateway.requests,
+                "post",
+                side_effect=[
+                    # Simulate successful normalized addressing for the door case.
+                    Mock(
+                        status_code=200,
+                        json=Mock(
+                            return_value={
+                                "input_address": "420 West 45th Street, New York, NY",
+                                "normalized_address": "420 WEST 45TH STREET",
+                                "status": "resolved",
+                            }
+                        ),
+                    ),
+                    # Supply the rule returned by retrieval alongside a successful HTTP response.
+                    Mock(
+                        ok=True,
+                        json=Mock(
+                            return_value={
+                                "retrieved_rules": "A rule excerpt",
+                                # Include a historical permit and a report to exercise a complete analysis.
+                                "retrieved_permits": "A permit excerpt",
+                                "report": "Report text",
+                            }
+                        ),
+                    ),
+                    # Complete the two ordered responses supplied to the orchestrator.
+                ],
+            )
+        )
         # Run the full orchestrator entry point with the unshortened facade proposal.
         result = gateway.execute_pipeline("420 West 45th Street, New York, NY", WORK)
         # Inspect the projected row actually sent to the deployed classifier.
@@ -169,8 +208,13 @@ class FrontFacadeTests(unittest.TestCase):
         # Compare result.warnings with the expected value ["FRONT_FACADE_NOT_MODELED"].
         self.assertEqual(result["warnings"], ["FRONT_FACADE_NOT_MODELED"])
         # Check component availability independently of the facade warning.
-        self.assertEqual(result["component_status"], {
-            # Require a score, returned evidence and a generated report in this fixture.
-            "prediction": "available", "retrieval": "available", "report": "generated",
-        # Finish the comparison across all three pipeline components.
-        })
+        self.assertEqual(
+            result["component_status"],
+            {
+                # Require a score, returned evidence and a generated report in this fixture.
+                "prediction": "available",
+                "retrieval": "available",
+                "report": "generated",
+                # Finish the comparison across all three pipeline components.
+            },
+        )

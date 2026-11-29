@@ -1,4 +1,5 @@
 """Unit tests for RAG application helpers and response formatting."""
+
 from src import app
 
 
@@ -19,5 +20,3 @@ class TestRagAppUnit:
         assert matches[0]["document"] == "Title 63 Section 2"
         assert matches[0]["metadata"] == {"type": "rule"}
         assert matches[0]["distance"] == 0.12
-
-

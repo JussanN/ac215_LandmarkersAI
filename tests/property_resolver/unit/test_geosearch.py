@@ -24,16 +24,12 @@ class TestGeoSearchUnit:
         assert _street("12 Broadway") == "12 BROADWAY"
 
     def test_input_parts_parsing_comma_separated(self):
-        house, street, boro, zipcode = _input_parts(
-            "420 West 20th Street, Manhattan, NY 10011"
-        )
+        house, street, boro, zipcode = _input_parts("420 West 20th Street, Manhattan, NY 10011")
         assert house == "420"
         assert "WEST 20 STREET" in street
 
     def test_input_parts_parsing_single_string(self):
-        house, street, boro, zipcode = _input_parts(
-            "350 5th Ave New York NY 10118"
-        )
+        house, street, boro, zipcode = _input_parts("350 5th Ave New York NY 10118")
         assert house == "350"
         assert "5 AVENUE" in street
 
@@ -66,11 +62,7 @@ class TestGeoSearchUnit:
                         "street": "WEST 20 STREET",
                         "borough": "MANHATTAN",
                         "postalcode": "10011",
-                        "addendum": {
-                            "pad": {
-                                "bbl": "1007177504"
-                            }
-                        },
+                        "addendum": {"pad": {"bbl": "1007177504"}},
                     },
                 }
             ],

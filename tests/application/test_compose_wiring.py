@@ -1,13 +1,18 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Validate the live service URLs and browser entry point without starting paid services."""
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Locate repository fixtures relative to the installed test or service module.
 from pathlib import Path
+
 # Locate the Docker executable before attempting the Compose check.
 import shutil
+
 # Read the effective Compose configuration using the Docker CLI.
 import subprocess
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
 
@@ -24,12 +29,22 @@ class ComposeWiringTests(unittest.TestCase):
         # Ask Compose to resolve substitutions and profiles before inspecting service wiring.
         rendered = subprocess.check_output(
             # Render all profiles from this repository's docker-compose.yml.
-            ["docker", "compose", "--profile", "*", "-f", str(ROOT / "docker-compose.yml"),
-             # Request machine-readable JSON for deterministic assertions.
-             "config", "--format", "json"],
+            [
+                "docker",
+                "compose",
+                "--profile",
+                "*",
+                "-f",
+                str(ROOT / "docker-compose.yml"),
+                # Request machine-readable JSON for deterministic assertions.
+                "config",
+                "--format",
+                "json",
+            ],
             # Resolve repository-relative paths from the project root and return decoded text.
-            cwd=ROOT, text=True,
-        # Finish the read-only Compose configuration command.
+            cwd=ROOT,
+            text=True,
+            # Finish the read-only Compose configuration command.
         )
         # Use the effective configuration to verify which services start and how they find one another.
         # Extract the resolved service definitions from the full project configuration.

@@ -1,12 +1,7 @@
-import json  # Standard library for parsing benchmark dataset and judge JSON responses
-import time  # Standard library for rate-limiting delays and execution timing
-import re # Import regex for string normalization
 from google import genai  # Google GenAI SDK for Gemini models
-from google.genai import types  # Types module for configuring generation and structured JSON output
 
 # Import modular constants and database helpers from the src package
 from src.config import (
-    BENCHMARK_PATH,
     GCP_LOCATION,
     GCP_PROJECT,
     GENERATIVE_MODEL,
@@ -14,12 +9,8 @@ from src.config import (
 )
 from src.vector_db import get_chroma_collection
 
-# 2. Initialize the LLM Client 
-llm_client = genai.Client(
-    vertexai=True, 
-    project=GCP_PROJECT, 
-    location=GCP_LOCATION
-)
+# 2. Initialize the LLM Client
+llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)
 
 # 3. Get active ChromaDB collection instance using vector_db module helper
 collection = get_chroma_collection()
@@ -50,7 +41,7 @@ I want to submit a renovation proposal. Analyze my request using the retrieved L
 
 USER RENOVATION PROPOSAL:
 {user_query}
-"""
+"""  # noqa: E501
 
 # 6.3. Build full Prompt with INSTRUCTIONS AND RAG
 prompt_full = f"""
@@ -67,8 +58,8 @@ INSTRUCTIONS:
 Provide a structured response covering:
 1. Applicable LPC Rules & Citations (citing specific sections present in retrieved context)
 2. Similar Past Permit Precedents (citing dockets)
-3. Compliance Recommendations  
-"""
+3. Compliance Recommendations
+"""  # noqa: W291
 
 # 7. RUN LLM
 
@@ -76,9 +67,7 @@ Provide a structured response covering:
 response = llm_client.models.generate_content(
     model=GENERATIVE_MODEL,
     contents=prompt_user,
-    config=genai.types.GenerateContentConfig(
-        temperature=0.0  # Lower temperature for higher factual accuracy
-    )
+    config=genai.types.GenerateContentConfig(temperature=0.0),  # Lower temperature for higher factual accuracy
 )
 
 print("=== LPC RENOVATION ASSISTANT RESPONSE - USER PROMPT ONLY ===\n")
@@ -88,9 +77,7 @@ print(response.text)
 response2 = llm_client.models.generate_content(
     model=GENERATIVE_MODEL,
     contents=prompt_instrunction,
-     config=genai.types.GenerateContentConfig(
-        temperature=0.0  # Lower temperature for higher factual accuracy
-    )
+    config=genai.types.GenerateContentConfig(temperature=0.0),  # Lower temperature for higher factual accuracy
 )
 print("=== LPC RENOVATION ASSISTANT RESPONSE - INSTRUNCTIONS without RAG ===\n")
 print(response2.text)
@@ -99,10 +86,7 @@ print(response2.text)
 response3 = llm_client.models.generate_content(
     model=GENERATIVE_MODEL,
     contents=prompt_full,
-     config=genai.types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.0
-    )
+    config=genai.types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.0),
 )
 print("=== LPC RENOVATION ASSISTANT RESPONSE - FULL PROMPT ===\n")
 print(response3.text)

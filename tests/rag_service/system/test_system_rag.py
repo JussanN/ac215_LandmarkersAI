@@ -10,7 +10,6 @@ TODO: Enable the RAG system test in GitHub Actions once its container setup is r
 """
 
 import os
-import pytest
 import requests
 
 RAG_BASE_URL = os.environ.get("RAG_BASE_URL", "http://localhost:8001")
@@ -23,4 +22,3 @@ def is_rag_running() -> bool:
         return response.status_code == 200
     except Exception:
         return False
-

@@ -58,7 +58,7 @@ import rag_handoff  # Reuse the selected artifact and image identities.
 # Literal line 45. Emit the structured evidence to the outer handoff script.
 # Literal line 46. Return a failing exit code when any requested check failed.
 # Literal line 47. Close the embedded Python script without changing the bytes sent to the peer.
-PROBE = r'''
+PROBE = r"""
 import json, os, sys
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -104,7 +104,7 @@ except Exception as error:
     record.update(status="FAILED", error=str(error))
 print(json.dumps(record))
 sys.exit(1 if record["status"] == "FAILED" else 0)
-'''
+"""  # noqa: E501
 
 
 # Probe a real service from the peer network without changing its application code.
@@ -116,7 +116,9 @@ def main():  # Probe a real service from the peer network without changing its a
     # Accept --container for this command.
     parser.add_argument("--container", required=True)
     # Accept --base-url for this command.
-    parser.add_argument("--base-url", help="Optional explicit probe URL; this does not change the caller's application settings")
+    parser.add_argument(
+        "--base-url", help="Optional explicit probe URL; this does not change the caller's application settings"
+    )
     # Accept --generate for this command.
     parser.add_argument("--generate", action="store_true", help="Make one real Gemini-backed query from the peer")
     # For args, read the command-line choices.
@@ -136,12 +138,21 @@ def main():  # Probe a real service from the peer network without changing its a
         # Supply generate in the structured record that encloses this entry.
         "generate": args.generate,
         # Supply expected in the structured record that encloses this entry.
-        "expected": {"data_version": receipt["data_version"], "index_build_id": receipt["index_build_id"], "count": receipt["expected_counts"]["total"]},
-    # Finish constructing settings.
+        "expected": {
+            "data_version": receipt["data_version"],
+            "index_build_id": receipt["index_build_id"],
+            "count": receipt["expected_counts"]["total"],
+        },
+        # Finish constructing settings.
     }
     # Python -c leaves stdin available for the small probe specification; no auth token is passed.
     # For result, run the selected external program and capture its completion status.
-    result = subprocess.run(["docker", "exec", "-i", args.container, "python", "-c", PROBE], input=json.dumps(settings) + "\n", text=True, capture_output=True)
+    result = subprocess.run(
+        ["docker", "exec", "-i", args.container, "python", "-c", PROBE],
+        input=json.dumps(settings) + "\n",
+        text=True,
+        capture_output=True,
+    )
     # For record, assemble fields created_utc, caller_container, manifest, snapshot, scope.
     record = {
         # Supply created utc in the structured record that encloses this entry.
@@ -149,10 +160,11 @@ def main():  # Probe a real service from the peer network without changing its a
         # Supply caller container in the structured record that encloses this entry.
         "caller_container": args.container,
         # Supply manifest in the structured record that encloses this entry.
-        "manifest": receipt["manifest"], "snapshot": receipt["snapshot"],
+        "manifest": receipt["manifest"],
+        "snapshot": receipt["snapshot"],
         # Supply scope in the structured record that encloses this entry.
         "scope": "caller-container to RAG HTTP boundary; not a complete /analyze request",
-    # Finish constructing record.
+        # Finish constructing record.
     }
     # Attempt the following operation within its explicit error-handling scope.
     try:
@@ -161,8 +173,11 @@ def main():  # Probe a real service from the peer network without changing its a
     # Handle json.JSONDecodeError while preserving the documented failure path.
     except json.JSONDecodeError:
         # For record['probe'], assemble fields status, error.
-        record["probe"] = {"status": "FAILED", "error": "The caller could not execute the Python HTTP probe; inspect the local diagnostic log."}
-    # For directory, resolve the relative path args.repo.resolve() / 'var/rag-handoff/evidence' / rag_handoff.stamp('peer').
+        record["probe"] = {
+            "status": "FAILED",
+            "error": "The caller could not execute the Python HTTP probe; inspect the local diagnostic log.",
+        }
+    # For directory, resolve the relative path args.repo.resolve() / 'var/rag-handoff/evidence' / rag_handoff.stamp('peer').  # noqa: E501
     directory = args.repo.resolve() / "var/rag-handoff/evidence" / rag_handoff.stamp("peer")
     # Create the destination directory directory.
     directory.mkdir(parents=True)
@@ -171,7 +186,16 @@ def main():  # Probe a real service from the peer network without changing its a
     # Write the assembled text to (directory / 'peer-stderr.log').
     (directory / "peer-stderr.log").write_text(result.stderr, encoding="utf-8")
     # Display the current command’s result.
-    print(json.dumps({"status": record["probe"]["status"], "evidence": str(directory / "peer-check.json"), "base_url": record["probe"].get("base_url")}, indent=2))
+    print(
+        json.dumps(
+            {
+                "status": record["probe"]["status"],
+                "evidence": str(directory / "peer-check.json"),
+                "base_url": record["probe"].get("base_url"),
+            },
+            indent=2,
+        )
+    )
     # Select this path when result.returncode or record['probe']['status'] == 'FAILED'.
     if result.returncode or record["probe"]["status"] == "FAILED":
         # Stop this operation and report SystemExit(1).

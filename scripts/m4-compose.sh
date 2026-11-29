@@ -110,7 +110,11 @@ case $action in
     # Prepare the four live application containers.
     up)
         # Refresh the classifier schema from the registered deployment before building the stack.
-        python3 scripts/ms4-desk/classifier_schema.py --refresh
+        if command -v python3 >/dev/null 2>&1; then
+            python3 scripts/ms4-desk/classifier_schema.py --refresh
+        else
+            python scripts/ms4-desk/classifier_schema.py --refresh
+        fi
         # Tell the operator where the UI listens and how to perform the follow-up checks.
         echo 'Open http://127.0.0.1:18100 when the services are ready. Run this script with check from a second terminal.'
         # Test whether the caller requested detached startup.

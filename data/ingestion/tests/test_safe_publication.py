@@ -25,7 +25,8 @@ def test_failed_rules_download_keeps_existing_pdf(tmp_path: Path, monkeypatch: p
 
 
 def test_failed_building_download_keeps_both_existing_raw_files(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     permits = tmp_path / "lpc_permits.csv"
     buildings = tmp_path / "lpc_buildings.csv"

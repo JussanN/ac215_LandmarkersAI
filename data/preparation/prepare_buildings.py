@@ -22,7 +22,7 @@ def main() -> None:
         """Yield prepared building rows in manageable CSV batches."""
         for start in range(0, len(buildings), 5000):
             rows = []
-            for record in buildings.iloc[start:start + 5000].to_dict("records"):
+            for record in buildings.iloc[start : start + 5000].to_dict("records"):
                 summary = summaries.get(record["bbl"])
                 if summary is None:
                     summary = designation_columns(normalize_building_designations([record]))

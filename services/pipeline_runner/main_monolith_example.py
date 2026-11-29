@@ -9,15 +9,21 @@ if str(rag_src_path) not in sys.path:
     sys.path.insert(0, str(rag_src_path))
 
 # 1. Import Pipeline Runner & Model components
-from data.preparation.prepare_proposal import prepare_proposal
-from modeling.predictor import PathwayPredictor
+from data.preparation.prepare_proposal import prepare_proposal  # noqa: E402
+from modeling.predictor import PathwayPredictor  # noqa: E402
 
 # 2. Import RAG Service components
-from services.rag_service.src.vector_db import get_chroma_collection
-from services.rag_service.src.config import GCP_PROJECT, GCP_LOCATION, GENERATIVE_MODEL, SYSTEM_INSTRUCTION
+from services.rag_service.src.vector_db import get_chroma_collection  # noqa: E402
+from services.rag_service.src.config import (  # noqa: E402
+    GCP_PROJECT,
+    GCP_LOCATION,
+    GENERATIVE_MODEL,
+    SYSTEM_INSTRUCTION,
+)  # noqa: E402
+
 
 def run_landmarkers_ai_workflow(address: str, proposed_work: str) -> str:
-    print(f"=== [LandmarkersAI] Starting End-to-End Workflow ===")
+    print("=== [LandmarkersAI] Starting End-to-End Workflow ===")
     print(f"Address: {address}")
     print(f"Proposed Work: {proposed_work}\n")
 
@@ -32,7 +38,7 @@ def run_landmarkers_ai_workflow(address: str, proposed_work: str) -> str:
     model_path = Path("artifacts/models/lpc_pathway/prototype-2025-v1")
     if not model_path.exists():
         return f"[ERROR] Model bundle not found at {model_path}"
-    
+
     try:
         predictor = PathwayPredictor(model_path)
         prediction = predictor.predict(proposal["model_inputs"], operating_mode="BALANCED")
@@ -43,18 +49,15 @@ def run_landmarkers_ai_workflow(address: str, proposed_work: str) -> str:
     # --- Step 3: RAG Service (Combined Address + Work Retrieval) ---
     try:
         property_info = proposal["property"]
-        resolved_address = property_info.get('resolved_address', address)
-        borough = property_info.get('borough', 'UNKNOWN')
-        
+        resolved_address = property_info.get("resolved_address", address)
+        borough = property_info.get("borough", "UNKNOWN")
+
         # Build a rich semantic query string incorporating both full address details and work description
-        retrieval_query = (
-            f"Location: {resolved_address}, Borough: {borough}. "
-            f"Proposed Renovation Work: {proposed_work}"
-        )
+        retrieval_query = f"Location: {resolved_address}, Borough: {borough}. Proposed Renovation Work: {proposed_work}"
         print(f"-> Querying ChromaDB with combined context: '{retrieval_query}'")
 
         collection = get_chroma_collection()  # Connects to ChromaDB[cite: 7]
-        
+
         # Query vector DB using the combined rich context query[cite: 4]
         rule_results = collection.query(query_texts=[retrieval_query], n_results=3, where={"type": "rule"})
         permit_results = collection.query(query_texts=[retrieval_query], n_results=3, where={"type": "permit"})
@@ -72,13 +75,13 @@ def run_landmarkers_ai_workflow(address: str, proposed_work: str) -> str:
 PROPERTY METADATA:
 - Address: {resolved_address}
 - Borough: {borough}
-- BBL: {property_info.get('bbl', 'UNKNOWN')}
-- Landmark / District Status: {proposal['model_inputs']}
+- BBL: {property_info.get("bbl", "UNKNOWN")}
+- Landmark / District Status: {proposal["model_inputs"]}
 
 MODEL PREDICTION RESULTS:
-- Predicted Review Pathway: {prediction.get('predicted_pathway')}
-- Commission Review Probability: {prediction.get('commission_probability'):.4f}
-- Operating Mode: {prediction.get('operating_mode')}
+- Predicted Review Pathway: {prediction.get("predicted_pathway")}
+- Commission Review Probability: {prediction.get("commission_probability"):.4f}
+- Operating Mode: {prediction.get("operating_mode")}
 
 USER RENOVATION PROPOSAL:
 {proposed_work}
@@ -93,34 +96,31 @@ INSTRUCTIONS:
 Provide a structured response covering:
 1. Applicable LPC Rules & Citations (citing specific sections present in retrieved context)
 2. Similar Past Permit Precedents (citing dockets)
-3. Model Pathway Insights & Compliance Recommendations  
-"""
+3. Model Pathway Insights & Compliance Recommendations
+"""  # noqa: W291
 
     # --- Step 5: Gemini LLM Generation ---
     try:
-        llm_client = genai.Client(
-            vertexai=True, 
-            project=GCP_PROJECT, 
-            location=GCP_LOCATION
-        )
+        llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)
 
         print(f"-> Sending payload to Gemini model ({GENERATIVE_MODEL})")
         response = llm_client.models.generate_content(
             model=GENERATIVE_MODEL,  # Uses generative model config
             contents=prompt_full,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,  # Enforces strict grounding rules
-                temperature=0.0
-            )
+                system_instruction=SYSTEM_INSTRUCTION,
+                temperature=0.0,  # Enforces strict grounding rules
+            ),
         )
         return response.text
     except Exception as e:
         return f"[ERROR] LLM generation failed: {e}"
 
+
 if __name__ == "__main__":
     test_address = "350 5th Ave, New York, NY"
     test_work = "Replace 6 existing windows with double-pane windows, matching historic configuration."
-    
+
     report = run_landmarkers_ai_workflow(test_address, test_work)
     print("\n================ GENERATED REPORT SUMMARY ================\n")
     print(report)

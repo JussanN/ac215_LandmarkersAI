@@ -26,7 +26,7 @@ CODE_PATHS = (
     "services/rag_service/src/rag_restore.py",
     # Include the checker that recorded the observed response.
     "scripts/check_rag_serving.py",
-# Finish constructing CODE_PATHS.
+    # Finish constructing CODE_PATHS.
 )
 
 
@@ -60,10 +60,12 @@ def validate(repo, state):  # Require one consistent restored artifact and succe
     if state.get("project") != "apcomp-215-508000":
         # Stop this operation and report This final-configuration handoff requires the team's apcomp-215-508000 project.
         raise ValueError("This final-configuration handoff requires the team's apcomp-215-508000 project")
-    # Detect the case reported as “Image source changed after build; rebuild and verify the selected service before collecting evidence”.
+    # Detect the case reported as “Image source changed after build; rebuild and verify the selected service before collecting evidence”.  # noqa: E501
     if rag_handoff.json_hash(rag_handoff.source_hashes(repo)) != state.get("image_code_sha256"):
-        # Stop this operation and report Image source changed after build; rebuild and verify the selected service before collecting evidence.
-        raise ValueError("Image source changed after build; rebuild and verify the selected service before collecting evidence")
+        # Stop this operation and report Image source changed after build; rebuild and verify the selected service before collecting evidence.  # noqa: E501
+        raise ValueError(
+            "Image source changed after build; rebuild and verify the selected service before collecting evidence"
+        )
     # For receipt_path, call runtime_path with repo.
     receipt_path = runtime_path(repo, state["restore_receipt"])
     # For verification_path, call runtime_path with repo.
@@ -88,7 +90,7 @@ def validate(repo, state):  # Require one consistent restored artifact and succe
     for item in (receipt["manifest"], receipt["snapshot"]):
         # Detect the case reported as “This record still uses another bucket; restore the new-bucket artifact first”.
         if not item["uri"].startswith("gs://landmarkersai/rag-indexes/"):
-            # Stop this operation and report This record still uses another bucket; restore the new-bucket artifact first.
+            # Stop this operation and report This record still uses another bucket; restore the new-bucket artifact first.  # noqa: E501
             raise ValueError("This record still uses another bucket; restore the new-bucket artifact first")
         # Detect the case reported as “The artifact record lacks an exact GCS generation”.
         if type(item.get("generation")) is not int or item["generation"] <= 0:
@@ -108,7 +110,7 @@ def validate(repo, state):  # Require one consistent restored artifact and succe
         raise ValueError("The database verification refers to another data version")
     # Detect the case reported as “A real successful --generate check is required; readiness alone is insufficient”.
     if check.get("status") != "RAG_SERVING_SMOKE_PASSED":
-        # Stop this operation and report A real successful --generate check is required; readiness alone is insufficient.
+        # Stop this operation and report A real successful --generate check is required; readiness alone is insufficient.  # noqa: E501
         raise ValueError("A real successful --generate check is required; readiness alone is insufficient")
     # Detect the case reported as “The HTTP check and consumer receipt describe different artifacts”.
     if check.get("artifact") != receipt:
@@ -149,12 +151,18 @@ def validate(repo, state):  # Require one consistent restored artifact and succe
         # Supply index-verification.json in the structured record that encloses this entry.
         "index-verification.json": verification_path,
         # Supply **{name: check_dir / name for name in ( when constructing files.
-        **{name: check_dir / name for name in (
-            # Supply "serving-check.json", "readiness.json", "request.json", "response.json" when constructing files.
-            "serving-check.json", "readiness.json", "request.json", "response.json"
+        **{
+            name: check_dir / name
+            for name in (
+                # Supply "serving-check.json", "readiness.json", "request.json", "response.json" when constructing files.  # noqa: E501
+                "serving-check.json",
+                "readiness.json",
+                "request.json",
+                "response.json",
+                # Finish constructing files.
+            )
+        },
         # Finish constructing files.
-        )},
-    # Finish constructing files.
     }
     # Process each (name, path) from files.items().
     for name, path in files.items():
@@ -194,7 +202,7 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
         upload_receipt = read_json(publication_dir / "upload-receipt.json")
         # Detect the case reported as “Producer and consumer manifest identities differ; keep records for inspection”.
         if upload_receipt.get("manifest") != receipt["manifest"]:
-            # Stop this operation and report Producer and consumer manifest identities differ; keep records for inspection.
+            # Stop this operation and report Producer and consumer manifest identities differ; keep records for inspection.  # noqa: E501
             raise ValueError("Producer and consumer manifest identities differ; keep records for inspection")
         # Process each name from ('publication.json', 'upload-receipt.json', 'remote-verification.json').
         for name in ("publication.json", "upload-receipt.json", "remote-verification.json"):
@@ -206,9 +214,9 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
                 raise ValueError("A producer evidence record is unexpectedly large")
             # Copy the selected evidence file while preserving filesystem metadata.
             shutil.copy2(source, destination / name)
-    # For commit, call subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip to complete this step.
+    # For commit, call subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip to complete this step.  # noqa: E501
     commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
-    # For handoff, assemble fields format_version, status, created_utc, project, integration_target, data_version, index_build_id,.
+    # For handoff, assemble fields format_version, status, created_utc, project, integration_target, data_version, index_build_id,.  # noqa: E501
     handoff = {
         # Version the handoff record format so consumers can interpret its fields.
         "format_version": 1,
@@ -239,9 +247,11 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
             # Give callers the port inside the RAG container.
             "internal_port": 8001,
             # List the method and path for local readiness checks.
-            "health_method": "GET", "health_path": "/health",
+            "health_method": "GET",
+            "health_path": "/health",
             # List the method and path for report generation.
-            "query_method": "POST", "query_path": "/query",
+            "query_method": "POST",
+            "query_path": "/query",
             # Explain that this test endpoint includes both retrieval and generation.
             "query_performs": "Chroma retrieval and Gemini report generation",
             # Give other containers the DNS alias used by the standalone handoff.
@@ -252,12 +262,13 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
             "tested_local_base_url": check["base_url"],
             # Leave the cloud endpoint empty because this run verified local serving.
             "deployed_https_url": None,
-        # Finish recording how clients reached the service.
+            # Finish recording how clients reached the service.
         },
         # Record which checks this particular handoff actually establishes.
         "validation": {
             # Record that restoration and a real database query were exercised.
-            "new_bucket_restore": True, "actual_database_query": True,
+            "new_bucket_restore": True,
+            "actual_database_query": True,
             # Record that the HTTP exchange included Gemini generation.
             "direct_rag_http_and_gemini": True,
             # Keep full orchestrator integration outside this component-level result.
@@ -266,7 +277,7 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
             "cloud_run_deployment": "not_established_by_this_check",
             # Reserve retrieval quality claims for a separate benchmark.
             "retrieval_quality_benchmark": "not_established_by_this_check",
-        # Finish constructing handoff.
+            # Finish constructing handoff.
         },
         # Supply code in the structured record that encloses this entry.
         "code": {
@@ -286,9 +297,9 @@ def collect(repo):  # Create a new evidence folder; never relabel historical old
             "image_source_hashes": state["image_source_hashes"],
             # Supply published container image in the structured record that encloses this entry.
             "published_container_image": None,
-        # Finish constructing handoff.
+            # Finish constructing handoff.
         },
-    # Finish constructing handoff.
+        # Finish constructing handoff.
     }
     # Write the assembled text to (destination / 'handoff.json').
     (destination / "handoff.json").write_text(json.dumps(handoff, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -342,7 +353,17 @@ model caches, and logs remain under ignored runtime directories.
     # Write the assembled text to (destination / 'README.md').
     (destination / "README.md").write_text(readme, encoding="utf-8")
     # Display the current command’s result.
-    print(json.dumps({"status": "HANDOFF_EVIDENCE_READY", "directory": str(destination), "manifest": receipt["manifest"], "api_port": 8001}, indent=2))
+    print(
+        json.dumps(
+            {
+                "status": "HANDOFF_EVIDENCE_READY",
+                "directory": str(destination),
+                "manifest": receipt["manifest"],
+                "api_port": 8001,
+            },
+            indent=2,
+        )
+    )
     # Return the result of destination.
     return destination
 

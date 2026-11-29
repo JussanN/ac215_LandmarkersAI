@@ -7,11 +7,22 @@ from pydantic import BaseModel
 Borough = Literal["MANHATTAN", "BRONX", "BROOKLYN", "QUEENS", "STATEN ISLAND"]
 IdentifierStatus = Literal["VALID", "MISSING", "INVALID", "PLACEHOLDER"]
 BOROUGH_ALIASES = {
-    "MANHATTAN": "MANHATTAN", "MN": "MANHATTAN", "1": "MANHATTAN",
-    "BRONX": "BRONX", "THE BRONX": "BRONX", "BX": "BRONX", "2": "BRONX",
-    "BROOKLYN": "BROOKLYN", "BK": "BROOKLYN", "3": "BROOKLYN",
-    "QUEENS": "QUEENS", "QN": "QUEENS", "4": "QUEENS",
-    "STATEN ISLAND": "STATEN ISLAND", "SI": "STATEN ISLAND", "5": "STATEN ISLAND",
+    "MANHATTAN": "MANHATTAN",
+    "MN": "MANHATTAN",
+    "1": "MANHATTAN",
+    "BRONX": "BRONX",
+    "THE BRONX": "BRONX",
+    "BX": "BRONX",
+    "2": "BRONX",
+    "BROOKLYN": "BROOKLYN",
+    "BK": "BROOKLYN",
+    "3": "BROOKLYN",
+    "QUEENS": "QUEENS",
+    "QN": "QUEENS",
+    "4": "QUEENS",
+    "STATEN ISLAND": "STATEN ISLAND",
+    "SI": "STATEN ISLAND",
+    "5": "STATEN ISLAND",
 }
 
 
@@ -55,17 +66,26 @@ def normalize_digits(value: object) -> tuple[str | None, IdentifierStatus]:
 
 
 def normalize_identifiers(
-    borough: object, block: object, lot: object = None, bbl: object = None,
+    borough: object,
+    block: object,
+    lot: object = None,
+    bbl: object = None,
 ) -> PropertyIdentifiers:
     """Normalize property identifiers while retaining the original values."""
     canonical_borough, borough_status = normalize_borough(borough)
     canonical_block, block_status = normalize_digits(block)
     canonical_lot, lot_status = normalize_digits(lot)
     return PropertyIdentifiers(
-        borough_raw=borough, block_raw=block, lot_raw=lot, bbl_raw=bbl,
-        borough=canonical_borough, block=canonical_block, lot=canonical_lot,
+        borough_raw=borough,
+        block_raw=block,
+        lot_raw=lot,
+        bbl_raw=bbl,
+        borough=canonical_borough,
+        block=canonical_block,
+        lot=canonical_lot,
         bbl=None if bbl is None or str(bbl).strip() == "" else str(bbl),
-        borough_status=borough_status, block_status=block_status, lot_status=lot_status,
-        borough_block=f"{canonical_borough}:{canonical_block}"
-        if canonical_borough and canonical_block else None,
+        borough_status=borough_status,
+        block_status=block_status,
+        lot_status=lot_status,
+        borough_block=f"{canonical_borough}:{canonical_block}" if canonical_borough and canonical_block else None,
     )

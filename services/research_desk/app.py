@@ -1,30 +1,41 @@
 # Describe the web gateway that serves the proposal and chat windows from one origin.
 """Local same-origin browser companion for Liam's existing M4 orchestrator."""
+
 # Use the standard library for configuration, signed sessions and fixture loading.
 # Supply the SHA-256 hash used to sign browser sessions.
 import hashlib
+
 # Authenticate the session nonce with the Desk's private signing key.
 import hmac
+
 # Decode the recorded proposal fixture at startup.
 import json
+
 # Read the Desk mode and upstream URL from the process environment.
 import os
+
 # Locate the page assets relative to this Python module.
 from pathlib import Path
+
 # Generate independent session identifiers and signing keys.
 import secrets
+
 # Restrict the API's answer-mode field to a fixed set of strings.
 from typing import Literal
 
 # Load the FastAPI transport and request-model dependencies.
 # Send the live proposal to the orchestrator asynchronously.
 import httpx
+
 # Define HTTP routes, inspect incoming requests and return typed HTTP failures.
 from fastapi import FastAPI, HTTPException, Request
+
 # Stream the UI's existing HTML files through FastAPI.
 from fastapi.responses import FileResponse
+
 # Serve JavaScript and styles from the same origin as the result API.
 from fastapi.staticfiles import StaticFiles
+
 # Define input validation rules shared by proposal and chat requests.
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from pydantic_core import PydanticCustomError
@@ -32,8 +43,10 @@ from pydantic_core import PydanticCustomError
 # Connect Desk routes to saved result storage, evidence comparisons and review.
 # Import the model-review and historical-comparison paths.
 from . import council, precedents
+
 # Build a normalized analysis and retain it under the owning session.
 from .context import ResultStore, make_snapshot
+
 # Recover supported answers from saved evidence after a live review failure.
 from .grounded_fallback import apply_fallback
 
@@ -80,8 +93,11 @@ class Proposal(StrictInput):
     def reject_blank_fields(cls, value, info: ValidationInfo):
         """Give API clients the same correction they would see beside a blank form field."""
         if isinstance(value, str) and not value.strip():
-            message = ("Enter a New York City street address." if info.field_name == "address"
-                       else "Describe the work you are proposing.")
+            message = (
+                "Enter a New York City street address."
+                if info.field_name == "address"
+                else "Describe the work you are proposing."
+            )
             raise PydanticCustomError("string_too_short", message, {"min_length": 1})
         return value
 
@@ -121,9 +137,12 @@ async def session_cookie(request: Request, call_next):
     # Extract the nonce from the signed value.
     nonce = token.split(".", 1)[0]
     # Check the nonce length and character set before computing its signature.
-    valid = (len(nonce) == 32 and token.isascii()
-             # Compare the complete expected token using a timing-resistant comparison.
-             and secrets.compare_digest(token, signed_session(nonce)))
+    valid = (
+        len(nonce) == 32
+        and token.isascii()
+        # Compare the complete expected token using a timing-resistant comparison.
+        and secrets.compare_digest(token, signed_session(nonce))
+    )
     # Handle an absent or invalid credential as a fresh session.
     if not valid:
         # Generate 16 bytes of random session identity encoded as 32 hexadecimal characters.
@@ -143,15 +162,22 @@ async def session_cookie(request: Request, call_next):
     # Identify the requests that may bootstrap a new browser session.
     establishes_session = (request.method, request.url.path) in {
         # Allow either the settings handshake or a direct successful analysis.
-        ("GET", "/api/config"), ("POST", "/api/analyze"),
-    # Finish defining the two allowed method-and-path pairs.
+        ("GET", "/api/config"),
+        ("POST", "/api/analyze"),
+        # Finish defining the two allowed method-and-path pairs.
     }
     # Issue a cookie only after a successful bootstrap for an unrecognized session.
     if not valid and establishes_session and response.status_code == 200:
         # Sign the nonce and limit client-script access and cross-site cookie transmission.
-        response.set_cookie(cookie_name, signed_session(nonce), httponly=True, samesite="strict",
-                            # Set the Secure flag for HTTPS and make the cookie available throughout the Desk.
-                            secure=request.url.scheme == "https", path="/")
+        response.set_cookie(
+            cookie_name,
+            signed_session(nonce),
+            httponly=True,
+            samesite="strict",
+            # Set the Secure flag for HTTPS and make the cookie available throughout the Desk.
+            secure=request.url.scheme == "https",
+            path="/",
+        )
     # Return the handler response with these session and cache controls.
     return response
 
@@ -199,19 +225,25 @@ async def historical_comparison():
 # Return the settings required to enable the form and its available review modes.
 async def config(request: Request):
     # Share the run mode and whether the incoming cookie verified.
-    return {"mode": MODE, "session_ready": request.state.session_ready,
-            # Enable the council for offline replay or a fully configured live environment.
-            "council_available": MODE == "demo" or council.council_configured(),
-            # Seed the initial address from the same sample that drives demo mode.
-            "default_address": SAMPLE["request"]["address"],
-            # Seed the work field from the matching sample proposal.
-            "default_work": SAMPLE["request"]["proposed_work"]}
+    return {
+        "mode": MODE,
+        "session_ready": request.state.session_ready,
+        # Enable the council for offline replay or a fully configured live environment.
+        "council_available": MODE == "demo" or council.council_configured(),
+        # Seed the initial address from the same sample that drives demo mode.
+        "default_address": SAMPLE["request"]["address"],
+        # Seed the work field from the matching sample proposal.
+        "default_work": SAMPLE["request"]["proposed_work"],
+    }
 
 
 # Only these orchestrator statuses and codes can describe a user-correctable address or lookup outage.
 _ADDRESS_MESSAGES = {
     (422, "invalid_address"): "Enter a New York City street address with a building number, street name, and borough.",
-    (422, "address_not_found"): "We couldn’t find this NYC address. Check the building number, street name, and borough.",
+    (
+        422,
+        "address_not_found",
+    ): "We couldn’t find this NYC address. Check the building number, street name, and borough.",
     (503, "address_lookup_unavailable"): "Address lookup is temporarily unavailable. Please try again.",
 }
 
@@ -273,7 +305,9 @@ async def analyze(proposal: Proposal, request: Request):
         # Compare both incoming fields against the saved case before replaying it.
         if any(getattr(proposal, field) != SAMPLE["request"][field] for field in ("address", "proposed_work")):
             # Explain why changing an input requires live mode.
-            raise HTTPException(422, "Saved demo covers the displayed 17 King Street proposal. Restore its inputs or start live mode.")
+            raise HTTPException(
+                422, "Saved demo covers the displayed 17 King Street proposal. Restore its inputs or start live mode."
+            )
         # Load the response associated with that exact sample request.
         body = SAMPLE["response"]
     # Run the live path for an independently submitted proposal.
@@ -342,7 +376,9 @@ async def chat(question: Question, request: Request):
         # Catch unexpected review errors before they reach the browser.
         except Exception:
             # Return a temporary chat failure while preserving the saved proposal.
-            raise HTTPException(503, "The research assistant is unavailable. Your saved analysis is still available.") from None
+            raise HTTPException(
+                503, "The research assistant is unavailable. Your saved analysis is still available."
+            ) from None
         # Apply saved-evidence recovery only to live review results.
         if MODE == "live":
             # Replace unusable review content with grounded material when available.
@@ -353,8 +389,9 @@ async def chat(question: Question, request: Request):
     # Allow a completed answer or a documented lack of context to start a new turn.
     can_continue = reply.get("status") in ("answered", "insufficient_context") or (
         # Also permit a cited answer recovered from saved evidence or a partial review.
-        reply.get("answer_origin") in ("saved_analysis", "partial_review") and bool(reply.get("citations"))
-    # Finish the criteria for retaining this conversation branch.
+        reply.get("answer_origin") in ("saved_analysis", "partial_review")
+        and bool(reply.get("citations"))
+        # Finish the criteria for retaining this conversation branch.
     )
     # Save only replies with an eligible status and text answer.
     if can_continue and isinstance(reply.get("answer"), str):

@@ -1,13 +1,18 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Exercise the installed Google SDK through a fake HTTP transport, with no cloud calls."""
+
 # Determine whether the optional Google SDK was installed before running its wire test.
 import importlib.util
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Configure the service through the environment for the duration of each test.
 import os
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
+
 # Replace provider calls or configuration temporarily and record how the service uses them.
 from unittest.mock import patch
 
@@ -16,8 +21,10 @@ import httpx
 
 # Exercise the same Research Desk entry points used by the browser.
 from services.research_desk import app as desk
+
 # Invoke the production reviewer selection, validation and answer assembly code.
 from services.research_desk import council
+
 # Build and store the same immutable analysis snapshots used by the gateway.
 from services.research_desk.context import make_snapshot
 
@@ -33,6 +40,7 @@ class VertexWireTests(unittest.IsolatedAsyncioTestCase):
     async def test_serialized_council_and_parsed_answers(self):
         # Use the installed Gemini SDK to serialize and parse realistic HTTP requests.
         from google import genai
+
         # Supply a synthetic credential to the local SDK transport.
         from google.oauth2.credentials import Credentials
 
@@ -65,23 +73,37 @@ class VertexWireTests(unittest.IsolatedAsyncioTestCase):
             # Record its source ID and exact quote as the expected reconstructed citation.
             expected_citations.append({"id": presented["id"], "quote": selected["text"]})
             # Make a claim about the window rule with a valid evidence finding.
-            item = {"kind": "evidence", "finding": "Check the conditions stated in the cited window rule.",
-                    # Reference only the offered passage key in the model output.
-                    "citations": [selected["key"]]}
+            item = {
+                "kind": "evidence",
+                "finding": "Check the conditions stated in the cited window rule.",
+                # Reference only the offered passage key in the model output.
+                "citations": [selected["key"]],
+            }
             # Return HTTP success in the provider's wire format.
-            return httpx.Response(200, json={
-                # Construct the model candidate and its ordered text parts.
-                "candidates": [{"content": {"role": "model", "parts": [
-                    # Include a marked thought to verify it is omitted from visible output.
-                    {"text": "ignored test thought", "thought": True},
-                    # Put the validated finding in the visible answer part.
-                    {"text": json.dumps(item)},
-                # Mark the candidate complete with a normal stop reason.
-                ]}, "finishReason": "STOP"}],
-                # Echo the requested model name so tests can detect collapse onto one provider model.
-                "modelVersion": request.url.path.split("/")[-1].split(":")[0],
-            # Complete the synthetic provider response.
-            })
+            return httpx.Response(
+                200,
+                json={
+                    # Construct the model candidate and its ordered text parts.
+                    "candidates": [
+                        {
+                            "content": {
+                                "role": "model",
+                                "parts": [
+                                    # Include a marked thought to verify it is omitted from visible output.
+                                    {"text": "ignored test thought", "thought": True},
+                                    # Put the validated finding in the visible answer part.
+                                    {"text": json.dumps(item)},
+                                    # Mark the candidate complete with a normal stop reason.
+                                ],
+                            },
+                            "finishReason": "STOP",
+                        }
+                    ],
+                    # Echo the requested model name so tests can detect collapse onto one provider model.
+                    "modelVersion": request.url.path.split("/")[-1].split(":")[0],
+                    # Complete the synthetic provider response.
+                },
+            )
 
         # Keep the real SDK constructor so its serialization remains under test.
         original_client = genai.Client
@@ -97,11 +119,15 @@ class VertexWireTests(unittest.IsolatedAsyncioTestCase):
 
             # Exercise distinct model roles over this transport, then inspect the chair options and prompts.
             # Point the evidence analyst at the lightweight synthetic model.
-            settings = {"DESK_PROJECT": "offline-project", "DESK_ANALYST_MODEL": "fast-test",
-                        # Give the reviewer and chair a different model identifier.
-                        "DESK_REVIEWER_MODEL": "deep-test", "DESK_CHAIR_MODEL": "deep-test",
-                        # Request high thinking effort explicitly for the chair.
-                        "DESK_CHAIR_THINKING_LEVEL": "HIGH"}
+            settings = {
+                "DESK_PROJECT": "offline-project",
+                "DESK_ANALYST_MODEL": "fast-test",
+                # Give the reviewer and chair a different model identifier.
+                "DESK_REVIEWER_MODEL": "deep-test",
+                "DESK_CHAIR_MODEL": "deep-test",
+                # Request high thinking effort explicitly for the chair.
+                "DESK_CHAIR_THINKING_LEVEL": "HIGH",
+            }
             # Isolate model settings from the host and intercept construction of provider clients.
             with patch.dict(os.environ, settings, clear=True), patch.object(genai, "Client", side_effect=local_client):
                 # Run a live-mode council review against the simulated HTTP provider.

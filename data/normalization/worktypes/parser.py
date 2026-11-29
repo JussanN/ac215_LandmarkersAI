@@ -24,7 +24,7 @@ def parse_worktypes(text: str) -> tuple[list[str], bool]:
                 protected.append((start, end))
     boundaries, depth = [], 0
     for match in SEPARATOR.finditer(text):
-        depth = text[:match.start()].count("(") - text[:match.start()].count(")")
+        depth = text[: match.start()].count("(") - text[: match.start()].count(")")
         if depth == 0 and not any(start <= match.start() < end for start, end in protected):
             boundaries.append(match.span())
     if not boundaries:

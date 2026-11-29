@@ -45,13 +45,13 @@ class ReviewLabel(BaseModel):
 @lru_cache(maxsize=1)
 def load_review_mapping() -> ReviewMapping:
     """Load the approved or draft regulation-to-review mapping."""
-    return ReviewMapping.model_validate_json(
-        Path(__file__).with_name("review_type_mapping.json").read_text()
-    )
+    return ReviewMapping.model_validate_json(Path(__file__).with_name("review_type_mapping.json").read_text())
 
 
 def normalize_review_type(
-    value: str | None, *, mapping: ReviewMapping | None = None,
+    value: str | None,
+    *,
+    mapping: ReviewMapping | None = None,
 ) -> ReviewLabel:
     """Map a source regulation type to a review label and mapping status."""
     mapping = load_review_mapping() if mapping is None else mapping
@@ -67,6 +67,8 @@ def normalize_review_type(
         regulation_type_raw=value,
         proposed_review_type=entry.proposed_review_type if entry else None,
         review_type=entry.proposed_review_type if entry and mapping.state == "approved" else None,
-        review_type_mapping_status=status, review_type_mapping_version=mapping.version,
-        mapping_state=mapping.state, reason=reason,
+        review_type_mapping_status=status,
+        review_type_mapping_version=mapping.version,
+        mapping_state=mapping.state,
+        reason=reason,
     )

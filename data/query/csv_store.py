@@ -4,8 +4,7 @@ from google.cloud import storage
 from pathlib import Path
 import pandas as pd
 from data.csv_io import read_csv
-from .config import (BUILDINGS_CSV_PATH, PERMITS_CSV_PATH,
-                     PREPARED_BUILDINGS_CSV_PATH)
+from .config import BUILDINGS_CSV_PATH, PERMITS_CSV_PATH, PREPARED_BUILDINGS_CSV_PATH
 
 
 def _load_csv_from_gcs(blob_path: str) -> pd.DataFrame:
@@ -14,7 +13,7 @@ def _load_csv_from_gcs(blob_path: str) -> pd.DataFrame:
     client = storage.Client()
     bucket = client.bucket(bucket_name)
     blob = bucket.blob(blob_path)
-    
+
     print(f"[Data] Streaming gs://{bucket_name}/{blob_path} directly into memory...")
     content = blob.download_as_bytes()
     frame = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False).astype(object)

@@ -9,7 +9,10 @@ from typing import Iterable, Literal, Mapping
 from pydantic import BaseModel, Field
 
 DesignationType = Literal[
-    "INDIVIDUAL_LANDMARK", "HISTORIC_DISTRICT", "INTERIOR_LANDMARK", "SCENIC_LANDMARK",
+    "INDIVIDUAL_LANDMARK",
+    "HISTORIC_DISTRICT",
+    "INTERIOR_LANDMARK",
+    "SCENIC_LANDMARK",
 ]
 FLAG_TYPES = {
     "is_individual_landmark": "INDIVIDUAL_LANDMARK",
@@ -30,7 +33,12 @@ class Designations(BaseModel):
     is_interior_landmark: bool | None = None
     is_scenic_landmark: bool | None = None
     designation_parse_status: Literal[
-        "PARSED", "CORRECTED", "PARTIAL", "UNRECOGNIZED", "MISSING", "NO_DESIGNATION",
+        "PARSED",
+        "CORRECTED",
+        "PARTIAL",
+        "UNRECOGNIZED",
+        "MISSING",
+        "NO_DESIGNATION",
     ]
     designation_mapping_version: str
     unrecognized_segments: list[str] = Field(default_factory=list)
@@ -60,9 +68,12 @@ def _result(names, status, unknown, corrections, count, *, interior_supported=Tr
     return Designations(
         designation_types=list(unique),
         designation_names=sorted({name for values in unique.values() for name in values}),
-        names_by_type=unique, **flags, designation_parse_status=status,
+        names_by_type=unique,
+        **flags,
+        designation_parse_status=status,
         designation_mapping_version=designation_config()["version"],
-        unrecognized_segments=sorted(set(unknown)), corrections_applied=sorted(set(corrections)),
+        unrecognized_segments=sorted(set(unknown)),
+        corrections_applied=sorted(set(corrections)),
         source_record_count=count,
     )
 
@@ -75,12 +86,13 @@ def normalize_permit_designations(value: str | None) -> Designations:
     labels = {label.casefold(): kind for label, kind in config["type_labels"].items()}
     corrections = {
         entry["source_label"].casefold(): entry["proposed_type"]
-        for entry in config["audited_corrections"] if entry["status"] == "approved"
+        for entry in config["audited_corrections"]
+        if entry["status"] == "approved"
     }
     names, unknown, applied = {}, [], []
     cursor = 0
     for match in TYPE_MARKER.finditer(value):
-        name = value[cursor:match.start()].strip(" ,")
+        name = value[cursor : match.start()].strip(" ,")
         label = match.group(1).strip()
         kind = labels.get(label.casefold())
         if kind is None and label.casefold() in corrections:
@@ -91,9 +103,9 @@ def normalize_permit_designations(value: str | None) -> Designations:
             if name:
                 names[kind].append(name)
             else:
-                unknown.append(value[cursor:match.end()])
+                unknown.append(value[cursor : match.end()])
         else:
-            unknown.append(value[cursor:match.end()].strip(" ,"))
+            unknown.append(value[cursor : match.end()].strip(" ,"))
         cursor = match.end()
     remainder = value[cursor:].strip(" ,")
     if remainder:

@@ -10,7 +10,6 @@ from unittest.mock import Mock
 
 import pytest
 
-
 # The deployment script lives outside a Python package, so tests load it by path.
 DEPLOY_PATH = Path(__file__).resolve().parents[3] / "model-deploy" / "deploy_model.py"
 

@@ -4,16 +4,22 @@
 """Optional single foreground launcher for the same four local services."""
 # Signal each child process group during coordinated shutdown.
 import os
+
 # Find the adjacent shell launcher regardless of the caller’s current directory.
 from pathlib import Path
+
 # Handle termination signals and stop process groups owned by this launcher.
 import signal
+
 # Probe loopback ports before starting processes that need them.
 import socket
+
 # Launch and supervise the component shell processes.
 import subprocess
+
 # Write diagnostics and expose the outcome as a shell exit status.
 import sys
+
 # Pause between child-process and port-readiness checks.
 import time
 
@@ -21,6 +27,7 @@ import time
 RUN = Path(__file__).with_name("run.sh")
 # Reserve the four published ports for the resolver, RAG, orchestrator and Desk.
 PORTS = (18000, 18001, 18080, 18100)
+
 
 # Check whether a service already accepts TCP connections on a required port.
 def listening(port):
@@ -35,10 +42,12 @@ def listening(port):
         # Report that the port did not accept the probe.
         return False
 
+
 # Route SIGTERM through the same shutdown path as Ctrl+C.
 def terminate(_number, _frame):
     # Interrupt the supervisor loop and trigger cleanup.
     raise KeyboardInterrupt
+
 
 # Supervise the four local listening ports and retain control of shutdown for the processes started here.
 # Start and monitor the child service groups and shut down only those it launched.
@@ -48,17 +57,22 @@ def main():
     # Refuse to start competing processes on occupied ports.
     if occupied:
         # List the conflicting ports so the owner can identify an existing stack.
-        print("Local port(s) already in use: " + ", ".join(occupied) +
-              # Suggest reusing or stopping that stack before choosing this launcher.
-              ". Reuse the running terminals or stop those services before using all.", file=sys.stderr)
+        print(
+            "Local port(s) already in use: " + ", ".join(occupied) +
+            # Suggest reusing or stopping that stack before choosing this launcher.
+            ". Reuse the running terminals or stop those services before using all.",
+            file=sys.stderr,
+        )
         # Signal a startup conflict to the shell.
         return 1
     # Keep a handle to each launched process for checking and cleanup.
     children = {}
+
     # Start one named component using the existing shell launcher.
     def start(name, *args):
         # Give the child its own process group so its descendants can be stopped together.
         children[name] = subprocess.Popen(["bash", str(RUN), name, *args], start_new_session=True)
+
     # Detect a component that exits while the stack should be running.
     def check_children():
         # Inspect each named child started by this supervisor.
@@ -69,6 +83,7 @@ def main():
             if status is not None:
                 # Identify the failed service and its exit code to the operator.
                 raise RuntimeError(f"{name} exited ({status}). See its messages above.")
+
     # Install unified termination handling before launching children.
     signal.signal(signal.SIGTERM, terminate)
     # Protect startup and supervision with a cleanup path.
@@ -136,6 +151,7 @@ def main():
                     pass
                 # Reap the child to complete the supervisor's process cleanup.
                 child.wait()
+
 
 # Run the command-line workflow only when invoked as a script.
 if __name__ == "__main__":
