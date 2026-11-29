@@ -29,14 +29,24 @@ def data_preparation_component(
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
-            "uv", "run", "--project", "modeling", "--locked", "python",
-            "ml-workflow/component_runner.py", "prepare",
+            "uv",
+            "run",
+            "--project",
+            "modeling",
+            "--locked",
+            "python",
+            "ml-workflow/component_runner.py",
+            "prepare",
         ],
         args=[
-            "--raw-output-uri", raw_output_uri,
-            "--prepared-output-uri", prepared_output_uri,
-            "--prepared-permits-output", prepared_permits_uri,
-            "--prepared-buildings-output", prepared_buildings_uri,
+            "--raw-output-uri",
+            raw_output_uri,
+            "--prepared-output-uri",
+            prepared_output_uri,
+            "--prepared-permits-output",
+            prepared_permits_uri,
+            "--prepared-buildings-output",
+            prepared_buildings_uri,
         ],
     )
 
@@ -54,15 +64,26 @@ def data_processing_component(
     return ContainerSpec(
         image=PIPELINE_IMAGE_URI,
         command=[
-            "uv", "run", "--project", "modeling", "--locked", "python",
-            "ml-workflow/component_runner.py", "process",
+            "uv",
+            "run",
+            "--project",
+            "modeling",
+            "--locked",
+            "python",
+            "ml-workflow/component_runner.py",
+            "process",
         ],
         args=[
-            "--prepared-permits-uri", prepared_permits_uri,
-            "--prepared-buildings-uri", prepared_buildings_uri,
-            "--dataset-uri", dataset_uri,
-            "--output-dir", prepared_dataset.path,
-            "--dataset-uri-output", dataset_uri_output,
+            "--prepared-permits-uri",
+            prepared_permits_uri,
+            "--prepared-buildings-uri",
+            prepared_buildings_uri,
+            "--dataset-uri",
+            dataset_uri,
+            "--output-dir",
+            prepared_dataset.path,
+            "--dataset-uri-output",
+            dataset_uri_output,
         ],
     )
 
@@ -349,24 +370,30 @@ def main() -> None:
             "stage": args.stage,
         }
         if args.stage == "preparation":
-            required_stage_values.update({
-                "raw-output-uri": args.raw_output_uri,
-                "prepared-output-uri": args.prepared_output_uri,
-            })
+            required_stage_values.update(
+                {
+                    "raw-output-uri": args.raw_output_uri,
+                    "prepared-output-uri": args.prepared_output_uri,
+                }
+            )
         elif args.stage == "processing":
-            required_stage_values.update({
-                "prepared-permits-uri": args.prepared_permits_uri,
-                "prepared-buildings-uri": args.prepared_buildings_uri,
-                "dataset-uri": args.dataset_uri,
-            })
+            required_stage_values.update(
+                {
+                    "prepared-permits-uri": args.prepared_permits_uri,
+                    "prepared-buildings-uri": args.prepared_buildings_uri,
+                    "dataset-uri": args.dataset_uri,
+                }
+            )
         elif args.stage == "training":
-            required_stage_values.update({
-                "dataset-uri": args.dataset_uri,
-                "trainer-package-uri": args.trainer_package_uri,
-                "trainer-version": args.trainer_version,
-                "model-output-uri": args.model_output_uri,
-                "staging-bucket": args.staging_bucket,
-            })
+            required_stage_values.update(
+                {
+                    "dataset-uri": args.dataset_uri,
+                    "trainer-package-uri": args.trainer_package_uri,
+                    "trainer-version": args.trainer_version,
+                    "model-output-uri": args.model_output_uri,
+                    "staging-bucket": args.staging_bucket,
+                }
+            )
         missing = [name for name, value in required_stage_values.items() if not value]
         if missing:
             parser.error("Missing required stage arguments: " + ", ".join(missing))
@@ -413,17 +440,10 @@ def main() -> None:
         "staging-bucket": args.staging_bucket,
     }
 
-    missing = [
-        name
-        for name, value in required_values.items()
-        if not value
-    ]
+    missing = [name for name, value in required_values.items() if not value]
 
     if missing:
-        parser.error(
-            "Missing required run arguments: "
-            + ", ".join(missing)
-        )
+        parser.error("Missing required run arguments: " + ", ".join(missing))
 
     run_pipeline(
         template_path=args.output,

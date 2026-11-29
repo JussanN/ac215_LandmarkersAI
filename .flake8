@@ -24,4 +24,3 @@ exclude =
 count = True
 show-source = True
 statistics = True
-

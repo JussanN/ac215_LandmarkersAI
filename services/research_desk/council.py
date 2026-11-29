@@ -4,18 +4,25 @@
 # Load the concurrency, data-validation and transport-lifetime helpers.
 # Run independent reviewers concurrently and bound their wall-clock time.
 import asyncio
+
 # Encode the review request and decode the model's structured reply.
 import json
+
 # Log role-level failures so the operator can identify a degraded review.
 import logging
+
 # Validate the finiteness of recorded probabilities before formatting them.
 import math
+
 # Resolve model routing and cloud settings from the environment.
 import os
+
 # Match passage boundaries and screen unsupported score claims.
 import re
+
 # Wrap the lifetime of the live provider client around one question.
 from contextlib import asynccontextmanager
+
 # Bound the number of live questions admitted concurrently by this process.
 from threading import BoundedSemaphore
 
@@ -47,12 +54,12 @@ DUTIES = {
     # Have the analyst locate and describe the applicable passage independently.
     ANALYST: "Independently identify the passage most relevant to the question, and its scope.",
     # Ask the prediction reviewer to examine scope and supply a check for evidence questions.
-    REVIEWER: "Check the scope of the prediction for this question. For questions about sources or next steps, contribute a cited check or an unresolved limitation. Do not simply repeat the score.",
+    REVIEWER: "Check the scope of the prediction for this question. For questions about sources or next steps, contribute a cited check or an unresolved limitation. Do not simply repeat the score.",  # noqa: E501
     # Use the challenger to identify unsupported inferences or unresolved points.
-    CRITIC: "Read both reviews. Challenge their strongest unsupported inference. Identify a missing fact or an unresolved disagreement.",
+    CRITIC: "Read both reviews. Challenge their strongest unsupported inference. Identify a missing fact or an unresolved disagreement.",  # noqa: E501
     # Ask the chair to weigh the disagreement against the original sources.
-    CHAIR: "Answer the user. Weigh both reviews and the challenge against the original sources. State any remaining disagreement or missing fact.",
-# Complete the per-role instructions used by the provider adapter.
+    CHAIR: "Answer the user. Weigh both reviews and the challenge against the original sources. State any remaining disagreement or missing fact.",  # noqa: E501
+    # Complete the per-role instructions used by the provider adapter.
 }
 # Prompt line 1. Introduce the role policy and identify user and peer content as input data.
 # Prompt line 2. Limit the evidence base and forbid external searching and invented feature attribution.
@@ -101,7 +108,7 @@ For example, if a saved rule depends on the historic window configuration, ident
 compare against a photo or drawing. Describe a suggested check as a check. Only call it a filing requirement
 when a cited passage explicitly says so. Explain what a permit at a different address can and cannot show.
 Write at most three sentences. Omit numeric prediction statements and all percentage expressions in generated prose.
-Only the server prints the classifier's probability. Never imply the city has issued a determination."""
+Only the server prints the classifier's probability. Never imply the city has issued a determination."""  # noqa: E501
 # Define the structured output accepted by the provider adapter and local validation.
 # Enumerate the answer categories accepted by both the API schema and local validator.
 KINDS = ["prediction", "mode", "evidence", "verification", "insufficient"]
@@ -121,13 +128,13 @@ SCHEMA = {
             "type": "ARRAY",
             # Require each selected passage key to be a string.
             "items": {"type": "STRING"},
-        # Finish the specification of the citation field.
+            # Finish the specification of the citation field.
         },
-    # Finish describing the review object's fields.
+        # Finish describing the review object's fields.
     },
     # Require all three review fields so malformed results can be rejected consistently.
     "required": ["kind", "finding", "citations"],
-# Complete the structured response contract sent to Vertex.
+    # Complete the structured response contract sent to Vertex.
 }
 # Define the response used when the recorded facts cannot answer the question.
 NO_EVIDENCE = (
@@ -135,7 +142,7 @@ NO_EVIDENCE = (
     "This saved analysis does not establish the answer. For a changed proposal, run a new analysis. "
     # Direct project-specific determinations to the original records.
     "For a project-specific determination, verify the details against the original records."
-# Complete the shared insufficient-context message.
+    # Complete the shared insufficient-context message.
 )
 
 
@@ -148,12 +155,14 @@ def _routing():
     # Construct a role-to-model routing table for this request.
     return {
         # Use the analyst model for Quick and Analyst, and the reviewer model for Reviewer.
-        QUICK: analyst, ANALYST: analyst, REVIEWER: reviewer,
+        QUICK: analyst,
+        ANALYST: analyst,
+        REVIEWER: reviewer,
         # Route the challenger to its own model or default it to the reviewer.
         CRITIC: os.getenv("DESK_CRITIC_MODEL", "").strip() or reviewer,
         # Read the independently configured model for the chair.
         CHAIR: os.getenv("DESK_CHAIR_MODEL", "").strip(),
-    # Complete the routes used to dispatch each review.
+        # Complete the routes used to dispatch each review.
     }
 
 
@@ -214,7 +223,7 @@ def _mode(snapshot):
         # Tell the reader that the operating mode is unavailable.
         return "This result has no operating-mode label."
     # Quote the original label and explain the limit of that information.
-    return f'The saved response labels the operating mode “{label}”. The label alone does not verify which policy the model applied.'
+    return f"The saved response labels the operating mode “{label}”. The label alone does not verify which policy the model applied."  # noqa: E501
 
 
 # Bound what a live reviewer sees while retaining the immutable proposal and its source links.
@@ -227,38 +236,48 @@ def _compact(snapshot):
         # Require a usable identifier and text before including a source.
         if item.get("id") and item.get("text"):
             # Begin the compact representation of this source.
-            sources.append({
-                # Preserve identity and kind, limiting titles to 240 characters and text to 2,400.
-                "id": item["id"], "kind": item.get("kind"), "title": item.get("title", "")[:240], "text": item["text"][:2400],
-            # Append this bounded source to the review context.
-            })
+            sources.append(
+                {
+                    # Preserve identity and kind, limiting titles to 240 characters and text to 2,400.
+                    "id": item["id"],
+                    "kind": item.get("kind"),
+                    "title": item.get("title", "")[:240],
+                    "text": item["text"][:2400],
+                    # Append this bounded source to the review context.
+                }
+            )
     # Build a bounded copy of server-retained conversation history.
     history = [
         # Limit each prior question to 600 characters and each answer to 1,000.
         {"question": str(turn.get("question", ""))[:600], "answer": str(turn.get("answer", ""))[:1000]}
         # Consider the three most recent entries and ignore malformed turns.
-        for turn in snapshot.get("history", [])[-3:] if isinstance(turn, dict)
-    # Finish the history supplied to later reviewers.
+        for turn in snapshot.get("history", [])[-3:]
+        if isinstance(turn, dict)
+        # Finish the history supplied to later reviewers.
     ]
     # Assemble the fields sent to the model for this particular question.
     return {
         # Include the user's original address and complete submitted work.
-        "address": snapshot["address"], "proposed_work": snapshot["proposed_work"],
+        "address": snapshot["address"],
+        "proposed_work": snapshot["proposed_work"],
         # Include the bounded exchanges to resolve conversational references.
         "history": history,
         # Include the resolver's normalized address and borough when available.
-        "resolved_address": snapshot.get("resolved_address"), "borough": snapshot.get("borough"),
+        "resolved_address": snapshot.get("resolved_address"),
+        "borough": snapshot.get("borough"),
         # Add the designations and up to 2,400 characters of advisory report text.
-        "designations": snapshot.get("designations", []), "generated_report_excerpt": (snapshot.get("report") or "")[:2400],
+        "designations": snapshot.get("designations", []),
+        "generated_report_excerpt": (snapshot.get("report") or "")[:2400],
         # Format the recorded prediction and mode with the shared server helpers.
-        "recorded_prediction": _prediction(snapshot), "reported_mode": _mode(snapshot),
+        "recorded_prediction": _prediction(snapshot),
+        "reported_mode": _mode(snapshot),
         # Carry component availability so reviewers can acknowledge missing results.
         "component_status": snapshot.get("component_status", {}),
         # Include a bounded set of warnings about model or evidence limitations.
         "warnings": [str(item)[:250] for item in snapshot.get("warnings", [])[:10]],
         # Attach the filtered, bounded source records.
         "sources": sources,
-    # Complete the compact evidence package.
+        # Complete the compact evidence package.
     }
 
 
@@ -267,10 +286,14 @@ def _result(snapshot, status, answer, citations=(), rounds=(), limitations=()):
     # Build the response to send to the same analysis's chat window.
     return {
         # Link the public answer and completion state to the immutable proposal ID.
-        "analysis_id": snapshot["analysis_id"], "status": status, "answer": answer,
+        "analysis_id": snapshot["analysis_id"],
+        "status": status,
+        "answer": answer,
         # Return independent lists of citations, review findings and limitations.
-        "citations": list(citations), "rounds": list(rounds), "limitations": list(limitations),
-    # Complete the chat result consumed by the gateway.
+        "citations": list(citations),
+        "rounds": list(rounds),
+        "limitations": list(limitations),
+        # Complete the chat result consumed by the gateway.
     }
 
 
@@ -298,7 +321,7 @@ def _demo_evidence(context):
     # Use a more general verification prompt for a different recorded passage.
     else:
         # Identify which titled record the reader should compare to the proposal.
-        check = f'Check the conditions in “{first["title"]}” against the proposal.'
+        check = f"Check the conditions in “{first['title']}” against the proposal."
         # Quote at most 200 characters of the actual source text.
         rule_quote = first["text"].strip()[:200]
     # Start the citation list with its saved ID and the selected wording.
@@ -329,7 +352,11 @@ def _demo_evidence(context):
     # Include a scope caveat when at least one other property was found.
     if other_addresses:
         # Explain how those recorded addresses limit what their permits can establish.
-        comparison = " The retrieved permits concern " + " and ".join(other_addresses) + ". They do not establish a window approval at this address."
+        comparison = (
+            " The retrieved permits concern "
+            + " and ".join(other_addresses)
+            + ". They do not establish a window approval at this address."
+        )
     # Return the full evidence answer, its citations and the shorter comparison text.
     return check + comparison, citations, comparison.strip()
 
@@ -350,7 +377,19 @@ def _demo(snapshot, question, mode):
     status = "answered"
     # Route each recognized demo question to facts and passages present in the fixture.
     # Recognize hypothetical outcomes, guarantees, filing actions and feature-attribution requests.
-    if any(term in words for term in ["what if", "what-if", "guarantee", "shap", "feature attribution", "file my permit", "file a permit", "guaranteed approval"]):
+    if any(
+        term in words
+        for term in [
+            "what if",
+            "what-if",
+            "guarantee",
+            "shap",
+            "feature attribution",
+            "file my permit",
+            "file a permit",
+            "guaranteed approval",
+        ]
+    ):
         # Return the insufficient-context explanation for these unsupported requests.
         status, answer = "insufficient_context", NO_EVIDENCE
     # Recognize requests for sources, rules, permits, citations or report support.
@@ -370,7 +409,10 @@ def _demo(snapshot, question, mode):
         # Handle a request for checks when the source material is missing.
         else:
             # Explain the limited verification steps available from the saved case.
-            status, answer = "insufficient_context", "Verify the address and work description; the saved analysis has no rule excerpt to check."
+            status, answer = (
+                "insufficient_context",
+                "Verify the address and work description; the saved analysis has no rule excerpt to check.",
+            )
     # Recognize a request about the operating mode.
     elif "mode" in words:
         # Use the server's wording about the recorded label.
@@ -399,17 +441,23 @@ def _demo(snapshot, question, mode):
         # Assemble one scripted role finding and its sources per council stage.
         summaries = {
             # Use evidence for the analyst and the saved prediction for the reviewer.
-            ANALYST: (evidence_answer, support), REVIEWER: (_prediction(snapshot), []),
+            ANALYST: (evidence_answer, support),
+            REVIEWER: (_prediction(snapshot), []),
             # Attach permit references to the challenge when present and use the chosen answer for the chair.
-            CRITIC: (challenge, support[1:] if comparison else []), CHAIR: (answer, citations),
-        # Complete the recorded role-to-finding mapping.
+            CRITIC: (challenge, support[1:] if comparison else []),
+            CHAIR: (answer, citations),
+            # Complete the recorded role-to-finding mapping.
         }
         # Label each public round as a scripted demo and include its original references.
-        rounds = [{"role": role, "model": "Scripted demo", "summary": summary, "citations": refs}
-                  # Preserve the role order while constructing the public round list.
-                  for role, (summary, refs) in summaries.items()]
+        rounds = [
+            {"role": role, "model": "Scripted demo", "summary": summary, "citations": refs}
+            # Preserve the role order while constructing the public round list.
+            for role, (summary, refs) in summaries.items()
+        ]
     # Return the offline answer with provenance explaining how the rounds were generated.
-    return _result(snapshot, status, answer, citations, rounds, ["Scripted replay of saved evidence. No live council models ran."])
+    return _result(
+        snapshot, status, answer, citations, rounds, ["Scripted replay of saved evidence. No live council models ran."]
+    )
 
 
 # Use this asynchronous generator as a context manager around model review.
@@ -419,6 +467,7 @@ async def _client():
     # Lazy import keeps the offline demo usable without credentials or the live SDK.
     # Import the Gemini SDK at first use rather than during offline startup.
     from google import genai
+
     # Import the live HTTP configuration types alongside the client.
     from google.genai import types
 
@@ -443,10 +492,12 @@ def _generation_config(role):
         # Combine the shared grounding policy with the role's specific duty.
         "system_instruction": POLICY + "\nYour role: " + role + ". " + DUTIES[role],
         # Ask for structured JSON according to the review schema within 2,048 output tokens.
-        "response_mime_type": "application/json", "response_schema": SCHEMA, "max_output_tokens": 2048,
+        "response_mime_type": "application/json",
+        "response_schema": SCHEMA,
+        "max_output_tokens": 2048,
         # Disable automatic tool calls for this saved-evidence workflow.
         "automatic_function_calling": {"disable": True},
-    # Finish the default settings shared by every role.
+        # Finish the default settings shared by every role.
     }
     # Check whether the chair is configured for higher reasoning effort.
     if role == CHAIR and os.getenv("DESK_CHAIR_THINKING_LEVEL", "").strip().upper() == "HIGH":
@@ -514,7 +565,7 @@ def _passage_context(context):
         # Number each exact source span starting at one.
         for number, quote in enumerate(_passages(source["text"]), 1):
             # Form a unique passage key by combining its source alias and local number.
-            key = f'{source["id"]}.{number}'
+            key = f"{source['id']}.{number}"
             # Retain the authoritative source ID and exact quote for this key.
             lookup[key] = {"id": source["id"], "quote": quote}
             # Show the key and its text to the reviewer for selection.
@@ -535,10 +586,12 @@ async def _generate(client, model, role, context, question, peers):
         # Direct this call to the configured model for the assigned role.
         model=model,
         # Encode the user's question, saved analysis and completed peer findings as JSON data.
-        contents=json.dumps({"question": question, "saved_analysis": presented, "peer_reviews": peers}, ensure_ascii=False),
+        contents=json.dumps(
+            {"question": question, "saved_analysis": presented, "peer_reviews": peers}, ensure_ascii=False
+        ),
         # Apply the role-specific output schema, instructions and token budget.
         config=_generation_config(role),
-    # Complete the provider request before validating its response.
+        # Complete the provider request before validating its response.
     )
     # Only final answer text crosses the adapter boundary. Discard thought parts and opaque signatures.
     # Check completion, remove nonpublic content and decode the visible JSON.
@@ -647,7 +700,11 @@ def _validate(raw, context):
         checked.append({"id": source_id, "quote": quote})
     # Use server wording for recorded facts and screen generated findings for numeric predictions.
     # Map factual categories to server-generated messages from the saved snapshot.
-    facts = {"prediction": context["recorded_prediction"], "mode": context["reported_mode"], "insufficient": NO_EVIDENCE}
+    facts = {
+        "prediction": context["recorded_prediction"],
+        "mode": context["reported_mode"],
+        "insufficient": NO_EVIDENCE,
+    }
     # Detect a category whose wording is controlled by the server.
     if kind in facts:
         # Substitute recorded facts or the insufficient-context message with no generated citations.
@@ -661,9 +718,11 @@ def _validate(raw, context):
     # Identify language about probability, odds, chance, score or threshold.
     score_language = r"\b(?:probabilit\w*|odds|chance|score|threshold)\b"
     # Check for percentage expressions and decimal probability literals.
-    if (re.search(r"%|\b0\.\d+|\bper\s*cent(?:age)?\b", finding, re.I)
+    if (
+        re.search(r"%|\b0\.\d+|\bper\s*cent(?:age)?\b", finding, re.I)
         # Also check for score-related language combined with numeric wording.
-        or (re.search(score_language, finding, re.I) and re.search(numeric, finding, re.I))):
+        or (re.search(score_language, finding, re.I) and re.search(numeric, finding, re.I))
+    ):
         # Reject a reviewer-generated prediction value and leave numeric reporting to the classifier.
         raise ReviewError("model output attempted to supply a numeric prediction")
     # Return the validated public prose and its checked original quotations.
@@ -696,7 +755,7 @@ def _diagnostic(error):
             404: "resource unavailable; check the model ID, project and location",
             # Identify quota, rate or capacity limits for HTTP 429.
             429: "quota, rate or capacity limit",
-        # Use a generic request-failure description for other HTTP statuses.
+            # Use a generic request-failure description for other HTTP statuses.
         }.get(code, "provider request failed")
         # Report the numeric status and controlled explanation without raw provider text.
         return f"Vertex HTTP {code}: {reason}"
@@ -724,13 +783,19 @@ async def _live(snapshot, question, mode):
     # Record a validated role finding for display and subsequent reviewers.
     def record(role, result):
         # Build the next public round record.
-        rounds.append({
-            # Preserve the role, configured route and model version actually reported by the provider.
-            "role": role, "model": routes[role], "model_version": result.get("model_version"),
-            # Attach the validated kind, public finding and supporting passages.
-            "kind": result["kind"], "summary": result["finding"], "citations": result["citations"],
-        # Append this complete round to the public audit trail.
-        })
+        rounds.append(
+            {
+                # Preserve the role, configured route and model version actually reported by the provider.
+                "role": role,
+                "model": routes[role],
+                "model_version": result.get("model_version"),
+                # Attach the validated kind, public finding and supporting passages.
+                "kind": result["kind"],
+                "summary": result["finding"],
+                "citations": result["citations"],
+                # Append this complete round to the public audit trail.
+            }
+        )
         # Give later roles the same validated result with its originating role identified.
         peers.append({"role": role, **result})
 
@@ -783,10 +848,13 @@ async def _live(snapshot, question, mode):
                 # Construct a response that preserves whatever review was completed.
                 return _result(
                     # Distinguish a partial review from a total lack of successful rounds.
-                    snapshot, "partial" if rounds else "unavailable",
+                    snapshot,
+                    "partial" if rounds else "unavailable",
                     # Return the public rounds and the individual failure reasons.
-                    "The requested review did not complete.", rounds=rounds, limitations=failures,
-                # Complete the degraded response without starting another role.
+                    "The requested review did not complete.",
+                    rounds=rounds,
+                    limitations=failures,
+                    # Complete the degraded response without starting another role.
                 )
     # Assess final sufficiency and whether the configured roles actually used distinct revisions.
     # Use the last successful reviewer as the final voice for the completed workflow.
@@ -798,13 +866,17 @@ async def _live(snapshot, question, mode):
         # Reflect missing classifier data in the final status.
         status = "insufficient_context"
     # Explain the difference between matching a quotation and verifying its applicability.
-    limitations = ["Source IDs and quoted text are matched to this saved result. Verify applicability against the original records."]
+    limitations = [
+        "Source IDs and quoted text are matched to this saved result. Verify applicability against the original records."  # noqa: E501
+    ]
     # Collect the underlying provider-reported model versions for all completed roles.
     versions = [r["model_version"] for r in rounds]
     # Check whether every council role reported a version and all versions are identical.
     if mode == "council" and all(versions) and len(set(versions)) == 1:
         # Disclose that these different roles actually used the same underlying model revision.
-        limitations.append("All four roles reported the same underlying model version. Choose distinct revisions for a multi-model comparison.")
+        limitations.append(
+            "All four roles reported the same underlying model version. Choose distinct revisions for a multi-model comparison."  # noqa: E501
+        )
         # Lower a nominal success when a multi-model comparison was not achieved.
         if status == "answered":
             # Mark that review partial while retaining its findings.
@@ -827,9 +899,15 @@ async def answer_question(snapshot: dict, question: str, mode: str, demo: bool) 
     # Check that the cloud project and needed model routes are configured.
     if not _project() or not _routing()[QUICK] or (mode == "council" and not council_configured()):
         # Return a clear unavailable result when the chosen mode lacks configuration.
-        return _result(snapshot, "unavailable", "The selected live review mode needs model configuration.",
-                       # Tell the operator which multi-model and chair settings the council needs.
-                       limitations=["For council mode configure at least two distinct model IDs. Leave DESK_CHAIR_THINKING_LEVEL unset or set HIGH for a compatible chair."])
+        return _result(
+            snapshot,
+            "unavailable",
+            "The selected live review mode needs model configuration.",
+            # Tell the operator which multi-model and chair settings the council needs.
+            limitations=[
+                "For council mode configure at least two distinct model IDs. Leave DESK_CHAIR_THINKING_LEVEL unset or set HIGH for a compatible chair."  # noqa: E501
+            ],
+        )
     # Attempt to reserve a live review slot without waiting or queuing.
     if not SLOTS.acquire(blocking=False):
         # Tell the user to retry when both concurrent slots are occupied.
@@ -847,9 +925,13 @@ async def answer_question(snapshot: dict, question: str, mode: str, demo: bool) 
         # Log the controlled reason with no proposal text.
         LOG.warning("Research desk question could not finish (%s)", reason)
         # Return a degraded result even when the whole review fails.
-        return _result(snapshot, "unavailable", "The review service did not complete this question.",
-                       # Preserve the failure reason in the public limitations.
-                       limitations=[reason])
+        return _result(
+            snapshot,
+            "unavailable",
+            "The review service did not complete this question.",
+            # Preserve the failure reason in the public limitations.
+            limitations=[reason],
+        )
     # Release capacity on every normal or exceptional exit.
     finally:
         # Return this live slot for the next incoming question.

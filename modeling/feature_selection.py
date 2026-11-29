@@ -27,7 +27,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_validat
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
-from .model_features import expand_features, work_tokens
+from .model_features import expand_features
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = Path(__file__).with_name("feature_selection_config.json")
@@ -101,22 +101,27 @@ def audit_features(frame: pd.DataFrame, config: dict) -> pd.DataFrame:
                 "explanation": "Prediction target; never include it among predictors.",
             }
         else:
-            metadata = config["source_features"].get(name, {
-                "family": "unknown",
-                "available_at_prediction": "uncertain",
-                "leakage_risk": "high",
-                "recommendation": "EXCLUDE",
-                "explanation": "Unreviewed field; exclude until its timing and meaning are confirmed.",
-            })
+            metadata = config["source_features"].get(
+                name,
+                {
+                    "family": "unknown",
+                    "available_at_prediction": "uncertain",
+                    "leakage_risk": "high",
+                    "recommendation": "EXCLUDE",
+                    "explanation": "Unreviewed field; exclude until its timing and meaning are confirmed.",
+                },
+            )
         nonmissing = series[series.ne("") & series.notna()]
-        rows.append({
-            "feature": name,
-            "dtype": str(series.dtype),
-            "example_values": " | ".join(map(str, nonmissing.drop_duplicates().head(3))),
-            "missing_percent": round(100 * (series.eq("") | series.isna()).mean(), 3),
-            "unique_count": int(nonmissing.nunique()),
-            **metadata,
-        })
+        rows.append(
+            {
+                "feature": name,
+                "dtype": str(series.dtype),
+                "example_values": " | ".join(map(str, nonmissing.drop_duplicates().head(3))),
+                "missing_percent": round(100 * (series.eq("") | series.isna()).mean(), 3),
+                "unique_count": int(nonmissing.nunique()),
+                **metadata,
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -145,31 +150,44 @@ def univariate_analysis(X: pd.DataFrame, y: pd.Series, config: dict) -> pd.DataF
         chi2, p_value, association = cramers_v(values, y)
         codes, _ = pd.factorize(values, sort=True)
         mutual_information = mutual_info_classif(
-            codes.reshape(-1, 1), y, discrete_features=True,
+            codes.reshape(-1, 1),
+            y,
+            discrete_features=True,
             random_state=config["random_seed"],
         )[0]
         rates = pd.DataFrame({"value": values, "target": y}).groupby("value")["target"].agg(["size", "mean"])
         eligible_rates = rates[rates["size"] >= 10]
         strongest = eligible_rates["mean"].idxmax() if not eligible_rates.empty else rates["mean"].idxmax()
-        rows.append({
-            "feature": name,
-            "feature_family": feature_family(name, config),
-            "feature_type": "categorical" if name in categorical else "binary_indicator",
-            "unique_count": int(values.nunique()),
-            "missing_percent": round(100 * values.eq("UNKNOWN").mean(), 3),
-            "chi_square": chi2,
-            "chi_square_p_value": p_value,
-            "cramers_v": association,
-            "mutual_information": float(mutual_information),
-            "present_count": int(values.astype(str).eq("1").sum()) if name not in categorical else "",
-            "present_target_rate": float(y[values.astype(str).eq("1")].mean()) if name not in categorical and values.astype(str).eq("1").any() else "",
-            "highest_rate_category": strongest,
-            "highest_rate_category_count": int(rates.loc[strongest, "size"]),
-            "highest_target_rate": float(rates.loc[strongest, "mean"]),
-        })
-    return pd.DataFrame(rows).sort_values(
-        ["mutual_information", "cramers_v"], ascending=False,
-    ).reset_index(drop=True)
+        rows.append(
+            {
+                "feature": name,
+                "feature_family": feature_family(name, config),
+                "feature_type": "categorical" if name in categorical else "binary_indicator",
+                "unique_count": int(values.nunique()),
+                "missing_percent": round(100 * values.eq("UNKNOWN").mean(), 3),
+                "chi_square": chi2,
+                "chi_square_p_value": p_value,
+                "cramers_v": association,
+                "mutual_information": float(mutual_information),
+                "present_count": int(values.astype(str).eq("1").sum()) if name not in categorical else "",
+                "present_target_rate": (
+                    float(y[values.astype(str).eq("1")].mean())
+                    if name not in categorical and values.astype(str).eq("1").any()
+                    else ""
+                ),
+                "highest_rate_category": strongest,
+                "highest_rate_category_count": int(rates.loc[strongest, "size"]),
+                "highest_target_rate": float(rates.loc[strongest, "mean"]),
+            }
+        )
+    return (
+        pd.DataFrame(rows)
+        .sort_values(
+            ["mutual_information", "cramers_v"],
+            ascending=False,
+        )
+        .reset_index(drop=True)
+    )
 
 
 def classification_metrics(y: pd.Series, probability: np.ndarray) -> dict[str, float]:
@@ -201,21 +219,34 @@ SCORING = {
 
 
 def logistic_pipeline(
-    categorical: list[str], tokens: list[str], *, penalty: str = "l2", C: float = 1.0,
+    categorical: list[str],
+    tokens: list[str],
+    *,
+    penalty: str = "l2",
+    C: float = 1.0,
 ) -> Pipeline:
     """Fit all categorical preprocessing inside the model pipeline."""
-    preprocessing = ColumnTransformer([
-        ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical),
-        ("work", "passthrough", tokens),
-    ])
+    preprocessing = ColumnTransformer(
+        [
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical),
+            ("work", "passthrough", tokens),
+        ]
+    )
     solver = "liblinear" if penalty == "l1" else "lbfgs"
-    return Pipeline([
-        ("preprocessing", preprocessing),
-        ("model", LogisticRegression(
-            C=C, l1_ratio=1.0 if penalty == "l1" else 0.0,
-            solver=solver, max_iter=2000,
-        )),
-    ])
+    return Pipeline(
+        [
+            ("preprocessing", preprocessing),
+            (
+                "model",
+                LogisticRegression(
+                    C=C,
+                    l1_ratio=1.0 if penalty == "l1" else 0.0,
+                    solver=solver,
+                    max_iter=2000,
+                ),
+            ),
+        ]
+    )
 
 
 def original_feature_name(encoded_name: str, categorical: list[str]) -> str:
@@ -233,15 +264,17 @@ def coefficient_table(model: Pipeline, categorical: list[str], fold: int | str) 
     """Return interpretable L1 coefficients and original feature names."""
     names = model["preprocessing"].get_feature_names_out()
     coefficients = model["model"].coef_[0]
-    return pd.DataFrame({
-        "fold": fold,
-        "encoded_feature": names,
-        "feature": [original_feature_name(name, categorical) for name in names],
-        "coefficient": coefficients,
-        "absolute_coefficient": np.abs(coefficients),
-        "selected": np.abs(coefficients) > 1e-12,
-        "direction": np.where(coefficients > 0, "COMMISSION", np.where(coefficients < 0, "STAFF", "ZERO")),
-    })
+    return pd.DataFrame(
+        {
+            "fold": fold,
+            "encoded_feature": names,
+            "feature": [original_feature_name(name, categorical) for name in names],
+            "coefficient": coefficients,
+            "absolute_coefficient": np.abs(coefficients),
+            "selected": np.abs(coefficients) > 1e-12,
+            "direction": np.where(coefficients > 0, "COMMISSION", np.where(coefficients < 0, "STAFF", "ZERO")),
+        }
+    )
 
 
 def cv_result_row(model_name: str, result: dict) -> dict:
@@ -281,28 +314,42 @@ def catboost_model(config: dict, seed_offset: int = 0) -> CatBoostClassifier:
 
 
 def catboost_cross_validation(
-    X: pd.DataFrame, y: pd.Series, config: dict,
+    X: pd.DataFrame,
+    y: pd.Series,
+    config: dict,
 ) -> tuple[dict, pd.DataFrame]:
     """Evaluate CatBoost and retain fold-level feature importance for stability."""
     cv = StratifiedKFold(
-        n_splits=config["cv_folds"], shuffle=True, random_state=config["random_seed"],
+        n_splits=config["cv_folds"],
+        shuffle=True,
+        random_state=config["random_seed"],
     )
     metrics, importances = [], []
     categorical = config["categorical_features"]
     for fold, (train_index, valid_index) in enumerate(cv.split(X, y), start=1):
         model = catboost_model(config, fold)
         model.fit(
-            X.iloc[train_index], y.iloc[train_index], cat_features=categorical,
-            eval_set=(X.iloc[valid_index], y.iloc[valid_index]), early_stopping_rounds=30,
+            X.iloc[train_index],
+            y.iloc[train_index],
+            cat_features=categorical,
+            eval_set=(X.iloc[valid_index], y.iloc[valid_index]),
+            early_stopping_rounds=30,
         )
-        metrics.append(classification_metrics(
-            y.iloc[valid_index], model.predict_proba(X.iloc[valid_index])[:, 1],
-        ))
-        importances.append(pd.DataFrame({
-            "fold": fold,
-            "feature": X.columns,
-            "catboost_importance": model.get_feature_importance(),
-        }))
+        metrics.append(
+            classification_metrics(
+                y.iloc[valid_index],
+                model.predict_proba(X.iloc[valid_index])[:, 1],
+            )
+        )
+        importances.append(
+            pd.DataFrame(
+                {
+                    "fold": fold,
+                    "feature": X.columns,
+                    "catboost_importance": model.get_feature_importance(),
+                }
+            )
+        )
     result = {"model": "catboost", "evaluation": "stratified_cv", "threshold": 0.5}
     for metric in metrics[0]:
         values = np.array([row[metric] for row in metrics])
@@ -312,7 +359,10 @@ def catboost_cross_validation(
 
 
 def permutation_importance(
-    model: CatBoostClassifier, X: pd.DataFrame, y: pd.Series, config: dict,
+    model: CatBoostClassifier,
+    X: pd.DataFrame,
+    y: pd.Series,
+    config: dict,
 ) -> pd.DataFrame:
     """Measure the PR-AUC decrease after shuffling one prediction-time feature."""
     baseline = average_precision_score(y, model.predict_proba(X)[:, 1])
@@ -326,25 +376,31 @@ def permutation_importance(
             shuffled[feature] = rng.permutation(original)
             score = average_precision_score(y, model.predict_proba(shuffled)[:, 1])
             decreases.append(baseline - score)
-        rows.append({
-            "feature": feature,
-            "feature_family": feature_family(feature, config),
-            "mean_pr_auc_decrease": float(np.mean(decreases)),
-            "standard_deviation": float(np.std(decreases)),
-        })
+        rows.append(
+            {
+                "feature": feature,
+                "feature_family": feature_family(feature, config),
+                "mean_pr_auc_decrease": float(np.mean(decreases)),
+                "standard_deviation": float(np.std(decreases)),
+            }
+        )
     result = pd.DataFrame(rows).sort_values("mean_pr_auc_decrease", ascending=False)
     result["rank"] = np.arange(1, len(result) + 1)
     return result
+
 
 # Feature importance, stability, and ablation
 
 
 def shap_importance(
-    model: CatBoostClassifier, X: pd.DataFrame, config: dict,
+    model: CatBoostClassifier,
+    X: pd.DataFrame,
+    config: dict,
 ) -> pd.DataFrame:
     """Calculate CatBoost SHAP importance on a reproducible validation sample."""
     sample = X.sample(
-        n=min(config["shap_sample_size"], len(X)), random_state=config["random_seed"],
+        n=min(config["shap_sample_size"], len(X)),
+        random_state=config["random_seed"],
     )
     pool = Pool(sample, cat_features=config["categorical_features"])
     values = model.get_feature_importance(pool, type="ShapValues")[:, :-1]
@@ -371,11 +427,17 @@ def shap_importance(
 
 
 def l1_fold_coefficients(
-    X: pd.DataFrame, y: pd.Series, config: dict, tokens: list[str], C: float,
+    X: pd.DataFrame,
+    y: pd.Series,
+    config: dict,
+    tokens: list[str],
+    C: float,
 ) -> pd.DataFrame:
     """Refit L1 models in each fold to measure selection stability."""
     cv = StratifiedKFold(
-        n_splits=config["cv_folds"], shuffle=True, random_state=config["random_seed"],
+        n_splits=config["cv_folds"],
+        shuffle=True,
+        random_state=config["random_seed"],
     )
     tables = []
     for fold, (train_index, _) in enumerate(cv.split(X, y), start=1):
@@ -386,26 +448,41 @@ def l1_fold_coefficients(
 
 
 def stability_summary(
-    catboost_folds: pd.DataFrame, l1_folds: pd.DataFrame, feature_count: int,
+    catboost_folds: pd.DataFrame,
+    l1_folds: pd.DataFrame,
+    feature_count: int,
 ) -> pd.DataFrame:
     """Summarize fold-to-fold rank and L1-selection stability."""
     tree = catboost_folds.copy()
     tree["rank"] = tree.groupby("fold")["catboost_importance"].rank(
-        ascending=False, method="average",
+        ascending=False,
+        method="average",
     )
-    tree_summary = tree.groupby("feature").agg(
-        mean_catboost_importance=("catboost_importance", "mean"),
-        catboost_importance_std=("catboost_importance", "std"),
-        average_rank=("rank", "mean"),
-        rank_std=("rank", "std"),
-    ).reset_index()
+    tree_summary = (
+        tree.groupby("feature")
+        .agg(
+            mean_catboost_importance=("catboost_importance", "mean"),
+            catboost_importance_std=("catboost_importance", "std"),
+            average_rank=("rank", "mean"),
+            rank_std=("rank", "std"),
+        )
+        .reset_index()
+    )
     selected = l1_folds.groupby(["fold", "feature"])["selected"].max().reset_index()
-    l1_summary = selected.groupby("feature")["selected"].mean().mul(100).rename(
-        "l1_selected_fold_percent",
-    ).reset_index()
-    result = tree_summary.merge(l1_summary, on="feature", how="left").fillna({
-        "l1_selected_fold_percent": 0,
-    })
+    l1_summary = (
+        selected.groupby("feature")["selected"]
+        .mean()
+        .mul(100)
+        .rename(
+            "l1_selected_fold_percent",
+        )
+        .reset_index()
+    )
+    result = tree_summary.merge(l1_summary, on="feature", how="left").fillna(
+        {
+            "l1_selected_fold_percent": 0,
+        }
+    )
     relative_rank_std = result["rank_std"].fillna(0) / max(feature_count, 1)
     result["cv_stability"] = np.select(
         [relative_rank_std <= 0.10, relative_rank_std <= 0.25],
@@ -416,8 +493,12 @@ def stability_summary(
 
 
 def ablation_analysis(
-    X_train: pd.DataFrame, y_train: pd.Series, X_validation: pd.DataFrame,
-    y_validation: pd.Series, groups: dict[str, list[str]], config: dict,
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    X_validation: pd.DataFrame,
+    y_validation: pd.Series,
+    groups: dict[str, list[str]],
+    config: dict,
 ) -> pd.DataFrame:
     """Compare logical feature-family combinations on temporal validation data."""
     rows = []
@@ -425,26 +506,35 @@ def ablation_analysis(
         categorical = [feature for feature in config["categorical_features"] if feature in features]
         model = catboost_model(config)
         model.fit(
-            X_train[features], y_train, cat_features=categorical,
-            eval_set=(X_validation[features], y_validation), early_stopping_rounds=30,
+            X_train[features],
+            y_train,
+            cat_features=categorical,
+            eval_set=(X_validation[features], y_validation),
+            early_stopping_rounds=30,
         )
         probability = model.predict_proba(X_validation[features])[:, 1]
-        rows.append({
-            "configuration": name,
-            "feature_count": len(features),
-            "evaluation_split": "validation",
-            **classification_metrics(y_validation, probability),
-        })
+        rows.append(
+            {
+                "configuration": name,
+                "feature_count": len(features),
+                "evaluation_split": "validation",
+                **classification_metrics(y_validation, probability),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def semantic_contrasts(
-    X: pd.DataFrame, y: pd.Series, shap: pd.DataFrame,
+    X: pd.DataFrame,
+    y: pd.Series,
+    shap: pd.DataFrame,
 ) -> pd.DataFrame:
     """Keep regulatory distinctions such as negation and illumination visible."""
     names = [
-        "underpinning_status_present", "underpinning_status_absent",
-        "illumination_status_illuminated", "illumination_status_non_illuminated",
+        "underpinning_status_present",
+        "underpinning_status_absent",
+        "illumination_status_illuminated",
+        "illumination_status_non_illuminated",
     ]
     shap_by_feature = shap.set_index("feature")
     rows = []
@@ -452,35 +542,73 @@ def semantic_contrasts(
         if feature not in X:
             continue
         present = X[feature].eq(1)
-        rows.append({
-            "feature": feature,
-            "present_count": int(present.sum()),
-            "commission_rate_when_present": float(y[present].mean()) if present.any() else "",
-            "commission_rate_when_absent": float(y[~present].mean()) if (~present).any() else "",
-            "mean_absolute_shap": float(shap_by_feature.loc[feature, "mean_absolute_shap"]),
-            "mean_shap_when_present": shap_by_feature.loc[feature, "mean_shap_when_present"],
-        })
+        rows.append(
+            {
+                "feature": feature,
+                "present_count": int(present.sum()),
+                "commission_rate_when_present": float(y[present].mean()) if present.any() else "",
+                "commission_rate_when_absent": float(y[~present].mean()) if (~present).any() else "",
+                "mean_absolute_shap": float(shap_by_feature.loc[feature, "mean_absolute_shap"]),
+                "mean_shap_when_present": shap_by_feature.loc[feature, "mean_shap_when_present"],
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def final_recommendations(
-    audit: pd.DataFrame, univariate: pd.DataFrame, permutation: pd.DataFrame,
-    shap: pd.DataFrame, stability: pd.DataFrame, ablation: pd.DataFrame,
+    audit: pd.DataFrame,
+    univariate: pd.DataFrame,
+    permutation: pd.DataFrame,
+    shap: pd.DataFrame,
+    stability: pd.DataFrame,
+    ablation: pd.DataFrame,
     config: dict,
 ) -> pd.DataFrame:
     """Combine four signals into a reviewable keep/drop decision per feature."""
-    features = univariate[[
-        "feature", "feature_family", "cramers_v", "mutual_information",
-    ]].copy()
-    features = features.merge(permutation[[
-        "feature", "mean_pr_auc_decrease", "standard_deviation", "rank",
-    ]].rename(columns={"rank": "permutation_rank"}), on="feature", how="left")
-    features = features.merge(shap[[
-        "feature", "mean_absolute_shap", "rank",
-    ]].rename(columns={"rank": "shap_rank"}), on="feature", how="left")
-    features = features.merge(stability[[
-        "feature", "l1_selected_fold_percent", "cv_stability", "average_rank", "rank_std",
-    ]], on="feature", how="left")
+    features = univariate[
+        [
+            "feature",
+            "feature_family",
+            "cramers_v",
+            "mutual_information",
+        ]
+    ].copy()
+    features = features.merge(
+        permutation[
+            [
+                "feature",
+                "mean_pr_auc_decrease",
+                "standard_deviation",
+                "rank",
+            ]
+        ].rename(columns={"rank": "permutation_rank"}),
+        on="feature",
+        how="left",
+    )
+    features = features.merge(
+        shap[
+            [
+                "feature",
+                "mean_absolute_shap",
+                "rank",
+            ]
+        ].rename(columns={"rank": "shap_rank"}),
+        on="feature",
+        how="left",
+    )
+    features = features.merge(
+        stability[
+            [
+                "feature",
+                "l1_selected_fold_percent",
+                "cv_stability",
+                "average_rank",
+                "rank_std",
+            ]
+        ],
+        on="feature",
+        how="left",
+    )
     count = len(features)
     # A signal votes for a feature when it ranks in the top quarter, or L1
     # selects it in most training folds. Two votes are needed to consider KEEP.
@@ -494,8 +622,7 @@ def final_recommendations(
     def recommendation(row: pd.Series) -> str:
         """Apply the keep, drop, or investigate rule to one feature."""
         reliable_permutation = (
-            row["mean_pr_auc_decrease"] > 0
-            and row["mean_pr_auc_decrease"] > row["standard_deviation"]
+            row["mean_pr_auc_decrease"] > 0 and row["mean_pr_auc_decrease"] > row["standard_deviation"]
         )
         if (
             row["signal_count"] >= 2
@@ -517,19 +644,27 @@ def final_recommendations(
     )
     features.loc[normalization_review, "recommendation"] = "INVESTIGATE"
     ablation_scores = ablation.set_index("configuration")["pr_auc"]
-    location_contribution = ablation_scores.get("location_plus_work", np.nan) - ablation_scores.get("proposed_work_only", np.nan)
+    location_contribution = ablation_scores.get("location_plus_work", np.nan) - ablation_scores.get(
+        "proposed_work_only", np.nan
+    )
     work_contribution = ablation_scores.get("location_plus_work", np.nan) - ablation_scores.get("location_only", np.nan)
-    designation_contribution = ablation_scores.get("full_leakage_safe", np.nan) - ablation_scores.get("location_plus_work", np.nan)
-    interaction_contribution = ablation_scores.get("full_leakage_safe", np.nan) - ablation_scores.get("location_work_designation", np.nan)
-    features["ablation_contribution"] = features["feature_family"].map({
-        "property_location": location_contribution,
-        "historic_designation": designation_contribution,
-        "proposed_work": work_contribution,
-        "work_interaction": interaction_contribution,
-    })
+    designation_contribution = ablation_scores.get("full_leakage_safe", np.nan) - ablation_scores.get(
+        "location_plus_work", np.nan
+    )
+    interaction_contribution = ablation_scores.get("full_leakage_safe", np.nan) - ablation_scores.get(
+        "location_work_designation", np.nan
+    )
+    features["ablation_contribution"] = features["feature_family"].map(
+        {
+            "property_location": location_contribution,
+            "historic_designation": designation_contribution,
+            "proposed_work": work_contribution,
+            "work_interaction": interaction_contribution,
+        }
+    )
     features["leakage_risk"] = "low"
     features["rationale"] = features.apply(
-        lambda row: f"Supported by {row['signal_count']} of 4 ranking/selection signals; {row['cv_stability']} across folds.",
+        lambda row: f"Supported by {row['signal_count']} of 4 ranking/selection signals; {row['cv_stability']} across folds.",  # noqa: E501
         axis=1,
     )
     features.loc[normalization_review, "rationale"] = (
@@ -538,24 +673,40 @@ def final_recommendations(
 
     excluded = audit[audit["recommendation"].ne("INCLUDE")].copy()
     if not excluded.empty:
-        excluded_rows = pd.DataFrame({
-            "feature": excluded["feature"],
-            "feature_family": excluded["family"],
-            "leakage_risk": excluded["leakage_risk"],
-            "recommendation": np.where(
-                excluded["leakage_risk"].eq("high"), "DROP_LEAKAGE", "INVESTIGATE",
-            ),
-            "rationale": excluded["explanation"],
-        })
+        excluded_rows = pd.DataFrame(
+            {
+                "feature": excluded["feature"],
+                "feature_family": excluded["family"],
+                "leakage_risk": excluded["leakage_risk"],
+                "recommendation": np.where(
+                    excluded["leakage_risk"].eq("high"),
+                    "DROP_LEAKAGE",
+                    "INVESTIGATE",
+                ),
+                "rationale": excluded["explanation"],
+            }
+        )
         features = pd.concat([features, excluded_rows], ignore_index=True, sort=False)
     columns = [
-        "feature", "feature_family", "leakage_risk", "cramers_v",
-        "mutual_information", "l1_selected_fold_percent", "mean_pr_auc_decrease",
-        "mean_absolute_shap", "cv_stability", "average_rank", "rank_std",
-        "ablation_contribution", "recommendation", "rationale",
+        "feature",
+        "feature_family",
+        "leakage_risk",
+        "cramers_v",
+        "mutual_information",
+        "l1_selected_fold_percent",
+        "mean_pr_auc_decrease",
+        "mean_absolute_shap",
+        "cv_stability",
+        "average_rank",
+        "rank_std",
+        "ablation_contribution",
+        "recommendation",
+        "rationale",
     ]
     return features.reindex(columns=columns).sort_values(
-        ["recommendation", "mean_absolute_shap"], ascending=[True, False], na_position="last",
+        ["recommendation", "mean_absolute_shap"],
+        ascending=[True, False],
+        na_position="last",
     )
 
 
@@ -572,9 +723,15 @@ def markdown_table(frame: pd.DataFrame) -> str:
 
 
 def write_summary(
-    output: Path, splits: dict[str, pd.DataFrame], model_results: pd.DataFrame,
-    audit: pd.DataFrame, recommendations: pd.DataFrame, ablation: pd.DataFrame,
-    semantic: pd.DataFrame, shap: pd.DataFrame, config: dict,
+    output: Path,
+    splits: dict[str, pd.DataFrame],
+    model_results: pd.DataFrame,
+    audit: pd.DataFrame,
+    recommendations: pd.DataFrame,
+    ablation: pd.DataFrame,
+    semantic: pd.DataFrame,
+    shap: pd.DataFrame,
+    config: dict,
 ) -> None:
     """Write a concise, data-driven review of the generated outputs."""
     distributions = []
@@ -588,14 +745,35 @@ def write_summary(
     leakage_lines = [f"- `{row.feature}`: {row.explanation}" for row in leakage.itertuples()]
     top = shap.head(10)["feature"].tolist()
     keep = recommendations[recommendations["recommendation"].isin(["KEEP", "KEEP_ENGINEERED"])]["feature"].tolist()
-    model_table = markdown_table(model_results[model_results["evaluation"].isin(["validation", "test"])][[
-        "model", "evaluation", "pr_auc", "roc_auc", "f1", "precision", "recall",
-        "balanced_accuracy", "brier_score",
-    ]].round(4))
-    ablation_table = markdown_table(ablation[[
-        "configuration", "feature_count", "pr_auc", "roc_auc", "f1",
-        "precision", "recall", "balanced_accuracy",
-    ]].round(4))
+    model_table = markdown_table(
+        model_results[model_results["evaluation"].isin(["validation", "test"])][
+            [
+                "model",
+                "evaluation",
+                "pr_auc",
+                "roc_auc",
+                "f1",
+                "precision",
+                "recall",
+                "balanced_accuracy",
+                "brier_score",
+            ]
+        ].round(4)
+    )
+    ablation_table = markdown_table(
+        ablation[
+            [
+                "configuration",
+                "feature_count",
+                "pr_auc",
+                "roc_auc",
+                "f1",
+                "precision",
+                "recall",
+                "balanced_accuracy",
+            ]
+        ].round(4)
+    )
     semantic_table = markdown_table(semantic.round(4))
     text = f"""# Feature-selection summary
 
@@ -678,7 +856,7 @@ collapsed into a single semantic category.
   a time.
 
 Feature importance and SHAP values indicate predictive association, not causal effects.
-"""
+"""  # noqa: E501
     (output / "feature_selection_summary.md").write_text(text)
 
 
@@ -700,30 +878,39 @@ def run(config_path: Path = DEFAULT_CONFIG) -> None:
 
     univariate = univariate_analysis(X_train, y_train, config)
     cv = StratifiedKFold(
-        n_splits=config["cv_folds"], shuffle=True, random_state=config["random_seed"],
+        n_splits=config["cv_folds"],
+        shuffle=True,
+        random_state=config["random_seed"],
     )
     results = []
 
     dummy = DummyClassifier(strategy="prior").fit(X_train, y_train)
-    results.extend([
-        heldout_result_row("dummy_prior", "validation", y_validation, dummy.predict_proba(X_validation)[:, 1]),
-        heldout_result_row("dummy_prior", "test", y_test, dummy.predict_proba(X_test)[:, 1]),
-    ])
+    results.extend(
+        [
+            heldout_result_row("dummy_prior", "validation", y_validation, dummy.predict_proba(X_validation)[:, 1]),
+            heldout_result_row("dummy_prior", "test", y_test, dummy.predict_proba(X_test)[:, 1]),
+        ]
+    )
 
     standard = logistic_pipeline(config["categorical_features"], tokens)
     standard_cv = cross_validate(standard, X_train, y_train, cv=cv, scoring=SCORING, n_jobs=-1)
     results.append(cv_result_row("logistic_l2", standard_cv))
     standard.fit(X_train, y_train)
     standard_validation = standard.predict_proba(X_validation)[:, 1]
-    results.extend([
-        heldout_result_row("logistic_l2", "validation", y_validation, standard_validation),
-        heldout_result_row("logistic_l2", "test", y_test, standard.predict_proba(X_test)[:, 1]),
-    ])
+    results.extend(
+        [
+            heldout_result_row("logistic_l2", "validation", y_validation, standard_validation),
+            heldout_result_row("logistic_l2", "test", y_test, standard.predict_proba(X_test)[:, 1]),
+        ]
+    )
 
     l1_search = GridSearchCV(
         logistic_pipeline(config["categorical_features"], tokens, penalty="l1"),
-        {"model__C": [0.01, 0.1, 1.0]}, scoring="average_precision", cv=cv,
-        n_jobs=-1, refit=True,
+        {"model__C": [0.01, 0.1, 1.0]},
+        scoring="average_precision",
+        cv=cv,
+        n_jobs=-1,
+        refit=True,
     ).fit(X_train, y_train)
     best_C = float(l1_search.best_params_["model__C"])
     l1 = logistic_pipeline(config["categorical_features"], tokens, penalty="l1", C=best_C)
@@ -731,24 +918,31 @@ def run(config_path: Path = DEFAULT_CONFIG) -> None:
     results.append(cv_result_row("logistic_l1", l1_cv))
     l1.fit(X_train, y_train)
     l1_validation = l1.predict_proba(X_validation)[:, 1]
-    results.extend([
-        heldout_result_row("logistic_l1", "validation", y_validation, l1_validation),
-        heldout_result_row("logistic_l1", "test", y_test, l1.predict_proba(X_test)[:, 1]),
-    ])
+    results.extend(
+        [
+            heldout_result_row("logistic_l1", "validation", y_validation, l1_validation),
+            heldout_result_row("logistic_l1", "test", y_test, l1.predict_proba(X_test)[:, 1]),
+        ]
+    )
     l1_folds = l1_fold_coefficients(X_train, y_train, config, tokens, best_C)
 
     cat_cv, cat_folds = catboost_cross_validation(X_train, y_train, config)
     results.append(cat_cv)
     catboost = catboost_model(config)
     catboost.fit(
-        X_train, y_train, cat_features=config["categorical_features"],
-        eval_set=(X_validation, y_validation), early_stopping_rounds=30,
+        X_train,
+        y_train,
+        cat_features=config["categorical_features"],
+        eval_set=(X_validation, y_validation),
+        early_stopping_rounds=30,
     )
     cat_validation = catboost.predict_proba(X_validation)[:, 1]
-    results.extend([
-        heldout_result_row("catboost", "validation", y_validation, cat_validation),
-        heldout_result_row("catboost", "test", y_test, catboost.predict_proba(X_test)[:, 1]),
-    ])
+    results.extend(
+        [
+            heldout_result_row("catboost", "validation", y_validation, cat_validation),
+            heldout_result_row("catboost", "test", y_test, catboost.predict_proba(X_test)[:, 1]),
+        ]
+    )
     model_results = pd.DataFrame(results)
 
     # These analyses feed the recommendation rule; only its final table is saved.
@@ -757,16 +951,34 @@ def run(config_path: Path = DEFAULT_CONFIG) -> None:
     stability = stability_summary(cat_folds, l1_folds, X_train.shape[1])
     groups = feature_groups(tokens, config)
     ablation = ablation_analysis(
-        X_train, y_train, X_validation, y_validation, groups, config,
+        X_train,
+        y_train,
+        X_validation,
+        y_validation,
+        groups,
+        config,
     )
     semantic = semantic_contrasts(X_validation, y_validation, shap)
     recommendations = final_recommendations(
-        audit, univariate, permutation, shap, stability, ablation, config,
+        audit,
+        univariate,
+        permutation,
+        shap,
+        stability,
+        ablation,
+        config,
     )
     recommendations.to_csv(output / "final_feature_recommendations.csv", index=False)
     write_summary(
-        output, splits, model_results, audit, recommendations, ablation,
-        semantic, shap, config,
+        output,
+        splits,
+        model_results,
+        audit,
+        recommendations,
+        ablation,
+        semantic,
+        shap,
+        config,
     )
     print(f"Feature-selection results: {output}")
 

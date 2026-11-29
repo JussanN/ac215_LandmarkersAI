@@ -5,20 +5,28 @@
 
 # Parse CLI options and generate usage text for this check.
 import argparse
+
 # Record run timestamps in UTC so they can be matched with provider logs.
 from datetime import datetime, timezone
+
 # Load the shared capture helper from its file path.
 import importlib.util
+
 # Encode and decode the structured request, model or evidence payloads used below.
 import json
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Record Git revision and tracked edits alongside the saved RAG evidence.
 import subprocess
+
 # Publish the capture result to the calling shell as an exit status.
 import sys
+
 # Distinguish HTTP or connection failures from valid service replies.
 from urllib.error import URLError
+
 # Validate the host and route of the RAG service before submitting evidence.
 from urllib.parse import urlsplit
 
@@ -37,7 +45,14 @@ def main():
     # Inspect the URL before using it to send captured data.
     url = urlsplit(args.base_url)
     # Reject URLs with ambiguous targets or embedded credentials.
-    if url.scheme not in {"http", "https"} or not url.netloc or url.username or url.password or url.query or url.fragment:
+    if (
+        url.scheme not in {"http", "https"}
+        or not url.netloc
+        or url.username
+        or url.password
+        or url.query
+        or url.fragment
+    ):
         # Explain the accepted service URL shape.
         parser.error("Use an HTTP(S) service URL without credentials, query, or fragment")
     # Resolve the repository root from this script's location.
@@ -65,10 +80,13 @@ def main():
         # Use the originally submitted work description as the retrieval query.
         "query": original_request["proposed_work"],
         # Combine saved property details with the resolved designation types.
-        "property_context": {**saved_response["property"], "designation_types": saved_response["lookup"]["designation_types"]},
+        "property_context": {
+            **saved_response["property"],
+            "designation_types": saved_response["lookup"]["designation_types"],
+        },
         # Supply the saved classifier result to the reporting stage.
         "prediction": saved_response["prediction"],
-    # Finish the fixed-input RAG request.
+        # Finish the fixed-input RAG request.
     }
     # Archive the exact payload for reproducibility.
     capture.write_json(args.output_dir, "request.json", request)
@@ -84,16 +102,22 @@ def main():
         "base_url": args.base_url.rstrip("/"),
         # Require explicit success from all three checks.
         "accepted": False,
-    # Finish initializing the run summary.
+        # Finish initializing the run summary.
     }
     # Ask Git which revision is under test.
-    revision = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    revision = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    )
     # Record revision provenance when it can be determined.
     summary["git_commit"] = revision.stdout.strip() if revision.returncode == 0 else None
     # Inspect changes to tracked source files relative to that revision.
-    status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"],
-                            # Capture the Git inspection status without aborting the network checks.
-                            capture_output=True, text=True, check=False)
+    status = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"],
+        # Capture the Git inspection status without aborting the network checks.
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     # Record whether tracked edits were present, if Git answered.
     summary["tracked_changes_present"] = bool(status.stdout.strip()) if status.returncode == 0 else None
     # Keep a useful summary even if a later check fails.
@@ -117,9 +141,19 @@ def main():
         # Require HTTP success, healthy status and a nonempty index.
         health_ok = health_status == 200 and health.get("status") == "ok" and health.get("count", 0) > 0
         # Require both evidence types and explicit confirmation that retrieval skipped generation.
-        retrieval_ok = retrieve_status == 200 and retrieved.get("generation_performed") is False and bool(matches.get("rule")) and bool(matches.get("permit"))
+        retrieval_ok = (
+            retrieve_status == 200
+            and retrieved.get("generation_performed") is False
+            and bool(matches.get("rule"))
+            and bool(matches.get("permit"))
+        )
         # Require successful generation and actual nonempty report text.
-        report_ok = query_status == 200 and report.get("report_status") == "generated" and report.get("generation_performed") is True and bool(report.get("report", "").strip())
+        report_ok = (
+            query_status == 200
+            and report.get("report_status") == "generated"
+            and report.get("generation_performed") is True
+            and bool(report.get("report", "").strip())
+        )
         # Accept the run only when readiness, retrieval and generation all passed.
         summary["accepted"] = health_ok and retrieval_ok and report_ok
         # Record the index provenance returned by retrieval.

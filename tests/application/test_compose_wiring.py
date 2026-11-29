@@ -1,5 +1,6 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Validate the live service URLs and browser entry point without starting paid services."""
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
 

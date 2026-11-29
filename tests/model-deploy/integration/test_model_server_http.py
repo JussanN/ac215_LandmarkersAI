@@ -18,7 +18,6 @@ from catboost import CatBoostClassifier
 from modeling.calibration import ProbabilityCalibrator
 from modeling.model_features import ModelFeatureTransformer
 
-
 ROOT = Path(__file__).resolve().parents[3]
 SERVER_PATH = ROOT / "model-deploy" / "model_server.py"
 CATEGORICAL = [

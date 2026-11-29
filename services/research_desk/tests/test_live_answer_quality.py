@@ -1,15 +1,21 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Reproduce the two incomplete council answers with a local ASGI app and fake model calls."""
+
 # Expose asynchronous fixture clients with the same context-manager protocol as the real client.
 from contextlib import asynccontextmanager
+
 # Duplicate the nested saved response so changes remain local to one test.
 from copy import deepcopy
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Configure the service through the environment for the duration of each test.
 import os
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
+
 # Replace provider calls or configuration temporarily and record how the service uses them.
 from unittest.mock import AsyncMock, patch
 
@@ -18,8 +24,10 @@ import httpx
 
 # Exercise the same Research Desk entry points used by the browser.
 from services.research_desk import app as desk
+
 # Invoke the production reviewer selection, validation and answer assembly code.
 from services.research_desk import council
+
 # Build and store the same immutable analysis snapshots used by the gateway.
 from services.research_desk.context import ResultStore
 
@@ -43,23 +51,32 @@ class LiveChatFallbackTests(unittest.IsolatedAsyncioTestCase):
         # Keep provider setup local while exercising generation and fallback decisions.
         self.enterContext(patch.object(council, "_client", offline_client))
         # Install just the project and model settings required by these tests.
-        self.enterContext(patch.dict(os.environ, {
-            # Use a synthetic project ID that cannot be mistaken for the live project.
-            "DESK_PROJECT": "offline-test",
-            # Assign a dedicated model name to the evidence analyst.
-            "DESK_ANALYST_MODEL": "analyst-model",
-            # Use a distinct model name for prediction review to enable council mode.
-            "DESK_REVIEWER_MODEL": "reviewer-model",
-            # Reuse the reviewer model for final synthesis.
-            "DESK_CHAIR_MODEL": "reviewer-model",
-        # Clear inherited settings so local credentials and mode overrides cannot influence the fixture.
-        }, clear=True))
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    # Use a synthetic project ID that cannot be mistaken for the live project.
+                    "DESK_PROJECT": "offline-test",
+                    # Assign a dedicated model name to the evidence analyst.
+                    "DESK_ANALYST_MODEL": "analyst-model",
+                    # Use a distinct model name for prediction review to enable council mode.
+                    "DESK_REVIEWER_MODEL": "reviewer-model",
+                    # Reuse the reviewer model for final synthesis.
+                    "DESK_CHAIR_MODEL": "reviewer-model",
+                    # Clear inherited settings so local credentials and mode overrides cannot influence the fixture.
+                },
+                clear=True,
+            )
+        )
         # Keep one client open across analysis and chat so the session cookie survives.
-        self.client = await self.enterAsyncContext(httpx.AsyncClient(
-            # Send requests directly to the FastAPI app under a stable synthetic origin.
-            transport=httpx.ASGITransport(app=desk.app), base_url="http://desk.test",
-        # Tie async client cleanup to the test lifecycle.
-        ))
+        self.client = await self.enterAsyncContext(
+            httpx.AsyncClient(
+                # Send requests directly to the FastAPI app under a stable synthetic origin.
+                transport=httpx.ASGITransport(app=desk.app),
+                base_url="http://desk.test",
+                # Tie async client cleanup to the test lifecycle.
+            )
+        )
         # Copy the saved fixture so degraded outcomes can be injected without polluting later tests.
         self.body = deepcopy(desk.SAMPLE["response"])
         # Feed the fixture through the same upstream-analysis boundary as a live response.
@@ -79,11 +96,16 @@ class LiveChatFallbackTests(unittest.IsolatedAsyncioTestCase):
         # Substitute the failure or successful reviewer supplied by the scenario.
         with patch.object(council, "_generate", side_effect=generate):
             # Send chat through the public API so fallback serialization is also covered.
-            chat = await self.client.post("/api/chat", json={
-                # Link the question and answer mode to the newly created analysis.
-                "analysis_id": snapshot["analysis_id"], "question": question, "mode": mode,
-            # Finish the JSON body for the browser-style chat request.
-            })
+            chat = await self.client.post(
+                "/api/chat",
+                json={
+                    # Link the question and answer mode to the newly created analysis.
+                    "analysis_id": snapshot["analysis_id"],
+                    "question": question,
+                    "mode": mode,
+                    # Finish the JSON body for the browser-style chat request.
+                },
+            )
         # Expect HTTP 200 (successful handling) for chat.
         self.assertEqual(chat.status_code, 200)
         # Compare the body returned by GET "/api/results/" + snapshot["analysis_id"] with the expected value snapshot.
@@ -140,7 +162,8 @@ class LiveChatFallbackTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reply["answer_origin"], "saved_analysis")
         # Compare role values from reply.rounds with the expected value [council.REVIEWER].
         self.assertEqual([r["role"] for r in reply["rounds"]], [council.REVIEWER])
-        # Match lowercased reply.answer against the expected wording pattern "brickmold|divided lights|muntins|historic finish".
+        # Match lowercased reply.answer against the expected wording pattern
+        # "brickmold|divided lights|muntins|historic finish".
         self.assertRegex(reply["answer"].lower(), r"brickmold|divided lights|muntins|historic finish")
         # Require a truthy value for reply.citations.
         self.assertTrue(reply["citations"])
@@ -163,7 +186,8 @@ class LiveChatFallbackTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reply["citations"], [])
         # Ensure reply.answer omits "Incorrect unverified excerpt".
         self.assertNotIn("Incorrect unverified excerpt", reply["answer"])
-        # Match lowercased reply.answer against the expected wording pattern "no |missing|unavailable|without|could not|does not".
+        # Match lowercased reply.answer against the expected wording pattern "no
+        # |missing|unavailable|without|could not|does not".
         self.assertRegex(reply["answer"].lower(), r"no |missing|unavailable|without|could not|does not")
 
     # Completed grounded review keeps the model answer.
@@ -172,9 +196,12 @@ class LiveChatFallbackTests(unittest.IsolatedAsyncioTestCase):
         def generate(client, model, role, context, question, peers):
             # Return a valid finding for a model that did complete.
             # Answer the requested window-rule question using the case-specific condition.
-            return {"kind": "evidence", "finding": "Compare the proposed windows to the historic divided lights.",
-                    # Cite the actual R1 source passage and identify the responding model.
-                    "citations": [{"id": "R1", "quote": "historic condition had no divided lights"}]}, model
+            return {
+                "kind": "evidence",
+                "finding": "Compare the proposed windows to the historic divided lights.",
+                # Cite the actual R1 source passage and identify the responding model.
+                "citations": [{"id": "R1", "quote": "historic condition had no divided lights"}],
+            }, model
 
         # Run quick mode with a grounded answer to catch unnecessary fallback replacement.
         snap, reply = await self.ask("Which rule supports this?", generate, mode="quick")
@@ -212,6 +239,7 @@ class LivePassageAdapterTests(unittest.IsolatedAsyncioTestCase):
     async def test_provider_can_select_only_offered_passages(self):
         # Represent SDK objects using lightweight attributes without contacting a provider.
         from types import SimpleNamespace
+
         # Build and store the same immutable analysis snapshots used by the gateway.
         from services.research_desk.context import make_snapshot
 
@@ -219,9 +247,12 @@ class LivePassageAdapterTests(unittest.IsolatedAsyncioTestCase):
         # Use the checked-in sample input and response as an authoritative passage source.
         sample = desk.SAMPLE
         # Build the same analysis snapshot the live gateway passes to chat.
-        snapshot = make_snapshot(sample["request"]["address"], sample["request"]["proposed_work"],
-                                 # Include the original response so the adapter has authentic source passages.
-                                 sample["response"])
+        snapshot = make_snapshot(
+            sample["request"]["address"],
+            sample["request"]["proposed_work"],
+            # Include the original response so the adapter has authentic source passages.
+            sample["response"],
+        )
         # Fix the identifier to tie every subtest to the same synthetic saved result.
         snapshot["analysis_id"] = "adapter-quality-test"
         # Keep the first complete source for post-generation citation checks.
@@ -249,7 +280,7 @@ class LivePassageAdapterTests(unittest.IsolatedAsyncioTestCase):
                         "invented": "R999.999",
                         # Pass a raw ID-and-quote object to test rejection of a disallowed wire format.
                         "generated_quote": {"id": offered["id"], "quote": passage["text"]},
-                    # Choose the citation shape for the current iteration.
+                        # Choose the citation shape for the current iteration.
                     }[selection]
                     # Include that citation in a generic evidence finding.
                     raw = {"kind": "evidence", "finding": "Review the cited passage for its scope.", "citations": [key]}
@@ -270,8 +301,10 @@ class LivePassageAdapterTests(unittest.IsolatedAsyncioTestCase):
                 # Run each wire-format variation through the adapter and compare its visible answer with the saved text.
                 # Install a clean live-mode project and fast analyst model.
                 # Direct generation calls to the local asynchronous provider.
-                with patch.dict(os.environ, {"DESK_PROJECT": "test", "DESK_ANALYST_MODEL": "test-fast"}, clear=True), \
-                        patch.object(council, "_client", transport):
+                with (
+                    patch.dict(os.environ, {"DESK_PROJECT": "test", "DESK_ANALYST_MODEL": "test-fast"}, clear=True),
+                    patch.object(council, "_client", transport),
+                ):
                     # Invoke the actual passage adapter and answer assembly in quick mode.
                     reply = await council.answer_question(snapshot, "Which source supports this?", "quick", False)
 

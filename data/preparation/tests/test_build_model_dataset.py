@@ -16,25 +16,27 @@ def test_builder_writes_each_temporal_split_to_given_paths(tmp_path: Path) -> No
         ("LP-VALIDATION", "2024-06-01", "COMMISSION"),
         ("LP-TEST", "2025-06-01", "STAFF"),
     ]:
-        rows.append({
-            "docket": docket,
-            "received_date_parsed": received,
-            "issue_date_parsed": received,
-            "review_type": review_type,
-            "regulation_type": "Certificate of No Effect",
-            "assigned_labels": "WINDOWS_DOORS",
-            "borough_status": "VALID",
-            "block_status": "VALID",
-            "review_type_mapping_status": "APPROVED",
-            "worktypes": "WINDOW REPLACEMENT",
-            "borough_normalized": "MANHATTAN",
-            "borough_block": "MANHATTAN:1",
-            "is_individual_landmark": "",
-            "is_historic_district": "",
-            "is_scenic_landmark": "",
-            "lmnametype": "",
-            "lot": "1",
-        })
+        rows.append(
+            {
+                "docket": docket,
+                "received_date_parsed": received,
+                "issue_date_parsed": received,
+                "review_type": review_type,
+                "regulation_type": "Certificate of No Effect",
+                "assigned_labels": "WINDOWS_DOORS",
+                "borough_status": "VALID",
+                "block_status": "VALID",
+                "review_type_mapping_status": "APPROVED",
+                "worktypes": "WINDOW REPLACEMENT",
+                "borough_normalized": "MANHATTAN",
+                "borough_block": "MANHATTAN:1",
+                "is_individual_landmark": "",
+                "is_historic_district": "",
+                "is_scenic_landmark": "",
+                "lmnametype": "",
+                "lot": "1",
+            }
+        )
     pd.DataFrame(rows).to_csv(prepared, index=False)
     outputs = {
         "TRAIN": tmp_path / "train.csv",

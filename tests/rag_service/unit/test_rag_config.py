@@ -8,4 +8,3 @@ class TestRagConfig:
 
     def test_collection_name(self):
         assert config.COLLECTION_NAME == "nyc_landmarks"
-

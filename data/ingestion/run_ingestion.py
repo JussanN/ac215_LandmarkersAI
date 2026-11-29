@@ -1,6 +1,6 @@
 """Download one bounded raw snapshot."""
 
-from .config import BUILDING_API_URL, BUILDING_OUTPUT_PATH, PERMIT_API_URL, PERMIT_OUTPUT_PATH, PERMIT_WHERE
+from .config import BUILDING_OUTPUT_PATH, PERMIT_OUTPUT_PATH
 from .ingest_buildings import ingest_buildings
 from .ingest_permits import ingest_permits
 
@@ -17,6 +17,7 @@ def main() -> None:
     finally:
         permit_staging.unlink(missing_ok=True)
         building_staging.unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     main()

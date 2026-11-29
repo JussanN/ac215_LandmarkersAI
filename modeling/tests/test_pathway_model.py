@@ -38,17 +38,19 @@ def model_frame(tokens=("work_interior", "work_signage")):
     """Build a small labeled DataFrame for model tests."""
     rows = []
     for index in range(8):
-        rows.append({
-            "review_type": "COMMISSION" if index in {2, 5, 7} else "STAFF",
-            "feature_work_tokens": tokens[index % len(tokens)],
-            "feature_borough": "MANHATTAN" if index < 4 else "BROOKLYN",
-            "feature_borough_block": f"{'MANHATTAN' if index < 4 else 'BROOKLYN'}:{index + 1}",
-            "feature_is_individual_landmark": "True" if index % 2 else "False",
-            "feature_is_historic_district": "False" if index % 2 else "True",
-            "feature_is_scenic_landmark": "False",
-            "audit_docket": f"D{index}",
-            "audit_received_date": "2023-06-01",
-        })
+        rows.append(
+            {
+                "review_type": "COMMISSION" if index in {2, 5, 7} else "STAFF",
+                "feature_work_tokens": tokens[index % len(tokens)],
+                "feature_borough": "MANHATTAN" if index < 4 else "BROOKLYN",
+                "feature_borough_block": f"{'MANHATTAN' if index < 4 else 'BROOKLYN'}:{index + 1}",
+                "feature_is_individual_landmark": "True" if index % 2 else "False",
+                "feature_is_historic_district": "False" if index % 2 else "True",
+                "feature_is_scenic_landmark": "False",
+                "audit_docket": f"D{index}",
+                "audit_received_date": "2023-06-01",
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -90,21 +92,33 @@ def test_temporal_periods_and_dockets_are_disjoint():
 def test_feature_sets_use_only_approved_prediction_time_features(tmp_path):
     """Check that compact features come from approved prediction-time fields."""
     recommendations = tmp_path / "recommendations.csv"
-    pd.DataFrame({
-        "feature": [*CATEGORICAL, "work_interior", "work_signage", "review_type"],
-        "recommendation": [
-            "KEEP", "KEEP", "KEEP", "KEEP", "DROP_LOW_VALUE",
-            "KEEP", "INVESTIGATE", "DROP_LEAKAGE",
-        ],
-    }).to_csv(recommendations, index=False)
+    pd.DataFrame(
+        {
+            "feature": [*CATEGORICAL, "work_interior", "work_signage", "review_type"],
+            "recommendation": [
+                "KEEP",
+                "KEEP",
+                "KEEP",
+                "KEEP",
+                "DROP_LOW_VALUE",
+                "KEEP",
+                "INVESTIGATE",
+                "DROP_LEAKAGE",
+            ],
+        }
+    ).to_csv(recommendations, index=False)
     config = {
         "categorical_features": CATEGORICAL,
         "work_token_column": "feature_work_tokens",
         "feature_schema_version": "test",
         "feature_recommendations": recommendations,
         "excluded_leakage_features": [
-            "review_type", "audit_docket", "audit_received_date",
-            "audit_decision_date", "audit_regulation_type", "regulation_number",
+            "review_type",
+            "audit_docket",
+            "audit_received_date",
+            "audit_decision_date",
+            "audit_regulation_type",
+            "regulation_number",
         ],
     }
     full, compact = load_feature_sets(model_frame(), config)
@@ -120,9 +134,15 @@ def test_calibration_and_thresholds_use_validation_only():
     target = np.array([0, 0, 1, 1])
     with pytest.raises(ValueError, match="validation"):
         ProbabilityCalibrator("sigmoid").fit(raw, target, source_split="development_test")
-    calibrated = ProbabilityCalibrator("sigmoid").fit(
-        raw, target, source_split="validation",
-    ).predict(raw)
+    calibrated = (
+        ProbabilityCalibrator("sigmoid")
+        .fit(
+            raw,
+            target,
+            source_split="validation",
+        )
+        .predict(raw)
+    )
     assert np.all((calibrated >= 0) & (calibrated <= 1))
 
     threshold = threshold_for_recall(target, raw, 1.0)
@@ -152,7 +172,8 @@ def test_balanced_policy_is_explicit():
 def test_seen_groups_and_unavailable_bbl_are_explicit():
     """Check seen-block labels and unavailable BBL reporting."""
     assert seen_group(pd.Series(["A", "C"]), pd.Series(["A", "B"])).tolist() == [
-        "SEEN", "UNSEEN",
+        "SEEN",
+        "UNSEEN",
     ]
     train = model_frame().iloc[:4].copy()
     validation = model_frame().iloc[4:6].copy()
@@ -167,7 +188,11 @@ def test_seen_groups_and_unavailable_bbl_are_explicit():
         "development_test": np.array([0.2, 0.9]),
     }
     result = geographic_robustness(
-        data, target, probability, 0.5, {"minimum_subgroup_positives": 1},
+        data,
+        target,
+        probability,
+        0.5,
+        {"minimum_subgroup_positives": 1},
     )
     assert set(result[result["dimension"].eq("borough_block")]["group"]) == {"SEEN", "UNSEEN"}
     bbl = result[result["dimension"].eq("BBL")].iloc[0]
@@ -180,12 +205,20 @@ def make_bundle(tmp_path):
     frame = model_frame()
     features = CATEGORICAL + ["work_interior", "work_signage"]
     transformer = ModelFeatureTransformer.from_training_data(
-        frame, CATEGORICAL, "feature_work_tokens", features, "test-schema",
+        frame,
+        CATEGORICAL,
+        "feature_work_tokens",
+        features,
+        "test-schema",
     )
     X = transformer.transform_frame(frame)
     target = frame["review_type"].eq("COMMISSION").astype(int)
     model = CatBoostClassifier(
-        iterations=12, depth=2, random_seed=42, verbose=False, allow_writing_files=False,
+        iterations=12,
+        depth=2,
+        random_seed=42,
+        verbose=False,
+        allow_writing_files=False,
     )
     model.fit(X, target, cat_features=CATEGORICAL)
     raw = model.predict_proba(X)[:, 1]
@@ -195,27 +228,37 @@ def make_bundle(tmp_path):
     with (tmp_path / "calibrator.pkl").open("wb") as file:
         pickle.dump(calibrator, file)
     (tmp_path / "feature_schema.json").write_text(json.dumps(transformer.to_dict()))
-    (tmp_path / "model_metadata.json").write_text(json.dumps({
-        "model_version": "test-model",
-        "feature_schema_version": "test-schema",
-        "calibration_method": "raw",
-        "default_operating_mode": "BALANCED",
-        "model_status": "LOCAL",
-    }))
-    (tmp_path / "thresholds.json").write_text(json.dumps({
-        "default_mode": "BALANCED",
-        "selection_split": "validation",
-        "operating_modes": {"BALANCED": {
-            "name": "BALANCED",
-            "threshold": 0.4,
-            "validation_period": "2024",
-            "commission_recall": 0.65,
-            "commission_precision": 0.20,
-            "flag_rate": 0.10,
-            "definition": "Test policy balancing recall and review workload.",
-            "selection_rationale": "Test default.",
-        }},
-    }))
+    (tmp_path / "model_metadata.json").write_text(
+        json.dumps(
+            {
+                "model_version": "test-model",
+                "feature_schema_version": "test-schema",
+                "calibration_method": "raw",
+                "default_operating_mode": "BALANCED",
+                "model_status": "LOCAL",
+            }
+        )
+    )
+    (tmp_path / "thresholds.json").write_text(
+        json.dumps(
+            {
+                "default_mode": "BALANCED",
+                "selection_split": "validation",
+                "operating_modes": {
+                    "BALANCED": {
+                        "name": "BALANCED",
+                        "threshold": 0.4,
+                        "validation_period": "2024",
+                        "commission_recall": 0.65,
+                        "commission_precision": 0.20,
+                        "flag_rate": 0.10,
+                        "definition": "Test policy balancing recall and review workload.",
+                        "selection_rationale": "Test default.",
+                    }
+                },
+            }
+        )
+    )
     return transformer, frame.iloc[0][transformer.required_inputs].to_dict()
 
 

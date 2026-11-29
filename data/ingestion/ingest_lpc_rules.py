@@ -36,11 +36,25 @@ def download_rules(output: Path = RULES_OUTPUT) -> tuple[int, str]:
         # accepted by the public LPC download endpoint.
         subprocess.run(
             [
-                "curl", "--fail", "--location", "--silent", "--show-error",
-                "--retry", str(RETRIES - 1), "--retry-all-errors",
-                "--connect-timeout", "20", "--max-time", "180",
-                "--user-agent", USER_AGENT, "--header", ACCEPT_HEADER,
-                "--output", str(temporary), LPC_RULES_URL,
+                "curl",
+                "--fail",
+                "--location",
+                "--silent",
+                "--show-error",
+                "--retry",
+                str(RETRIES - 1),
+                "--retry-all-errors",
+                "--connect-timeout",
+                "20",
+                "--max-time",
+                "180",
+                "--user-agent",
+                USER_AGENT,
+                "--header",
+                ACCEPT_HEADER,
+                "--output",
+                str(temporary),
+                LPC_RULES_URL,
             ],
             check=True,
         )
@@ -67,8 +81,7 @@ def main() -> None:
     size, sha256 = download_rules()
     bucket = os.getenv("GCS_BUCKET_NAME", "<mounted bucket>")
     print(
-        f"LPC Rules: bytes={size:,}, sha256={sha256}, "
-        f"output=gs://{bucket}/rag/lpc_rules/{LPC_RULES_FILENAME}",
+        f"LPC Rules: bytes={size:,}, sha256={sha256}, " f"output=gs://{bucket}/rag/lpc_rules/{LPC_RULES_FILENAME}",
         flush=True,
     )
 

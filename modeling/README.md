@@ -89,9 +89,9 @@ PR-AUC is primary because Commission cases are rare. Accuracy would be dominated
 
 Compact CatBoost was selected because it had a slightly higher 2024 PR-AUC than full CatBoost while using many fewer features. Full CatBoost scored better on the reviewed 2025 data, but the team did not switch models based on that development test alone.
 
-The compact model’s performance dropped slightly in 2025: 
-- PR-AUC fell by 0.0079 
-- Brier score increased from 0.0119 to 0.0156. 
+The compact model’s performance dropped slightly in 2025:
+- PR-AUC fell by 0.0079
+- Brier score increased from 0.0119 to 0.0156.
 
 For this reason, it remains a `PROTOTYPE` and will be tested on new 2026 data if CatBoost remains the baseline model.
 
@@ -185,7 +185,7 @@ The pipeline now:
 1. Creates one W&B experiment with `wandb.init()`.
 2. Records the model name, model version, random seed, calibration methods, and operating mode.
 3. Trains three candidate models:
-  - `logistic_baseline`  
+  - `logistic_baseline`
   - `catboost_full`
   - `catboost_compact`
 4. Logs the comparison table for all three models.

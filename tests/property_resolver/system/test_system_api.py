@@ -4,7 +4,6 @@ Tests the live running API server over HTTP as a black box.
 Requires the container to be running at localhost:8080.
 """
 
-import time
 import pytest
 import requests
 
@@ -31,5 +30,3 @@ class TestSystemAPI:
         data = response.json()
         assert data == {"status": "ok"}
         assert "application/json" in response.headers.get("content-type", "")
-
-

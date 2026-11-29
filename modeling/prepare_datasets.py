@@ -25,7 +25,10 @@ def git_commit() -> str:
     """Return the checked-out commit when Git is available to this runtime."""
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True,
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
         )
     except OSError:
         return os.getenv("GIT_COMMIT", "UNKNOWN")
@@ -60,10 +63,7 @@ def prepare_datasets(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     config = load_dataset_preparation_config(config_path)
-    outputs = {
-        split: output_dir / filename
-        for split, filename in config.output_filenames.items()
-    }
+    outputs = {split: output_dir / filename for split, filename in config.output_filenames.items()}
     splits = SplitDates(
         train_start=config.train_start,
         validation_start=config.validation_start,
@@ -71,7 +71,10 @@ def prepare_datasets(
         test_end=config.test_end,
     )
     summary = build_model_datasets(
-        prepared_permits, outputs, splits, sort_by=config.sort_by,
+        prepared_permits,
+        outputs,
+        splits,
+        sort_by=config.sort_by,
     )
     manifest = {
         "git_commit": git_commit(),

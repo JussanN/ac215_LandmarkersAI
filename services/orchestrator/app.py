@@ -3,37 +3,51 @@ from __future__ import annotations
 
 # Decode the verified classifier schema before projecting work tokens.
 import json
+
 # Read configured resolver, RAG and Vertex destinations at runtime.
 import os
+
 # Reject non-finite endpoint probabilities before constructing a prediction.
 from math import isfinite
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Wait briefly before the one permitted model-server retry.
 from time import sleep
+
 # Describe mixed response data and enable SDK imports used only for type checking.
 from typing import TYPE_CHECKING, Any
+
 # Separate the service origin used for Cloud Run tokens from the route path.
 from urllib.parse import urlsplit
+
 # Send JSON requests to the resolver and the retrieval service.
 import requests
+
 # Register the analysis routes and expose unhandled pipeline failures as HTTP errors.
 from fastapi import FastAPI, HTTPException
+
 # Validate incoming proposal fields at the FastAPI boundary.
 from pydantic import BaseModel, ConfigDict, Field
+
 # Load the Google authentication package used by the service-token transport.
 import google.auth
+
 # Use the HTTP transport expected by Google identity-token acquisition.
 import google.auth.transport.requests
 from google.auth.exceptions import GoogleAuthError
+
 # Identify a temporarily unavailable model server for the bounded retry.
 from google.api_core.exceptions import ServiceUnavailable
+
 # Mint a service identity token for authenticated downstream HTTPS calls.
 from google.oauth2 import id_token
 
 # Build the shared property lookup and classifier features from the proposal text.
 from data.preparation.prepare_proposal import prepare_proposal
 from services.property_resolver.schemas import PropertyResolution
+
 # Load the model transformer that defines accepted token vocabulary and trained columns.
 from modeling.model_features import ModelFeatureTransformer
 
@@ -48,18 +62,18 @@ app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
 # Select the address service at startup so Compose can point it at the resolver container.
 PROPERTY_RESOLVER_URL = os.environ.get(
     # Read the local or deployed resolver override.
-    "PROPERTY_RESOLVER_URL", 
+    "PROPERTY_RESOLVER_URL",
     # Use the deployed MS3 resolver when there is no override.
-    "https://property-resolver-service-ms3-507335899324.us-central1.run.app/resolve"
-# Finish choosing the resolver route.
+    "https://property-resolver-service-ms3-507335899324.us-central1.run.app/resolve",
+    # Finish choosing the resolver route.
 )
 # Select the retrieval and generation route once during startup.
 RAG_SERVICE_URL = os.environ.get(
     # Read the environment override supplied by the Compose network.
-    "RAG_SERVICE_URL", 
+    "RAG_SERVICE_URL",
     # Use the deployed MS3 RAG URL by default.
-    "https://rag-service-ms3-507335899324.us-central1.run.app/query"
-# Finish choosing the RAG route.
+    "https://rag-service-ms3-507335899324.us-central1.run.app/query",
+    # Finish choosing the RAG route.
 )
 
 # Resolve the model endpoint independently of the local HTTP services.
@@ -68,7 +82,7 @@ ENDPOINT_NAME = os.environ.get(
     "ENDPOINT_NAME",
     # Default to the team's existing us-central1 prediction endpoint.
     "projects/apcomp-215-508000/locations/us-central1/endpoints/5100498651566833664",
-# Finish resolving the classifier endpoint resource.
+    # Finish resolving the classifier endpoint resource.
 )
 
 # Read the configured model artifact bucket with the team bucket as its default.
@@ -79,6 +93,7 @@ GCS_MODEL_BLOB_PREFIX = os.environ.get("GCS_MODEL_BLOB_PREFIX", "models/model/")
 
 # Keep one lazily constructed endpoint client per server process.
 _endpoint: aiplatform.Endpoint | None = None
+
 
 # Initialize the Google client on demand so readiness checks can run offline.
 # Reuse the Vertex client across proposals and defer its creation until the first prediction.
@@ -173,13 +188,13 @@ def evidence_available(value: Any) -> bool:
         "service unreachable over network.",
         # Recognize a field populated with the generic unavailable marker.
         "n/a",
-    # Finish defining known empty-evidence messages.
+        # Finish defining known empty-evidence messages.
     }
     # Reject placeholders case-insensitively and check for prefixed failures.
     return text.casefold() not in placeholders and not text.startswith(
         # Exclude service exception messages from the source excerpts.
         ("RAG error:", "RAG service offline.")
-    # Complete the evidence-presence test.
+        # Complete the evidence-presence test.
     )
 
 
@@ -194,7 +209,7 @@ def rag_component_status(rag_data: dict[str, Any], http_ok: bool) -> dict[str, s
         evidence_available(rag_data.get(field))
         # Inspect rules and permits as separate evidence categories.
         for field in ("retrieved_rules", "retrieved_permits")
-    # Finish counting the available categories.
+        # Finish counting the available categories.
     )
     # Map zero, one or two categories to a retrieval status.
     retrieval = ("unavailable", "partial", "available")[evidence_count]
@@ -221,7 +236,7 @@ def rag_component_status(rag_data: dict[str, Any], http_ok: bool) -> dict[str, s
         and isinstance(report, str)
         # Require actual report content after trimming whitespace.
         and report.strip()
-    # Enter classification of a nonempty legacy report.
+        # Enter classification of a nonempty legacy report.
     ):
         # Recognize the message produced when the classifier could not score.
         if report.startswith("Prediction unavailable."):
@@ -271,9 +286,13 @@ def classifier_inputs(model_inputs: dict, schema_path: str | None) -> tuple[dict
     # Load the selected model's serialized feature transformer for comparison.
     schema = ModelFeatureTransformer.from_dict(json.loads(Path(schema_path).read_text()))
     # Verify that the schema version and token column match this adapter.
-    if (schema.schema_version != "1.0.0" or schema.work_token_column != column
-            # Leave a trained or accepted facade token available to its model.
-            or front in schema.work_tokens or front in schema.model_features):
+    if (
+        schema.schema_version != "1.0.0"
+        or schema.work_token_column != column
+        # Leave a trained or accepted facade token available to its model.
+        or front in schema.work_tokens
+        or front in schema.model_features
+    ):
         # Pass through the original model inputs for other schema configurations.
         return model_inputs, False
     # Remove only the unsupported facade token from the candidate token list.
@@ -291,8 +310,10 @@ def classifier_inputs(model_inputs: dict, schema_path: str | None) -> tuple[dict
 def resolve_property(address: str) -> PropertyResolution:
     try:
         response = requests.post(
-            PROPERTY_RESOLVER_URL, json={"address": address},
-            headers=service_headers(PROPERTY_RESOLVER_URL), timeout=25,
+            PROPERTY_RESOLVER_URL,
+            json={"address": address},
+            headers=service_headers(PROPERTY_RESOLVER_URL),
+            timeout=25,
         )
         result = PropertyResolution.model_validate(response.json())
     except (requests.RequestException, GoogleAuthError, ValueError) as exc:
@@ -303,20 +324,32 @@ def resolve_property(address: str) -> PropertyResolution:
             return result
         # A bare 404 can mean a misconfigured route. Match the resolver's typed outcome too.
         if response.status_code == 404 and result.status == "not_found":
-            raise HTTPException(422, detail={
-                "code": "address_not_found", "field": "address",
-                "message": "We couldn’t find that NYC address. Check the street number, street name, and borough.",
-            })
+            raise HTTPException(
+                422,
+                detail={
+                    "code": "address_not_found",
+                    "field": "address",
+                    "message": "We couldn’t find that NYC address. Check the street number, street name, and borough.",
+                },
+            )
         if response.status_code == 400 and result.status == "invalid_address":
-            raise HTTPException(422, detail={
-                "code": "invalid_address", "field": "address",
-                "message": "Enter a NYC street number and street name. Include the borough or ZIP code.",
-            })
+            raise HTTPException(
+                422,
+                detail={
+                    "code": "invalid_address",
+                    "field": "address",
+                    "message": "Enter a NYC street number and street name. Include the borough or ZIP code.",
+                },
+            )
         print(f"Unexpected address lookup result (HTTP {response.status_code}, status {result.status}).")
     # Infrastructure failures are retryable and should never ask the user to correct their address.
-    raise HTTPException(503, detail={
-        "code": "address_lookup_unavailable", "message": "Address lookup is temporarily unavailable. Please try again.",
-    })
+    raise HTTPException(
+        503,
+        detail={
+            "code": "address_lookup_unavailable",
+            "message": "Address lookup is temporarily unavailable. Please try again.",
+        },
+    )
 
 
 # Coordinate resolution, model scoring, retrieval and reporting for one proposal.
@@ -337,8 +370,9 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         # Build the model-only feature row and record whether projection was needed.
         model_inputs, front_facade_omitted = classifier_inputs(
             # Pass the prepared inputs and optional verified schema location.
-            proposal["model_inputs"], os.environ.get("LANDMARKERS_CLASSIFIER_SCHEMA")
-        # Finish preparing the classifier-specific input.
+            proposal["model_inputs"],
+            os.environ.get("LANDMARKERS_CLASSIFIER_SCHEMA"),
+            # Finish preparing the classifier-specific input.
         )
         # Wrap the single proposal row in the batch format expected by Vertex.
         instances = [model_inputs]
@@ -380,11 +414,11 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             or pred_result.get("error")
             # Reject the model's own failure state.
             or str(pred_result.get("model_status", "")).strip().upper() == "FAILED"
-        # Enter the common handling for an unusable score.
+            # Enter the common handling for an unusable score.
         ):
             # Convert invalid model output into a traceable scoring failure.
             raise ValueError("Vertex returned an unusable review-pathway prediction")
-        
+
         # Assemble the scored prediction passed to the evidence service and the UI.
         prediction = {
             # Preserve the validated probability from Vertex.
@@ -396,8 +430,8 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             # Attach the caller's operating mode label.
             "operating_mode": operating_mode,
             # Identify the online Vertex endpoint as the source of this score.
-            "model_status": "VERTEX_AI_ENDPOINT"
-        # Finish the successful classifier payload.
+            "model_status": "VERTEX_AI_ENDPOINT",
+            # Finish the successful classifier payload.
         }
     # Capture scoring, schema or response-validation exceptions.
     except Exception as exc:
@@ -408,8 +442,8 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             # Record the predictor exception in the failure details.
             "error": str(exc),
             # Flag this proposal as lacking a usable prediction.
-            "model_status": "FAILED"
-        # Finish the prediction failure payload.
+            "model_status": "FAILED",
+            # Finish the prediction failure payload.
         }
 
     # Step 3: Call rag_service Cloud Run service securely
@@ -417,7 +451,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     rag_data = {}
     # Assume no successful RAG response until one is received.
     rag_http_ok = False
-    
+
     # Construct the retrieval request from the original work and its prediction.
     rag_payload = {
         # Send the full unprojected work description, including facade detail.
@@ -436,11 +470,11 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             "bbl": resolved_property.bbl,
             # Attach the designation types found during proposal preparation.
             "designation_types": proposal["lookup"].get("designation_types", []),
-        # Finish the property context object.
+            # Finish the property context object.
         },
         # Pass the classifier outcome, including any explicit failure, into RAG.
         "prediction": prediction,
-    # Finish assembling the downstream query.
+        # Finish assembling the downstream query.
     }
 
     # Isolate RAG service and response errors from the classifier result.
@@ -470,7 +504,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         "prediction": "unavailable" if prediction["model_status"] == "FAILED" else "available",
         # Merge separately evaluated retrieval and report statuses.
         **rag_component_status(rag_data, rag_http_ok),
-    # Finish the status object shown by the Research Desk.
+        # Finish the status object shown by the Research Desk.
     }
     # Start a list of limitations and degraded-stage indicators.
     warnings = []
@@ -517,7 +551,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             "matches": rag_data.get("matches", {"rule": [], "permit": []}),
             # Attach provenance about the index when RAG supplied it.
             "index": rag_data.get("index"),
-        # Finish the evidence object.
+            # Finish the evidence object.
         },
         # Suppress report text when the generation status is failed.
         "report": rag_data.get("report") if component_status["report"] != "failed" else None,
@@ -525,7 +559,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
         "component_status": component_status,
         # Expose accumulated limitations with the response.
         "warnings": warnings,
-    # Finish the orchestrator response contract.
+        # Finish the orchestrator response contract.
     }
 
 

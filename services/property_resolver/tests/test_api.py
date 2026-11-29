@@ -37,8 +37,14 @@ def test_health(client, resolver):
 def test_resolve_success_contract(client, resolver):
     """Check the successful address-resolution response shape."""
     result = PropertyResolution(
-        input_address=ADDRESS, normalized_address="123 EXAMPLE STREET", borough="MANHATTAN",
-        borough_code="1", block="123", lot="4", bbl="1001230004", status="resolved",
+        input_address=ADDRESS,
+        normalized_address="123 EXAMPLE STREET",
+        borough="MANHATTAN",
+        borough_code="1",
+        block="123",
+        lot="4",
+        bbl="1001230004",
+        status="resolved",
     )
     resolver.return_value = result
     response = client.post("/resolve", json={"address": ADDRESS})
@@ -49,8 +55,9 @@ def test_resolve_success_contract(client, resolver):
     assert SECRET_SENTINEL not in response.text
 
 
-@pytest.mark.parametrize("body", [{}, {"address": ""}, {"address": "  \t\n"},
-                                    {"address": None}, {"address": 123}, {"address": "x" * 501}])
+@pytest.mark.parametrize(
+    "body", [{}, {"address": ""}, {"address": "  \t\n"}, {"address": None}, {"address": 123}, {"address": "x" * 501}]
+)
 def test_invalid_input_is_rejected(client, resolver, body):
     """Check that malformed address requests are rejected."""
     response = client.post("/resolve", json=body)
@@ -58,12 +65,15 @@ def test_invalid_input_is_rejected(client, resolver, body):
     resolver.assert_not_called()
 
 
-@pytest.mark.parametrize("code,status,message", [
-    (400, "invalid_address", "The address is ambiguous."),
-    (404, "not_found", "No NYC property matched this address."),
-    (502, "error", "GeoSearch is unavailable."),
-    (504, "error", "GeoSearch timed out."),
-])
+@pytest.mark.parametrize(
+    "code,status,message",
+    [
+        (400, "invalid_address", "The address is ambiguous."),
+        (404, "not_found", "No NYC property matched this address."),
+        (502, "error", "GeoSearch is unavailable."),
+        (504, "error", "GeoSearch timed out."),
+    ],
+)
 def test_resolver_errors_use_stable_safe_schema(client, resolver, code, status, message):
     """Check consistent public responses for known resolver errors."""
     resolver.side_effect = geosearch.ResolverError(code, message, status)

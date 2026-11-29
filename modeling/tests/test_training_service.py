@@ -61,9 +61,14 @@ def test_service_returns_training_results_without_persisting_or_tracking():
         regulatory_change_analysis=frame,
         unknown_worktype_diagnostics=frame,
     )
-    data = {name: pd.DataFrame({"value": [1]}) for name in (
-        "train", "validation", "development_test",
-    )}
+    data = {
+        name: pd.DataFrame({"value": [1]})
+        for name in (
+            "train",
+            "validation",
+            "development_test",
+        )
+    }
     target = {name: pd.Series([0]) for name in data}
     config = {
         "threshold_grid": {"minimum": 0.0, "maximum": 1.0, "steps": 3},
@@ -81,11 +86,15 @@ def test_service_returns_training_results_without_persisting_or_tracking():
     )
 
     assert [item.name for item in result.candidates] == [
-        "logistic_baseline", "catboost_full", "catboost_compact",
+        "logistic_baseline",
+        "catboost_full",
+        "catboost_compact",
     ]
     assert result.selected.name == "catboost_compact"
     assert result.calibration["model"].tolist() == [
-        "logistic_baseline", "catboost_full", "catboost_compact",
+        "logistic_baseline",
+        "catboost_full",
+        "catboost_compact",
     ]
     assert set(result.diagnostics) == {
         "borough_robustness",
@@ -94,7 +103,10 @@ def test_service_returns_training_results_without_persisting_or_tracking():
         "unknown_worktype_diagnostics",
     }
     assert calls == [
-        "logistic", "catboost_full", "catboost_compact",
-        "calibrate:logistic_baseline", "calibrate:catboost_full",
+        "logistic",
+        "catboost_full",
+        "catboost_compact",
+        "calibrate:logistic_baseline",
+        "calibrate:catboost_full",
         "calibrate:catboost_compact",
     ]

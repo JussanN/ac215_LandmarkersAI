@@ -2,29 +2,47 @@ import os  # Read settings supplied through the process environment, including D
 from pathlib import Path  # Represent local filesystem paths without manually concatenating path separators.
 
 # Resolve the directory that contains the service code, inputs, and default local index.
-BASE_DIR = Path(__file__).resolve().parent.parent  # Locate the RAG service directory from this file; this does not depend on the shell working directory.
+BASE_DIR = (
+    Path(__file__).resolve().parent.parent
+)  # Locate the RAG service directory from this file; this does not depend on the shell working directory.
 
 # This value is resolved on import; rag_index.py also updates the loaded module before building.
-CHROMA_DB_DIR = Path(os.getenv("CHROMA_PERSIST_DIR", str(BASE_DIR / "chroma_db")))  # Use the requested local persistence directory, or keep the previous service-local default.
+CHROMA_DB_DIR = Path(
+    os.getenv("CHROMA_PERSIST_DIR", str(BASE_DIR / "chroma_db"))
+)  # Use the requested local persistence directory, or keep the previous service-local default.
 
 # The evaluation file is a separate input from the CSV/PDF used to create the index.
-BENCHMARK_PATH = BASE_DIR / "eval/benchmark.json"  # Point to the existing evaluation questions; this assignment does not run the evaluation.
+BENCHMARK_PATH = (
+    BASE_DIR / "eval/benchmark.json"
+)  # Point to the existing evaluation questions; this assignment does not run the evaluation.
 
 # These settings are read here for other service modules; this file makes no cloud request.
-GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")  # Read an optional credentials-file path; this string neither creates credentials nor logs in.
-GCP_PROJECT = os.getenv("GCP_PROJECT", "")  # Read the project used by the serving code; local MiniLM indexing does not use this value.
+GOOGLE_APPLICATION_CREDENTIALS = os.getenv(
+    "GOOGLE_APPLICATION_CREDENTIALS", ""
+)  # Read an optional credentials-file path; this string neither creates credentials nor logs in.
+GCP_PROJECT = os.getenv(
+    "GCP_PROJECT", ""
+)  # Read the project used by the serving code; local MiniLM indexing does not use this value.
 
 # The default below is global; it is not a regional compute or storage deployment setting.
-GCP_LOCATION = os.getenv("GCP_LOCATION", "global")  # Read the generation endpoint location, defaulting to global when no override is provided.
+GCP_LOCATION = os.getenv(
+    "GCP_LOCATION", "global"
+)  # Read the generation endpoint location, defaulting to global when no override is provided.
 
 # Generation creates the response text; the local indexing increment preserves Chroma embeddings.
-GENERATIVE_MODEL = os.getenv("GENERATIVE_MODEL", "gemini-3.1-flash-lite")  # Choose the generation model used by the service; this is separate from the embedding model.
+GENERATIVE_MODEL = os.getenv(
+    "GENERATIVE_MODEL", "gemini-3.1-flash-lite"
+)  # Choose the generation model used by the service; this is separate from the embedding model.
 
 # Both rules and permit records share this collection and are distinguished by metadata type.
-COLLECTION_NAME = "nyc_landmarks"  # Use the same collection name when the chunker writes vectors and the service retrieves them.
+COLLECTION_NAME = (
+    "nyc_landmarks"  # Use the same collection name when the chunker writes vectors and the service retrieves them.
+)
 
 # This default applies only where the caller actually references DEFAULT_TOP_K.
-DEFAULT_TOP_K = 3  # Provide the default retrieval count for callers that use this setting; callers can choose another count.
+DEFAULT_TOP_K = (
+    3  # Provide the default retrieval count for callers that use this setting; callers can choose another count.
+)
 
 # Preserve the entire prompt literally. Its individual instructions are explained in the review guide.
 # The following notes describe the literal in order and preserve the exact text passed to its reader.
@@ -45,8 +63,8 @@ DEFAULT_TOP_K = 3  # Provide the default retrieval count for callers that use th
 # Literal line 17. Keep the answer concise while covering the pertinent records.
 # Literal line 18. Close the prompt without adding characters to its value.
 SYSTEM_INSTRUCTION = """
-You are an AI assistant specialized in New York City Landmarks Preservation Commission (LPC) rules and historical permit precedents. 
-Your responses are based solely on the information provided in the text chunks given to you. 
+You are an AI assistant specialized in New York City Landmarks Preservation Commission (LPC) rules and historical permit precedents.
+Your responses are based solely on the information provided in the text chunks given to you.
 Do not use any external knowledge or make assumptions beyond what is explicitly stated in these chunks.
 
 When answering a query:
@@ -61,4 +79,4 @@ Remember:
 - You are an expert in NYC LPC regulations, but your knowledge is strictly limited to the information in the provided text chunks.
 - Do not invent docket numbers, rules, or draw from pre-training knowledge outside of the given text chunks.
 - Be concise in your responses while ensuring you cover all relevant information from the chunks.
-"""  # End the existing prompt without changing any text supplied to the language model.
+"""  # End the existing prompt without changing any text supplied to the language model.  # noqa: E501, W291

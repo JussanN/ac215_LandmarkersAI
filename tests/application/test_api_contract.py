@@ -40,7 +40,6 @@ from services.orchestrator import app as gateway
 # Reuse the production RAG request handler at the local HTTP boundary.
 from src import app as rag
 
-
 # Build the prepared proposal that the synthetic resolver and feature pipeline agree on.
 PROPOSAL = {
     # Group the normalized property identifiers used across downstream requests.

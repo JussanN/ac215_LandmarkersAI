@@ -79,4 +79,3 @@ Run the steps in the following order from the repository root:
 2. **Prepare Processed Data** — Normalize the datasets for downstream processing.
 3. **Ingest Vector Data** — Populate the local ChromaDB vector store.
 4. **Run the Pipeline** — Execute the end-to-end renovation proposal workflow.
-

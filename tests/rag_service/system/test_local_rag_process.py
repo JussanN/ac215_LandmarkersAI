@@ -15,7 +15,6 @@ import unittest
 
 from src import app as rag_app
 
-
 SERVICE = Path(rag_app.__file__).resolve().parent.parent
 
 

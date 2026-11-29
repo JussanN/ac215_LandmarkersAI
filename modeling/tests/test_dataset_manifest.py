@@ -22,7 +22,8 @@ def write_manifest(tmp_path: Path) -> Path:
     for name in ("train", "validation", "test"):
         csv_path = tmp_path / f"{name}.csv"
         pd.DataFrame({"review_type": ["STAFF"], "audit_received_date": ["2024-01-01"]}).to_csv(
-            csv_path, index=False,
+            csv_path,
+            index=False,
         )
         outputs[name] = {
             "path": csv_path.name,

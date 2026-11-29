@@ -1,33 +1,41 @@
 # Describe the use of saved evidence to answer after an incomplete model review.
 """Answer from the linked result when a live review could not finish."""
+
 # Recognize question intents and find exact citations in the saved passages.
 import re
 
 # Reuse server-generated wording for the prediction and classifier mode.
 from .council import _mode, _prediction
 
-
 # These are questions to investigate only when both the proposal and saved passage concern windows.
 # Tie each window-specific suggestion to a phrase that must occur in a saved rule.
 # Pair recognizable rule conditions with specific questions about a window proposal.
 WINDOW_CHECKS = (
     # Look for the condition concerning historic windows without divided lights.
-    (r"historic\s+condition\s+had\s+no\s+divided\s+lights(?:\s*\(without\s+muntins\))?",
-     # Ask for photographs or drawings that establish that historic configuration.
-     "Use historic photos or drawings to check whether the original windows had divided lights (muntins)."),
+    (
+        r"historic\s+condition\s+had\s+no\s+divided\s+lights(?:\s*\(without\s+muntins\))?",
+        # Ask for photographs or drawings that establish that historic configuration.
+        "Use historic photos or drawings to check whether the original windows had divided lights (muntins).",
+    ),
     # Look for a condition requiring retention or replication of historic brickmolds.
-    (r"historic\s+wood\s+brickmolds\s+are\s+retained\s+or\s+replicated",
-     # Direct the reader to mark the corresponding trim detail on the drawings.
-     "Mark on the proposed detail which historic brickmolds you will retain or replicate."),
+    (
+        r"historic\s+wood\s+brickmolds\s+are\s+retained\s+or\s+replicated",
+        # Direct the reader to mark the corresponding trim detail on the drawings.
+        "Mark on the proposed detail which historic brickmolds you will retain or replicate.",
+    ),
     # Look for the rule condition about the installation plane.
-    (r"same\s+plane\s+as\s+the\s+historic\s+window",
-     # Ask the reader to compare proposed and historic window position.
-     "Compare the proposed installation plane with the position of the historic window."),
+    (
+        r"same\s+plane\s+as\s+the\s+historic\s+window",
+        # Ask the reader to compare proposed and historic window position.
+        "Compare the proposed installation plane with the position of the historic window.",
+    ),
     # Look for the reference to reproducing the historic finish.
-    (r"finish\s+that\s+replicates\s+the\s+historic\s+finish",
-     # Direct the user to compare the specified finish with historic evidence.
-     "Compare the proposed finish with evidence of the historic finish."),
-# Finish the list of applicable condition-to-check pairs.
+    (
+        r"finish\s+that\s+replicates\s+the\s+historic\s+finish",
+        # Direct the user to compare the specified finish with historic evidence.
+        "Compare the proposed finish with evidence of the historic finish.",
+    ),
+    # Finish the list of applicable condition-to-check pairs.
 )
 
 
@@ -36,15 +44,23 @@ def _intent(question):
     # Normalize capitalization before matching question phrases.
     words = question.casefold()
     # Recognize hypothetical changes, approval guarantees and feature-attribution requests.
-    if re.search(r"\b(what[- ]if|if (?:i|we) (?:change|switch|replace|use)|guarantee\w*|approval guaranteed|will .*approv\w*|shap|feature attribution\w*)\b", words):
+    if re.search(
+        r"\b(what[- ]if|if (?:i|we) (?:change|switch|replace|use)|guarantee\w*|approval guaranteed|will .*approv\w*|shap|feature attribution\w*)\b",  # noqa: E501
+        words,
+    ):
         # Abstain from constructing those answers from the saved result.
         return "unknown"
     # Detect next-step and verification questions before looking for generic score words.
-    if re.search(r"\b(next steps?|what(?:'s| is) next|what to do|should (?:i|we) do|verify|check|missing|documentation|how (?:do|should) (?:i|we) proceed)\b", words):
+    if re.search(
+        r"\b(next steps?|what(?:'s| is) next|what to do|should (?:i|we) do|verify|check|missing|documentation|how (?:do|should) (?:i|we) proceed)\b",  # noqa: E501
+        words,
+    ):
         # Choose the source-backed checklist path.
         return "verify"
     # Detect requests for evidence generally or for a specific saved R or P identifier.
-    if re.search(r"\b(sources?|citations?|evidence|precedents?|references?|which (rules?|permits?)|cite|[rp]\d+)\b", words):
+    if re.search(
+        r"\b(sources?|citations?|evidence|precedents?|references?|which (rules?|permits?)|cite|[rp]\d+)\b", words
+    ):
         # Choose the saved source explanation.
         return "sources"
     # Recognize direct references to the classifier's operating mode.
@@ -84,8 +100,17 @@ def _snippet(source, question, work):
     # Extract substantive candidate words from the proposal and question.
     terms = set(re.findall(r"[a-z]{4,}", (question + " " + work).lower())) - {
         # Exclude frequent question and proposal words from the relevance score.
-        "which", "what", "analysis", "sources", "existing", "with", "does", "this", "support", "should"
-    # Complete the list of excluded generic words.
+        "which",
+        "what",
+        "analysis",
+        "sources",
+        "existing",
+        "with",
+        "does",
+        "this",
+        "support",
+        "should",
+        # Complete the list of excluded generic words.
     }
     # Keep each candidate contiguous so the displayed quotation can be checked verbatim.
     # Split the source into contiguous candidates at paragraph or sentence boundaries.
@@ -96,10 +121,12 @@ def _snippet(source, question, work):
     if not candidates:
         # Return an empty quote to signal that the source cannot support this response.
         return ""
+
     # Rank candidate passages by overlap with words used in the question or proposal.
     def relevance(passage):
         # Count distinct shared words so repetition does not improve a passage's rank.
         return len(terms.intersection(re.findall(r"[a-z]{4,}", passage.lower())))
+
     # Select the highest-overlap passage, retaining source order on ties.
     best = max(candidates, key=relevance)
     # Keep a complete passage when it fits within the quote budget.
@@ -119,9 +146,13 @@ def _cited_peer(reply, wanted_kind):
     # Inspect completed role findings from this particular question.
     for row in reply.get("rounds", []):
         # Limit recovery to an actual quick review or one of the two initial specialists.
-        if (row.get("role") in {"Quick review", "Evidence analyst", "Prediction reviewer"}
-                # Require the matching kind, cited evidence and a public summary.
-                and row.get("kind") == wanted_kind and row.get("citations") and row.get("summary")):
+        if (
+            row.get("role") in {"Quick review", "Evidence analyst", "Prediction reviewer"}
+            # Require the matching kind, cited evidence and a public summary.
+            and row.get("kind") == wanted_kind
+            and row.get("citations")
+            and row.get("summary")
+        ):
             # These are validated reviews of this very question, never an uncited history turn.
             # Hand the caller that grounded peer finding.
             return row
@@ -139,24 +170,36 @@ def apply_fallback(snapshot, question, reply):
     # Read the public findings produced before the review completed or stopped.
     rounds = reply.get("rounds", [])
     # Check whether a request for sources or checks received an off-topic final finding.
-    off_topic_final = (intent in {"sources", "verify"} and rounds and
-                       # Inspect only the final Quick or Chair finding for this specific mismatch.
-                       rounds[-1].get("role") in {"Quick review", "Chair"} and
-                       # Detect a score or mode summary that omitted the requested citations.
-                       rounds[-1].get("kind") in {"prediction", "mode"} and not reply.get("citations"))
+    off_topic_final = (
+        intent in {"sources", "verify"}
+        and rounds
+        and
+        # Inspect only the final Quick or Chair finding for this specific mismatch.
+        rounds[-1].get("role") in {"Quick review", "Chair"}
+        and
+        # Detect a score or mode summary that omitted the requested citations.
+        rounds[-1].get("kind") in {"prediction", "mode"}
+        and not reply.get("citations")
+    )
     # Correct the answer status when the final review missed the user's evidence request.
     if off_topic_final:
         # Copy the original reply while marking its evidentiary context insufficient.
-        reply = {**reply, "status": "insufficient_context",
-                 # Preserve other limitations already recorded by the review.
-                 "limitations": [*reply.get("limitations", []),
-                                 # Add an explanation for replacing the off-topic response.
-                                 "The final review did not address the requested evidence or verification steps."]}
+        reply = {
+            **reply,
+            "status": "insufficient_context",
+            # Preserve other limitations already recorded by the review.
+            "limitations": [
+                *reply.get("limitations", []),
+                # Add an explanation for replacing the off-topic response.
+                "The final review did not address the requested evidence or verification steps.",
+            ],
+        }
     # Otherwise retain reviews that completed or have a Chair finding.
     elif reply.get("status") not in {"partial", "unavailable"} or any(
         # Look for a completed Chair role in the retained public rounds.
-        r.get("role") == "Chair" for r in reply.get("rounds", [])
-    # Finish the decision about retaining the model review.
+        r.get("role") == "Chair"
+        for r in reply.get("rounds", [])
+        # Finish the decision about retaining the model review.
     ):
         # Return the existing review intact when fallback is unnecessary.
         return reply
@@ -171,7 +214,9 @@ def apply_fallback(snapshot, question, reply):
     # Start an empty list for the fallback's verifiable citations.
     citations = []
     # Retain only actual rule and permit passages with both IDs and text.
-    sources = [s for s in snapshot.get("sources", []) if s.get("id") and s.get("text") and s.get("kind") in {"rule", "permit"}]
+    sources = [
+        s for s in snapshot.get("sources", []) if s.get("id") and s.get("text") and s.get("kind") in {"rule", "permit"}
+    ]
     # Read the original work description so suggested checks match this proposal.
     work = snapshot.get("proposed_work") or ""
     # Collect any specific rule or permit aliases requested by the user.
@@ -192,7 +237,11 @@ def apply_fallback(snapshot, question, reply):
     # Require a peer to cover all available source types for mixed-scope questions.
     complete_scope = not mixed or {s["kind"] for s in sources if s["id"] in peer_ids} == {s["kind"] for s in sources}
     # Confirm that every selected peer citation still occurs in the applicable saved source.
-    if peer and complete_scope and all(any(c["id"] == s["id"] and c["quote"] in s["text"] for s in sources) for c in peer["citations"]):
+    if (
+        peer
+        and complete_scope
+        and all(any(c["id"] == s["id"] and c["quote"] in s["text"] for s in sources) for c in peer["citations"])
+    ):
         # Reuse the validated peer's summary and its original citations.
         answer, citations = peer["summary"], peer["citations"]
         # Tell the browser that a partial review produced this response.
@@ -227,13 +276,18 @@ def apply_fallback(snapshot, question, reply):
         # Provide a general evidence-gathering step if no specialized rule check matched.
         if not checks:
             # Suggest documenting existing conditions and the proposed changes.
-            checks.append("Gather photos or drawings of the existing condition and a description of the proposed changes.")
+            checks.append(
+                "Gather photos or drawings of the existing condition and a description of the proposed changes."
+            )
             # Look for one saved rule that can inform a second, case-specific check.
             for source in sources:
                 # Require both a rule entry and a usable verbatim excerpt.
                 if source["kind"] == "rule" and (quote := _snippet(source, question, work)):
                     # Ask the user to verify the rule's applicability against the full referenced text.
-                    checks.append(f'Compare those details with the full rule referenced by [{source["id"]}] and confirm it applies to this property.')
+                    checks.append(
+                        f"Compare those details with the full rule referenced by [{source['id']}] "
+                        "and confirm it applies to this property."
+                    )
                     # Supply the saved quote so the user can inspect that rule.
                     citations.append({"id": source["id"], "quote": quote})
                     # Stop at the first suitable rule for this general checklist.
@@ -282,7 +336,9 @@ def apply_fallback(snapshot, question, reply):
                         # Detect an excerpt specifically discussing divided window lights.
                         if re.search(r"divided\s+lights", quote, re.I):
                             # Explain why the historic window configuration matters to that passage.
-                            description = "The passage describes a condition involving the historic window configuration."
+                            description = (
+                                "The passage describes a condition involving the historic window configuration."
+                            )
                     # Describe retrieved permit examples through the facts recorded about their own project.
                     else:
                         # Identify the permit as a comparison when more specific fields are absent.
@@ -305,13 +361,20 @@ def apply_fallback(snapshot, question, reply):
                                 # Drop the incomplete trailing activity from consideration.
                                 activities = activities[:-1]
                             # Pick an informative, reasonably short entry and skip placeholder activities.
-                            specific = next((v for v in activities if 2 < len(v) < 140 and v.casefold() not in {"n/a", "filing any work"}), "")
+                            specific = next(
+                                (
+                                    v
+                                    for v in activities
+                                    if 2 < len(v) < 140 and v.casefold() not in {"n/a", "filing any work"}
+                                ),
+                                "",
+                            )
                             # Add a specific activity only when this selection succeeded.
                             if specific:
                                 # Quote that activity in the description alongside the permit identity.
                                 description += f" Listed work includes “{specific}”."
                     # Append the source alias, title and relevant description to the answer.
-                    lines.append(f'[{source["id"]}] {title}. {description}')
+                    lines.append(f"[{source['id']}] {title}. {description}")
                     # Retain the underlying exact passage for independent inspection.
                     citations.append({"id": source["id"], "quote": quote})
                     # Limit unspecified rule listings to one and cap the total citations at three.
@@ -325,11 +388,15 @@ def apply_fallback(snapshot, question, reply):
         # Check whether a retained quotation actually comes from a permit.
         if any(s["kind"] == "permit" and any(c["id"] == s["id"] for c in citations) for s in sources):
             # Explain the need to compare the recorded location and scope.
-            lines.append("Compare each permit’s location and scope with this proposal before relying on it as precedent.")
+            lines.append(
+                "Compare each permit’s location and scope with this proposal before relying on it as precedent."
+            )
         # Add the score-provenance reminder only when sources and a usable prediction exist.
         if lines and snapshot.get("component_status", {}).get("prediction") == "available":
             # Attribute the evidence and hearing probability to their respective components.
-            lines.append("These passages are evidence for the report. The hearing probability comes from the classifier.")
+            lines.append(
+                "These passages are evidence for the report. The hearing probability comes from the classifier."
+            )
         # Assemble the source lines or make the lack of supporting material explicit.
         answer = "\n".join(lines) if lines else "This analysis has no matching saved source passage to cite."
     # Handle a request about the selected operating policy.
@@ -343,6 +410,6 @@ def apply_fallback(snapshot, question, reply):
     # Handle any remaining question whose answer cannot be grounded.
     else:
         # Explain which supported questions the linked analysis can answer.
-        answer = "I could not verify an answer to that question from the saved analysis. Ask about its cited sources, recorded prediction, or details to check for the proposed work."
+        answer = "I could not verify an answer to that question from the saved analysis. Ask about its cited sources, recorded prediction, or details to check for the proposed work."  # noqa: E501
     # Return the revised answer and citations while preserving the original review metadata.
     return {**reply, "answer_origin": answer_origin, "citations": citations, "answer": answer}

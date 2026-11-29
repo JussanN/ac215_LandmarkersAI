@@ -1,11 +1,15 @@
 # Load io for this operation.
 import io
+
 # Load json for this operation.
 import json
+
 # Load unittest for this operation.
 import unittest
+
 # Use SimpleNamespace from types.
 from types import SimpleNamespace
+
 # Use Mock, patch from unittest.mock.
 from unittest.mock import Mock, patch
 
@@ -27,14 +31,15 @@ class PredictionUnavailableTests(unittest.TestCase):
             {"documents": [["Fixture rule"]]},
             # Supply {"documents": [["Fixture permit"]]} when constructing self.collection.query.side_effect.
             {"documents": [["Fixture permit"]]},
-        # Finish constructing self.collection.query.side_effect.
+            # Finish constructing self.collection.query.side_effect.
         ]
 
     # Exercise the HTTP handler with a controlled generator and the specified prediction.
     def request(self, path, prediction, generator):
         # For handler, call object.__new__ with app.RagHandler.
         handler = object.__new__(app.RagHandler)
-        # For body, call json.dumps({'query': 'Replace historic windows', 'prediction': prediction}).encode to complete this step.
+        # For body, call json.dumps({'query': 'Replace historic windows',
+        # 'prediction': prediction}).encode to complete this step.
         body = json.dumps({"query": "Replace historic windows", "prediction": prediction}).encode()
         # For handler.path, use path.
         handler.path = path
@@ -49,13 +54,17 @@ class PredictionUnavailableTests(unittest.TestCase):
         # For handler.send_json, call Mock to complete this step.
         handler.send_json = Mock()
 
-        # Scope resource cleanup to patch.object(app, 'ready_collection', return_value=(self.collection, self.index)), patch.object(app, 'generate_report', generator).
+        # Scope resource cleanup to patch.object(app, 'ready_collection',
+        # return_value=(self.collection, self.index)), patch.object(app,
+        # 'generate_report', generator).
         with (
-            # Supply patch.object(app, "ready_collection", return_value=(self.collection, self.index)) in the surrounding with statement.
+            # Supply patch.object(app, "ready_collection",
+            # return_value=(self.collection, self.index)) in the surrounding with
+            # statement.
             patch.object(app, "ready_collection", return_value=(self.collection, self.index)),
             # Supply patch.object(app, "generate_report", generator) in the surrounding with statement.
             patch.object(app, "generate_report", generator),
-        # Finish the with statement opened above.
+            # Finish the with statement opened above.
         ):
             # Call handler.do_POST to complete this step.
             handler.do_POST()
@@ -84,9 +93,10 @@ class PredictionUnavailableTests(unittest.TestCase):
         self.assertEqual(
             # Supply reply["report"] in the surrounding expr statement.
             reply["report"],
-            # Supply "Prediction unavailable. See the retrieved LPC rules and permit precedents." in the surrounding expr statement.
+            # Supply "Prediction unavailable. See the retrieved LPC rules and permit
+            # precedents." in the surrounding expr statement.
             "Prediction unavailable. See the retrieved LPC rules and permit precedents.",
-        # Finish the expr statement opened above.
+            # Finish the expr statement opened above.
         )
         # Verify that generator was never invoked.
         generator.assert_not_called()
@@ -100,20 +110,22 @@ class PredictionUnavailableTests(unittest.TestCase):
     def test_failed_prediction_ignores_stale_model_fields(self):
         # Check that {'model_status': 'FAILED', 'predicted_pathway': 'STAFF',… assert_unavailable.
         self.assert_unavailable(
-            # Supply {"model_status": "FAILED", "predicted_pathway": "STAFF", "commission_probability": 0.0} in the surrounding expr statement.
+            # Supply {"model_status": "FAILED", "predicted_pathway": "STAFF",
+            # "commission_probability": 0.0} in the surrounding expr statement.
             {"model_status": "FAILED", "predicted_pathway": "STAFF", "commission_probability": 0.0},
-        # Finish the expr statement opened above.
+            # Finish the expr statement opened above.
         )
 
     # Verify that error prediction on root alias.
     def test_error_prediction_on_root_alias(self):
         # Check that {'error': 'Vertex endpoint unavailable', 'predicted_pathway': 'STAFF',… assert_unavailable.
         self.assert_unavailable(
-            # Supply {"error": "Vertex endpoint unavailable", "predicted_pathway": "STAFF", "commission_probability":… in the surrounding expr statement.
+            # Supply {"error": "Vertex endpoint unavailable", "predicted_pathway":
+            # "STAFF", "commission_probability":… in the surrounding expr statement.
             {"error": "Vertex endpoint unavailable", "predicted_pathway": "STAFF", "commission_probability": 0.0},
             # Supply path="/" in the surrounding expr statement.
             path="/",
-        # Finish the expr statement opened above.
+            # Finish the expr statement opened above.
         )
 
     # Verify that incomplete prediction keeps evidence.
@@ -129,11 +141,12 @@ class PredictionUnavailableTests(unittest.TestCase):
         status, reply = self.request(
             # Supply "/query" when constructing (status, reply).
             "/query",
-            # Supply {"model_status": "LOCAL", "predicted_pathway": "STAFF", "commission_probability": 0.0} when constructing (status, reply).
+            # Supply {"model_status": "LOCAL", "predicted_pathway": "STAFF",
+            # "commission_probability": 0.0} when constructing (status, reply).
             {"model_status": "LOCAL", "predicted_pathway": "STAFF", "commission_probability": 0.0},
             # Supply generator when constructing (status, reply).
             generator,
-        # Finish constructing (status, reply).
+            # Finish constructing (status, reply).
         )
 
         # Check that status matches 200.
@@ -143,7 +156,7 @@ class PredictionUnavailableTests(unittest.TestCase):
         # Check that generator was called exactly once.
         generator.assert_called_once()
         # For (prompt,), use generator.call_args.args.
-        prompt, = generator.call_args.args
+        (prompt,) = generator.call_args.args
         # Check that 'Predicted Review Pathway: STAFF' is present in prompt.
         self.assertIn("Predicted Review Pathway: STAFF", prompt)
         # Check that 'Commission Hearing Probability: 0.0%' is present in prompt.

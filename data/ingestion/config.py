@@ -11,8 +11,7 @@ BUILDING_API_URL = f"{SOCRATA_BASE_URL}/{BUILDING_DATASET_ID}.json"
 
 # Official Title 63 LPC Rules PDF. The RAG service uses the same document name.
 LPC_RULES_URL = (
-    "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/"
-    "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf"
+    "https://www.nyc.gov/assets/lpc/downloads/pdf/Rules/" "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf"
 )
 LPC_RULES_FILENAME = "Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf"
 

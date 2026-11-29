@@ -4,16 +4,22 @@
 """Locate the prior verified v1 schema or read it from the active Vertex registry."""
 # Parse CLI options and generate usage text for this check.
 import argparse
+
 # Encode and decode the structured request, model or evidence payloads used below.
 import json
+
 # Read the endpoint override and atomically publish a verified schema.
 import os
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Run gcloud metadata and artifact reads with a deadline and captured diagnostics.
 import subprocess
+
 # Send cloud and schema-validation failures to the launching shell.
 import sys
+
 # Stage the verified schema on the target filesystem before atomic replacement.
 import tempfile
 
@@ -48,9 +54,13 @@ if GCLOUD is None:
 # Run read-only gcloud metadata and storage commands in the selected project.
 def read_cloud(*args):
     # Run the CLI without prompting and target the shared project explicitly.
-    result = subprocess.run([GCLOUD, *args, f"--project={PROJECT}", "--quiet"],
-                            # Capture output and limit the wait for a metadata operation.
-                            capture_output=True, text=True, timeout=50)
+    result = subprocess.run(
+        [GCLOUD, *args, f"--project={PROJECT}", "--quiet"],
+        # Capture output and limit the wait for a metadata operation.
+        capture_output=True,
+        text=True,
+        timeout=50,
+    )
     # Detect a failed cloud lookup before interpreting stdout as JSON.
     if result.returncode:
         # Surface the CLI diagnostic or name the failed command.
@@ -71,7 +81,11 @@ def schema_status(content):
     # Check every schema list the classifier integration relies on.
     for key in ("categorical_features", "model_features", "work_tokens", "required_inputs"):
         # Require a populated list of strings for each declared schema field.
-        if not isinstance(schema.get(key), list) or not schema[key] or not all(isinstance(item, str) for item in schema[key]):
+        if (
+            not isinstance(schema.get(key), list)
+            or not schema[key]
+            or not all(isinstance(item, str) for item in schema[key])
+        ):
             # Identify the specific field that failed validation.
             raise ValueError(f"Missing or invalid classifier schema field: {key}.")
     # Check the expected normalized token column name.
@@ -114,7 +128,9 @@ def registered_schema():
     # Require all traffic to still go to the one verified deployment.
     if selected != [KNOWN_DEPLOYMENT] or ep["trafficSplit"][KNOWN_DEPLOYMENT] != 100:
         # Stop before applying an old assumption to a changed traffic split.
-        raise ValueError("Endpoint traffic changed since the paired-case verification. Check the team's current deployment before using the previous schema.")
+        raise ValueError(
+            "Endpoint traffic changed since the paired-case verification. Check the team's current deployment before using the previous schema."  # noqa: E501
+        )
     # Locate the selected entry in the endpoint's deployed model metadata.
     item = next((m for m in ep.get("deployedModels", []) if str(m.get("id")) == KNOWN_DEPLOYMENT), {})
     # Extract the registry model ID from the resource name.
@@ -122,7 +138,9 @@ def registered_schema():
     # Compare both model identity and exact registry version.
     if model != KNOWN_MODEL or str(item.get("modelVersionId")) != KNOWN_VERSION:
         # Reject a changed model/version before loading the earlier adapter schema.
-        raise ValueError("The served model version changed since the 420 experiment. Confirm the new deployment before testing with the old adapter.")
+        raise ValueError(
+            "The served model version changed since the 420 experiment. Confirm the new deployment before testing with the old adapter."  # noqa: E501
+        )
     # Read metadata for the exact registered model version.
     details = json.loads(read_cloud("ai", "models", "describe", f"{model}@{KNOWN_VERSION}", *flags))
     # Find its artifact location in Cloud Storage.
@@ -159,13 +177,19 @@ def main():
     # Build the small command-line interface from the module description.
     parser = argparse.ArgumentParser(description=__doc__)
     # Let the launcher explicitly recheck the active registry and artifact.
-    parser.add_argument("--refresh", action="store_true", help="Recheck deployment metadata and schema through gcloud; never runs a prediction.")
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Recheck deployment metadata and schema through gcloud; never runs a prediction.",
+    )
     # Read the requested startup options.
     args = parser.parse_args()
     # Check that an environment override still identifies the known endpoint.
     if os.environ.get("ENDPOINT_NAME", RESOURCE) != RESOURCE:
         # Reject a mismatched endpoint before applying the verified adapter.
-        raise ValueError("ENDPOINT_NAME selects a different endpoint from the 420 experiment. Use a matching model schema.")
+        raise ValueError(
+            "ENDPOINT_NAME selects a different endpoint from the 420 experiment. Use a matching model schema."
+        )
     # Prefer the existing verified file if no refresh was requested.
     if TARGET.is_file() and not args.refresh:
         # Explain that startup is using previously verified metadata.
@@ -175,7 +199,9 @@ def main():
         # Finish without querying the registry on a cache hit.
         return
     # Announce the metadata check so it can be distinguished from a prediction.
-    print("Reading the deployed model and schema from GCP. No prediction or generation request will be made.", flush=True)
+    print(
+        "Reading the deployed model and schema from GCP. No prediction or generation request will be made.", flush=True
+    )
     # Fetch the schema tied to the active deployment.
     content = registered_schema()
     # Validate the downloaded payload before writing or comparing it.
@@ -183,7 +209,9 @@ def main():
     # Compare semantic JSON content with the prior on-disk copy when present.
     if TARGET.is_file() and json.loads(TARGET.read_text()) != json.loads(content):
         # Keep the existing file and flag conflicting versions for investigation.
-        raise ValueError("The GCS artifact differs from the previously verified local schema. The local file was preserved. Compare the files before repeating the study.")
+        raise ValueError(
+            "The GCS artifact differs from the previously verified local schema. The local file was preserved. Compare the files before repeating the study."  # noqa: E501
+        )
     # Check whether this is the initial local schema capture.
     if not TARGET.is_file():
         # Persist the first verified copy atomically.

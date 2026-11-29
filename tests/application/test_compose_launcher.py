@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "scripts" / "m4-compose.sh"
 
@@ -25,7 +24,7 @@ class ComposeLauncherTests(unittest.TestCase):
         # Record each Docker argument separately so paths with spaces stay testable.
         self.stub(
             "docker",
-            'printf "%s\\n" "$@" > "$HOME/docker.args"\n' 'printf "%s" "${LANDMARKERS_ADC_FILE:-}" > "$HOME/mount"',
+            'printf "%s\\n" "$@" > "$HOME/docker.args"\nprintf "%s" "${LANDMARKERS_ADC_FILE:-}" > "$HOME/mount"',
         )
         self.stub("gcloud", 'echo "Unexpected cloud lookup" >&2; exit 95')
         self.stub("python3", 'printf "%s\\n" "$@" > "$HOME/python.args"')

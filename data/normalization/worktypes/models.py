@@ -5,15 +5,38 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Category = Literal[
-    "ADDITION_NEW_CONSTRUCTION", "AWNING", "ACCESSIBILITY", "EXCAVATION_STRUCTURAL",
-    "FIRE_ESCAPE", "FLOOD_PROTECTION", "HVAC", "INTERIOR", "LIGHTING",
-    "FACADE_RESTORATION", "SECURITY", "SIDEWALK", "SIGNAGE", "SITEWORK", "SOLAR",
-    "STOREFRONT", "TELECOMMUNICATIONS", "TEMPORARY_INSTALLATION", "WINDOWS_DOORS",
-    "OTHER", "UNKNOWN",
+    "ADDITION_NEW_CONSTRUCTION",
+    "AWNING",
+    "ACCESSIBILITY",
+    "EXCAVATION_STRUCTURAL",
+    "FIRE_ESCAPE",
+    "FLOOD_PROTECTION",
+    "HVAC",
+    "INTERIOR",
+    "LIGHTING",
+    "FACADE_RESTORATION",
+    "SECURITY",
+    "SIDEWALK",
+    "SIGNAGE",
+    "SITEWORK",
+    "SOLAR",
+    "STOREFRONT",
+    "TELECOMMUNICATIONS",
+    "TEMPORARY_INSTALLATION",
+    "WINDOWS_DOORS",
+    "OTHER",
+    "UNKNOWN",
 ]
 ModifierFamily = Literal[
-    "actions", "visibility", "facade_locations", "historic_status", "existing_status",
-    "illumination_status", "underpinning_status", "occupiable_status", "duration_status",
+    "actions",
+    "visibility",
+    "facade_locations",
+    "historic_status",
+    "existing_status",
+    "illumination_status",
+    "underpinning_status",
+    "occupiable_status",
+    "duration_status",
 ]
 
 

@@ -308,3 +308,18 @@ service's configured application code scope.
 Contributors should run their respective service tests locally before
 pushing changes to GitHub to identify issues early and avoid
 unnecessary CI failures.
+
+The Docker image builds, unit tests, integration tests, and system
+tests are consolidated into a single **Build and Test** job to avoid
+intermediate Docker image artifact storage and associated GitHub
+Actions storage quota limitations. To view the detailed test
+results, navigate to the **Actions** tab, select a CI Pipeline
+workflow run, and click on the **Build and Test** job. Expand the
+individual steps to inspect the unit, integration, and system test
+results for the Property Resolver, RAG Service, and Orchestrator,
+including individual test cases, execution logs, and code coverage
+reports. Additional tests can be inspected under the
+**Model Deployment Tests** and **Application Tests** jobs. The
+workflow run's **Summary** page also provides consolidated tables
+of test outcomes, code coverage percentages, and whether each
+service meets the minimum 50% coverage requirement.
