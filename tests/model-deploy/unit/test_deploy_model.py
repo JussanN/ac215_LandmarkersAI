@@ -43,6 +43,22 @@ def vertex(monkeypatch, deploy_module):
 class TestDeployMain:
     """Tests for the deployment command arguments and Vertex calls."""
 
+    @staticmethod
+    def set_required_args(monkeypatch):
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "deploy_model.py",
+                "--project",
+                "test",
+                "--model-artifact-uri",
+                "gs://models/run-1",
+                "--serving-image-uri",
+                "registry/image:latest",
+            ],
+        )
+
     def test_requires_project_artifact_and_image(self, deploy_module, monkeypatch):
         """Missing required CLI options should make argparse exit with code 2."""
         # sys.argv supplies the command-line arguments parsed by main().
@@ -145,3 +161,46 @@ class TestDeployMain:
             "deploy_request_timeout": 1800,
             "service_account": "predict@test.iam.gserviceaccount.com",
         }
+
+    def test_upload_failure_stops_before_endpoint_creation(self, deploy_module, vertex, monkeypatch):
+        client, model, endpoint = vertex
+        self.set_required_args(monkeypatch)
+        client.Model.upload.side_effect = RuntimeError("upload unavailable")
+
+        with pytest.raises(RuntimeError, match="upload unavailable"):
+            deploy_module.main()
+
+        client.Model.upload.assert_called_once()
+        model.wait.assert_not_called()
+        client.Endpoint.create.assert_not_called()
+        endpoint.wait.assert_not_called()
+        model.deploy.assert_not_called()
+
+    def test_endpoint_creation_failure_stops_before_deploy(self, deploy_module, vertex, monkeypatch):
+        client, model, endpoint = vertex
+        self.set_required_args(monkeypatch)
+        client.Endpoint.create.side_effect = RuntimeError("endpoint unavailable")
+
+        with pytest.raises(RuntimeError, match="endpoint unavailable"):
+            deploy_module.main()
+
+        client.Model.upload.assert_called_once()
+        model.wait.assert_called_once_with()
+        client.Endpoint.create.assert_called_once()
+        endpoint.wait.assert_not_called()
+        model.deploy.assert_not_called()
+
+    def test_deploy_failure_does_not_report_ready_endpoint(self, deploy_module, vertex, monkeypatch, capsys):
+        client, model, endpoint = vertex
+        self.set_required_args(monkeypatch)
+        model.deploy.side_effect = RuntimeError("deployment unavailable")
+
+        with pytest.raises(RuntimeError, match="deployment unavailable"):
+            deploy_module.main()
+
+        client.Model.upload.assert_called_once()
+        model.wait.assert_called_once_with()
+        client.Endpoint.create.assert_called_once()
+        endpoint.wait.assert_called_once_with()
+        model.deploy.assert_called_once()
+        assert "The endpoint is ready" not in capsys.readouterr().out

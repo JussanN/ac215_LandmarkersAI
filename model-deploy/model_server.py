@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +13,8 @@ from urllib.parse import urlparse
 from google.cloud import storage
 
 from modeling.predictor import PathwayPredictor
+
+LOGGER = logging.getLogger(__name__)
 
 
 def download_model(uri: str, destination: Path) -> Path:
@@ -79,20 +82,56 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "not found"})
             return
 
-        length = int(self.headers.get("Content-Length", "0"))
-        request = json.loads(self.rfile.read(length))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 0:
+                raise ValueError("negative Content-Length")
+            request = json.loads(self.rfile.read(length))
+        except (ValueError, UnicodeDecodeError):
+            self.send_json(400, {"error": "invalid JSON request body"})
+            return
+        if not isinstance(request, dict):
+            self.send_json(400, {"error": "request body must be an object"})
+            return
         instances = request.get("instances", [])
         parameters = request.get("parameters", {})
+        if not isinstance(instances, list):
+            self.send_json(400, {"error": "instances must be a list"})
+            return
+        if not isinstance(parameters, dict):
+            self.send_json(400, {"error": "parameters must be an object"})
+            return
         predictions = []
 
         for instance in instances:
+            if not isinstance(instance, dict):
+                self.send_json(400, {"error": "each instance must be an object"})
+                return
             # Accept either raw model_inputs or a wrapper containing them.
             application = instance.get("model_inputs", instance)
+            if not isinstance(application, dict):
+                self.send_json(400, {"error": "model_inputs must be an object"})
+                return
             operating_mode = instance.get(
                 "operating_mode",
                 parameters.get("operating_mode"),
             )
-            predictions.append(PREDICTOR.predict(application, operating_mode))
+            if operating_mode is not None and not isinstance(operating_mode, str):
+                self.send_json(400, {"error": "operating_mode must be a string"})
+                return
+            try:
+                predictions.append(PREDICTOR.predict(application, operating_mode))
+            except ValueError as exc:
+                if str(exc).startswith("Unknown operating mode:"):
+                    self.send_json(400, {"error": "unknown operating mode"})
+                    return
+                LOGGER.exception("Prediction failed")
+                self.send_json(500, {"error": "prediction failed"})
+                return
+            except Exception:
+                LOGGER.exception("Prediction failed")
+                self.send_json(500, {"error": "prediction failed"})
+                return
 
         self.send_json(200, {"predictions": predictions})
 
