@@ -5,28 +5,40 @@
 
 # Parse CLI options and generate usage text for this check.
 import argparse
+
 # Count the observed chat completion states across the paired runs.
 from collections import Counter
+
 # Record run timestamps in UTC so they can be matched with provider logs.
 from datetime import datetime, timezone
+
 # Keep the same Desk owner cookie while checking the saved result and its replies.
 from http.cookiejar import CookieJar
+
 # Encode and decode the structured request, model or evidence payloads used below.
 import json
+
 # Find displayed percentages in the answer text for comparison to the classifier output.
 import re
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Shuffle the A/B answers using a system-random source to conceal answer mode.
 import secrets
+
 # Write diagnostics and expose the outcome as a shell exit status.
 import sys
+
 # Measure elapsed time independently of clock or timezone changes.
 from time import monotonic
+
 # Distinguish HTTP or connection failures from valid service replies.
 from urllib.error import HTTPError, URLError
+
 # Escape the server-issued analysis ID when rereading the immutable result.
 from urllib.parse import quote
+
 # Build HTTP clients and requests for the service routes exercised below.
 from urllib.request import Request, build_opener, HTTPCookieProcessor
 
@@ -38,7 +50,7 @@ QUESTIONS = (
     "Which sources support the analysis, and how closely do the permit examples match this proposal?",
     # Ask for concrete checks a user should make before relying on the estimate.
     "What information should I verify before relying on the suggested review pathway?",
-# Finish the three-question evaluation set.
+    # Finish the three-question evaluation set.
 )
 # Name the two chat strategies being compared.
 MODES = ("quick", "council")
@@ -46,8 +58,8 @@ MODES = ("quick", "council")
 RUBRIC = {
     # Introduce the zero-to-two scoring scale.
     "instructions": "Score each item 0 (incorrect or missing), 1 (partly correct), or 2 "
-                    # Explain when to consult the evidence and record the rationale.
-                    "(accurate and useful). Read the saved evidence before scoring. Record why.",
+    # Explain when to consult the evidence and record the rationale.
+    "(accurate and useful). Read the saved evidence before scoring. Record why.",
     # List the answer qualities the reviewer should assess.
     "criteria": [
         # Score whether the response stays with the submitted property and work.
@@ -58,11 +70,11 @@ RUBRIC = {
         "Uses the right source for each claim and marks the limits of other properties' permits.",
         # Score whether the answer identifies gaps and actionable verification steps.
         "Identifies missing facts and describes a specific verification step when relevant.",
-    # Finish the dimensions scored separately by the reviewer.
+        # Finish the dimensions scored separately by the reviewer.
     ],
     # Track incorrect scores, fabricated citations and guaranteed outcomes as serious errors.
     "critical_errors": ["changes the model score", "invents a citation", "guarantees an LPC decision"],
-# Finish the blind-review rubric.
+    # Finish the blind-review rubric.
 }
 
 
@@ -76,9 +88,12 @@ def transport(base):
         # Encode a POST body when data was supplied, or leave it empty to GET.
         body = json.dumps(data).encode() if data is not None else None
         # Join the origin and path to form the request URL.
-        req = Request(base.rstrip("/") + path, data=body,
-                      # Declare that both request and response use JSON.
-                      headers={"Accept": "application/json", "Content-Type": "application/json"})
+        req = Request(
+            base.rstrip("/") + path,
+            data=body,
+            # Declare that both request and response use JSON.
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+        )
         # Catch individual HTTP error responses before checking payload content.
         try:
             # Keep the session open for up to four minutes for longer council calls.
@@ -95,6 +110,7 @@ def transport(base):
             raise ValueError(f"{path} returned an unexpected JSON type")
         # Return the validated object to the evaluator.
         return value
+
     # Expose the callable bound to this session and base URL.
     return call
 
@@ -226,12 +242,16 @@ def evaluate(call, allow_live):
         # Stop before spending calls on a comparison that cannot run.
         raise ValueError("Council is unavailable. Check the server's model configuration.")
     # Choose the cost description appropriate for this server mode.
-    budget = "0 cloud calls (scripted demo)" if is_demo else (
-        # Explain the three quick calls and up to twelve council stages.
-        "1 upstream /analyze plus at most 15 chat generation stages (3 × [1 quick + 4 council]); "
-        # Account for additional retries and upstream work outside that stage count.
-        "provider retries or upstream processing may add network calls"
-    # Finish building the call-budget description.
+    budget = (
+        "0 cloud calls (scripted demo)"
+        if is_demo
+        else (
+            # Explain the three quick calls and up to twelve council stages.
+            "1 upstream /analyze plus at most 15 chat generation stages (3 × [1 quick + 4 council]); "
+            # Account for additional retries and upstream work outside that stage count.
+            "provider retries or upstream processing may add network calls"
+            # Finish building the call-budget description.
+        )
     )
     # Print the expected workload before issuing the first proposal.
     print("Run budget:", budget, file=sys.stderr)
@@ -255,7 +275,7 @@ def evaluate(call, allow_live):
         pair = []
         # Alternate request order to reduce consistent first-call latency bias.
         # Alternate which mode runs first across questions.
-        for mode in (MODES if n % 2 else reversed(MODES)):
+        for mode in MODES if n % 2 else reversed(MODES):
             # Start timing this mode's response using a monotonic clock.
             start = monotonic()
             # Capture an individual failure without losing the remaining comparison rows.
@@ -271,9 +291,17 @@ def evaluate(call, allow_live):
                 # Record the error as an issue as well as a failed reply.
                 errors = [str(exc)]
             # Identify the question and answer mode in the unblinded log.
-            runs.append({"question_no": n, "question": question, "mode": mode,
-                         # Add elapsed time, grading findings and the original response.
-                         "seconds": round(monotonic() - start, 3), "issues": errors, "reply": reply})
+            runs.append(
+                {
+                    "question_no": n,
+                    "question": question,
+                    "mode": mode,
+                    # Add elapsed time, grading findings and the original response.
+                    "seconds": round(monotonic() - start, 3),
+                    "issues": errors,
+                    "reply": reply,
+                }
+            )
             # Include question and mode with each run-level issue.
             issues.extend(f"Q{n} {mode}: {e}" for e in errors)
             # Select just the public answer content for blinded review.
@@ -287,9 +315,17 @@ def evaluate(call, allow_live):
             # Save the separate mapping from that code back to the mode.
             key[code] = mode
             # Build a reviewer row with an empty scoring area.
-            blind_items.append({"code": code, "question": question, **response, "reviewer_scores": {},
-                                # Provide fields for critical mistakes and the reviewer's explanation.
-                                "critical_errors": [], "notes": ""})
+            blind_items.append(
+                {
+                    "code": code,
+                    "question": question,
+                    **response,
+                    "reviewer_scores": {},
+                    # Provide fields for critical mistakes and the reviewer's explanation.
+                    "critical_errors": [],
+                    "notes": "",
+                }
+            )
     # Read the saved result through the same session after all questions.
     reread = call("/api/results/" + quote(result_id, safe=""))
     # Check every field required to remain immutable.
@@ -305,15 +341,26 @@ def evaluate(call, allow_live):
         # Flag a missing reference score for human interpretation.
         issues.append("No available reference prediction for the comparison.")
     # Start the detailed report with a timestamp and server mode.
-    report = {"recorded_at": datetime.now(timezone.utc).isoformat(), "mode": config["mode"],
-              # Attach the original snapshot, workload description and response counts.
-              "call_budget": budget, "analysis_id": result_id, "reference": snapshot, "statuses": dict(statuses),
-              # Include grading issues, ordered runs and the mapping for unblinding.
-              "mechanical_issues": issues, "runs": runs, "unblinding_key": key}
+    report = {
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "mode": config["mode"],
+        # Attach the original snapshot, workload description and response counts.
+        "call_budget": budget,
+        "analysis_id": result_id,
+        "reference": snapshot,
+        "statuses": dict(statuses),
+        # Include grading issues, ordered runs and the mapping for unblinding.
+        "mechanical_issues": issues,
+        "runs": runs,
+        "unblinding_key": key,
+    }
     # Prepare a separate worksheet with the proposal and factual reference signals.
-    blind = {"reference": {k: snapshot.get(k) for k in ("address", "proposed_work", *signals[1:])},
-             # Include the scoring rubric and shuffled answers in that worksheet.
-             "rubric": RUBRIC, "answers": blind_items}
+    blind = {
+        "reference": {k: snapshot.get(k) for k in ("address", "proposed_work", *signals[1:])},
+        # Include the scoring rubric and shuffled answers in that worksheet.
+        "rubric": RUBRIC,
+        "answers": blind_items,
+    }
     # Return both the full machine record and the blinded reviewer artifact.
     return report, blind
 
@@ -357,11 +404,14 @@ def main():
             # Print the detailed evaluation object in a reviewable form.
             print(json.dumps(report, indent=2, ensure_ascii=False))
         # Report the execution mode and the completion-status counts.
-        print(f"Server {report['mode']}; answer statuses {report['statuses']}; "
-              # Summarize the number of issues caught by mechanical grading.
-              f"{len(report['mechanical_issues'])} mechanical issue(s). "
-              # Direct reviewers to the worksheet for judgments that require reading the evidence.
-              "Use the review worksheet to judge answer quality.", file=sys.stderr)
+        print(
+            f"Server {report['mode']}; answer statuses {report['statuses']}; "
+            # Summarize the number of issues caught by mechanical grading.
+            f"{len(report['mechanical_issues'])} mechanical issue(s). "
+            # Direct reviewers to the worksheet for judgments that require reading the evidence.
+            "Use the review worksheet to judge answer quality.",
+            file=sys.stderr,
+        )
         # Print each recorded issue for command-line diagnosis.
         for issue in report["mechanical_issues"]:
             # Send diagnostic findings to stderr so stdout can carry JSON.

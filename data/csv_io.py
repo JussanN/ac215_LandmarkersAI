@@ -14,8 +14,9 @@ def write_csv(data, path: Path) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     chunks = [data] if isinstance(data, pd.DataFrame) else data
     total, columns = 0, None
-    with NamedTemporaryFile(mode="w", encoding="utf-8", newline="",
-                            dir=path.parent, suffix=".tmp", delete=False) as output:
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=path.parent, suffix=".tmp", delete=False
+    ) as output:
         temporary = Path(output.name)
         try:
             for frame in chunks:
@@ -28,8 +29,9 @@ def write_csv(data, path: Path) -> int:
                 frame = frame.copy()
                 for column in frame.select_dtypes(include="object"):
                     frame[column] = frame[column].map(
-                        lambda value: json.dumps(value, ensure_ascii=False)
-                        if isinstance(value, (dict, list)) else value
+                        lambda value: (
+                            json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else value
+                        )
                     )
                 frame.to_csv(output, index=False, header=total == 0, lineterminator="\n")
                 total += len(frame)
@@ -47,7 +49,5 @@ def read_csv(path: Path) -> pd.DataFrame:
     frame = pd.read_csv(path, dtype=str, keep_default_na=False).astype(object)
     frame = frame.where(frame.notna(), None).replace("", None)
     if "the_geom" in frame:
-        frame["the_geom"] = frame["the_geom"].map(
-            lambda value: json.loads(value) if value is not None else None
-        )
+        frame["the_geom"] = frame["the_geom"].map(lambda value: json.loads(value) if value is not None else None)
     return frame

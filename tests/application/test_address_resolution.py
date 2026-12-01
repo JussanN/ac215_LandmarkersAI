@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from data.preparation import prepare_proposal as prep
 from services.orchestrator import app as orchestrator
 
-
 ADDRESS = "17 King Street, New York, NY"
 PROPOSAL = {"address": ADDRESS, "proposed_work": "Repair a window."}
 

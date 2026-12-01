@@ -23,11 +23,13 @@ def config():
 
 def test_leakage_audit_excludes_target_and_regulation_type(config):
     """Check that target and outcome fields are marked as leakage."""
-    frame = pd.DataFrame({
-        "review_type": ["STAFF", "COMMISSION"],
-        "audit_regulation_type": ["Certificate of No Effect", "Certificate of Appropriateness"],
-        "feature_borough": ["MANHATTAN", "BROOKLYN"],
-    })
+    frame = pd.DataFrame(
+        {
+            "review_type": ["STAFF", "COMMISSION"],
+            "audit_regulation_type": ["Certificate of No Effect", "Certificate of Appropriateness"],
+            "feature_borough": ["MANHATTAN", "BROOKLYN"],
+        }
+    )
     audit = audit_features(frame, config).set_index("feature")
     assert audit.loc["review_type", "leakage_risk"] == "high"
     assert audit.loc["audit_regulation_type", "recommendation"] == "EXCLUDE"
@@ -40,7 +42,8 @@ def test_feature_groups_keep_interactions_separate(config):
     assert groups["proposed_work_only"] == ["work_signage", "work_signage__historic"]
     assert "work_signage__historic" not in groups["location_work_designation"]
     assert groups["full_leakage_safe"] == config["categorical_features"] + [
-        "work_signage", "work_signage__historic",
+        "work_signage",
+        "work_signage__historic",
     ]
 
 
@@ -61,14 +64,16 @@ def test_target_encoding_rejects_unknown_labels():
 
 def test_missing_categories_and_unknown_tokens_are_safe(config):
     """Check missing categories and unseen work tokens in feature expansion."""
-    frame = pd.DataFrame({
-        "feature_borough": [""],
-        "feature_borough_block": [""],
-        "feature_is_individual_landmark": [""],
-        "feature_is_historic_district": [""],
-        "feature_is_scenic_landmark": [""],
-        "feature_work_tokens": ["known_token; new_token"],
-    })
+    frame = pd.DataFrame(
+        {
+            "feature_borough": [""],
+            "feature_borough_block": [""],
+            "feature_is_individual_landmark": [""],
+            "feature_is_historic_district": [""],
+            "feature_is_scenic_landmark": [""],
+            "feature_work_tokens": ["known_token; new_token"],
+        }
+    )
     features, tokens = expand_features(frame, config, ["known_token"])
     assert tokens == ["known_token"]
     assert features.loc[0, "feature_borough"] == "UNKNOWN"
@@ -80,22 +85,28 @@ def test_one_hot_names_aggregate_to_original_features():
     """Check encoded logistic names map back to source features."""
     categorical = ["feature_borough", "feature_borough_block"]
     assert original_feature_name("categorical__feature_borough_BROOKLYN", categorical) == "feature_borough"
-    assert original_feature_name("categorical__feature_borough_block_MANHATTAN:1", categorical) == "feature_borough_block"
+    assert (
+        original_feature_name("categorical__feature_borough_block_MANHATTAN:1", categorical) == "feature_borough_block"
+    )
     assert original_feature_name("work__underpinning_status_present", categorical) == "underpinning_status_present"
 
 
 def test_stability_uses_fold_ranks_and_l1_selection():
     """Check fold ranks and L1 selection contribute to stability."""
-    tree = pd.DataFrame({
-        "fold": [1, 1, 2, 2],
-        "feature": ["a", "b", "a", "b"],
-        "catboost_importance": [2.0, 1.0, 2.1, 0.9],
-    })
-    l1 = pd.DataFrame({
-        "fold": [1, 1, 2, 2],
-        "feature": ["a", "b", "a", "b"],
-        "selected": [True, False, True, True],
-    })
+    tree = pd.DataFrame(
+        {
+            "fold": [1, 1, 2, 2],
+            "feature": ["a", "b", "a", "b"],
+            "catboost_importance": [2.0, 1.0, 2.1, 0.9],
+        }
+    )
+    l1 = pd.DataFrame(
+        {
+            "fold": [1, 1, 2, 2],
+            "feature": ["a", "b", "a", "b"],
+            "selected": [True, False, True, True],
+        }
+    )
     result = stability_summary(tree, l1, 2).set_index("feature")
     assert result.loc["a", "cv_stability"] == "stable"
     assert result.loc["a", "l1_selected_fold_percent"] == 100

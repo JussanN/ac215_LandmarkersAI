@@ -1,6 +1,4 @@
 import os
-import sys
-import json
 from pathlib import Path
 from typing import Any
 import requests
@@ -17,13 +15,9 @@ from modeling.predictor import PathwayPredictor
 app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
 
 PROPERTY_RESOLVER_URL = os.environ.get(
-    "PROPERTY_RESOLVER_URL", 
-    "https://property-resolver-service-1052649853824.us-central1.run.app/resolve"
+    "PROPERTY_RESOLVER_URL", "https://property-resolver-service-1052649853824.us-central1.run.app/resolve"
 )
-RAG_SERVICE_URL = os.environ.get(
-    "RAG_SERVICE_URL", 
-    "https://rag-service-1052649853824.us-central1.run.app/generate"
-)
+RAG_SERVICE_URL = os.environ.get("RAG_SERVICE_URL", "https://rag-service-1052649853824.us-central1.run.app/generate")
 
 # Use /tmp for serverless write permissions
 MODEL_BUNDLE_PATH = Path(os.environ.get("MODEL_BUNDLE_PATH", "/tmp/artifacts/models/lpc_pathway/prototype-2025-v1"))
@@ -48,11 +42,11 @@ def download_model_from_gcs():
 
     print(f"[Orchestrator] Downloading model bundle from gs://{GCS_MODEL_BUCKET}/{GCS_MODEL_BLOB_PREFIX}...")
     MODEL_BUNDLE_PATH.mkdir(parents=True, exist_ok=True)
-    
+
     client = storage.Client()
     bucket = client.bucket(GCS_MODEL_BUCKET)
     blobs = list(bucket.list_blobs(prefix=GCS_MODEL_BLOB_PREFIX))
-    
+
     if not blobs:
         raise RuntimeError(f"No model files found in GCS at prefix: {GCS_MODEL_BLOB_PREFIX}")
 
@@ -62,11 +56,12 @@ def download_model_from_gcs():
             continue
         local_file_path = MODEL_BUNDLE_PATH / rel_path
         local_file_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         print(f"Downloading {blob.name} -> {local_file_path}")
         blob.download_to_filename(str(local_file_path))
-    
+
     print("[Orchestrator] Model download complete.")
+
 
 # def download_datasets_from_gcs():
 #     """Downloads prepared dataset CSVs from GCS into /tmp on startup if missing."""
@@ -76,11 +71,11 @@ def download_model_from_gcs():
 
 #     print(f"[Orchestrator] Downloading datasets from gs://{GCS_MODEL_BUCKET}/{GCS_DATASET_PREFIX}...")
 #     DATASET_BUNDLE_PATH.mkdir(parents=True, exist_ok=True)
-    
+
 #     client = storage.Client()
 #     bucket = client.bucket(GCS_MODEL_BUCKET)
 #     blobs = list(bucket.list_blobs(prefix=GCS_DATASET_PREFIX))
-    
+
 #     if not blobs:
 #         raise RuntimeError(f"No dataset files found in GCS at prefix: {GCS_DATASET_PREFIX}")
 
@@ -90,11 +85,12 @@ def download_model_from_gcs():
 #             continue
 #         local_file_path = DATASET_BUNDLE_PATH / rel_path
 #         local_file_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
 #         print(f"Downloading {blob.name} -> {local_file_path}")
 #         blob.download_to_filename(str(local_file_path))
-    
+
 #     print("[Orchestrator] Dataset download complete.")
+
 
 def get_predictor() -> PathwayPredictor:
     """Initialize PathwayPredictor using the downloaded GCS model bundle in /tmp."""
@@ -138,7 +134,7 @@ def get_id_token(target_url: str) -> str:
 
 def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BALANCED") -> dict[str, Any]:
     """Execute the full pipeline across Cloud Run microservices."""
-    
+
     # Step 1: Call property_resolver Cloud Run service securely
     resolved_property = {"input_address": address, "status": "fallback"}
     try:
@@ -156,36 +152,33 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
     # Vertex AI prediction request format requires instances
     # (Ensure your features are JSON-serializable, e.g., dict or list of dicts)
     instances = [proposal["model_inputs"]]
-    
+
     try:
         print(f"Calling Vertex AI Endpoint: {ENDPOINT_NAME}")
         prediction_response = endpoint.predict(instances=instances)
-        
+
         # Parse the prediction output based on your model's schema
         # predictions typically returns a list of outputs
         pred_result = prediction_response.predictions[0]
-        
+
         prediction = {
             "commission_probability": pred_result.get("commission_probability", 0.0),
             "predicted_pathway": pred_result.get("predicted_pathway", "UNKNOWN"),
             "threshold": pred_result.get("threshold", 0.0),
             "operating_mode": operating_mode,
-            "model_status": "VERTEX_AI_ENDPOINT"
+            "model_status": "VERTEX_AI_ENDPOINT",
         }
     except Exception as exc:
         print(f"Vertex AI endpoint prediction failed: {exc}")
-        prediction = {
-            "error": str(exc),
-            "model_status": "FAILED"
-        }
+        prediction = {"error": str(exc), "model_status": "FAILED"}
 
     # Step 3: Call rag_service Cloud Run service securely
     rag_data = {
         "retrieved_rules": "Service unreachable over network.",
         "retrieved_permits": "Service unreachable over network.",
-        "report": "RAG service offline. Review pathway model completed successfully."
+        "report": "RAG service offline. Review pathway model completed successfully.",
     }
-    
+
     rag_payload = {
         "query": proposed_work,
         "property_context": {

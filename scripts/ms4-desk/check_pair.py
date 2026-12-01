@@ -4,24 +4,34 @@
 """Check the two 420 door cases. No chat calls, automatic resubmissions or external HTTP links."""
 # Parse CLI options and generate usage text for this check.
 import argparse
+
 # Record run timestamps in UTC so they can be matched with provider logs.
 from datetime import datetime, timezone
+
 # Keep the same Desk owner cookie while checking the saved result and its replies.
 from http.cookiejar import CookieJar
+
 # Encode and decode the structured request, model or evidence payloads used below.
 import json
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Write diagnostics and expose the outcome as a shell exit status.
 import sys
+
 # Create a separate runtime directory for each pair of live captures.
 import tempfile
+
 # Measure each live submission and its same-session readback with a monotonic clock.
 import time
+
 # Distinguish HTTP or connection failures from valid service replies.
 from urllib.error import HTTPError
+
 # Parse service URL components and handle identifiers used in request paths.
 from urllib.parse import quote, urlsplit
+
 # Compose a local client that retains cookies, bypasses proxies and declines redirects.
 from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -33,19 +43,25 @@ CASES = {
     "full": "Replace the historic main entrance door on the front facade.",
     # Keep the same door replacement in the shorter comparison.
     "short": "Replace the historic main entrance door.",
-# Finish the controlled pair of work descriptions.
+    # Finish the controlled pair of work descriptions.
 }
 # Name the model-adapter warning expected only for the longer proposal.
 WARNING = "FRONT_FACADE_NOT_MODELED"
 # List the required display checks recorded by the browser harness.
 DOM_LABELS = {
     # Require verification of the input, pathway and historical link.
-    "Exact proposal", "Review pathway and score", "Historical case link",
+    "Exact proposal",
+    "Review pathway and score",
+    "Historical case link",
     # Require facade handling, component status and rule evidence checks.
-    "Verified-model façade limitation", "Service status", "Retrieved rule evidence",
+    "Verified-model façade limitation",
+    "Service status",
+    "Retrieved rule evidence",
     # Require permit evidence, generated report and historical permit display.
-    "Retrieved permit evidence", "Generated report", "Historical permits displayed",
-# Finish the expected browser check labels.
+    "Retrieved permit evidence",
+    "Generated report",
+    "Historical permits displayed",
+    # Finish the expected browser check labels.
 }
 # Recognize comparison cards with general permit context only.
 GENERAL = "General context"
@@ -78,9 +94,12 @@ def records(value):
 # Check that a historical card links back to the official preservation source.
 def official_link(card):
     # Inspect the link host rather than trusting descriptive link labels.
-    return any(urlsplit(str(link.get("url", ""))).hostname in ("nyc.gov", "www.nyc.gov")
-               # Require HTTPS on at least one structured link to the city's domain.
-               and str(link.get("url", "")).startswith("https://") for link in records(card.get("links")))
+    return any(
+        urlsplit(str(link.get("url", ""))).hostname in ("nyc.gov", "www.nyc.gov")
+        # Require HTTPS on at least one structured link to the city's domain.
+        and str(link.get("url", "")).startswith("https://")
+        for link in records(card.get("links"))
+    )
 
 
 # Cross-check classifier numbers, original wording and sourced comparisons from the same result.
@@ -126,23 +145,33 @@ def snapshot_checks(name, snapshot):
     # Create a named pass/fail result for every acceptance requirement.
     return {
         # Check both the submitted address and the exact wording of this variant.
-        "address and exact original proposal retained": snapshot.get("address") == ADDRESS and snapshot.get("proposed_work") == CASES[name],
+        "address and exact original proposal retained": snapshot.get("address") == ADDRESS
+        and snapshot.get("proposed_work") == CASES[name],
         # Verify an available prediction agrees with its numeric decision boundary.
-        "classifier available; pathway agrees with returned probability and threshold": statuses.get("prediction") == "available" and expected == pathway and expected is not None,
+        "classifier available; pathway agrees with returned probability and threshold": statuses.get("prediction")
+        == "available"
+        and expected == pathway
+        and expected is not None,
         # Require an operating mode label to interpret the threshold.
         "operating mode present": nonblank(snapshot.get("mode_label")),
         # Tie the model-vocabulary warning to the full proposal only.
-        "front-facade limitation matches this case and the verified current model": isinstance(warnings, list) and ((WARNING in warnings) == (name == "full")),
+        "front-facade limitation matches this case and the verified current model": isinstance(warnings, list)
+        and ((WARNING in warnings) == (name == "full")),
         # Require actual excerpts from both evidence categories for a complete retrieval.
-        "retrieval available with rule and permit excerpts": statuses.get("retrieval") == "available" and bool(rules) and bool(permits),
+        "retrieval available with rule and permit excerpts": statuses.get("retrieval") == "available"
+        and bool(rules)
+        and bool(permits),
         # Require both generated status and real report text.
         "generated report present": statuses.get("report") == "generated" and nonblank(snapshot.get("report")),
         # An empty result can be displayed honestly, but these two acceptance cases require live permit hits.
-        "per-proposal precedents map to retrieved permits and disclose match limitations":
-            bool(cards) and nonblank(comparison.get("summary")) and all_verifiable
-            and isinstance(comparison.get("cards"), list) and len(cards) == len(comparison["cards"])
-            and card_ids == permit_ids and len(set(permit_ids)) == len(permit_ids),
-    # Finish the acceptance results for this proposal.
+        "per-proposal precedents map to retrieved permits and disclose match limitations": bool(cards)
+        and nonblank(comparison.get("summary"))
+        and all_verifiable
+        and isinstance(comparison.get("cards"), list)
+        and len(cards) == len(comparison["cards"])
+        and card_ids == permit_ids
+        and len(set(permit_ids)) == len(permit_ids),
+        # Finish the acceptance results for this proposal.
     }
 
 
@@ -154,15 +183,21 @@ def archive_checks(archive):
     church_links = {str(link.get("url", "")).split("#")[0] for link in records(church.get("links"))}
     calendar = "https://www.nyc.gov/assets/lpc/downloads/pdf/calendar/"
     return {
-        "711 Walton Avenue window hearing has its recorded outcome and official source":
-            walton.get("category") == "Archived hearing" and "711 Walton Avenue" in str(walton.get("title", ""))
-            and "window" in str(walton.get("proposed", "")).lower() and "Approved in part/No action" in str(walton.get("outcome", ""))
-            and official_link(walton),
-        "249 Church Street entryway and canopy hearing has its docket, outcome and both calendars":
-            church.get("category") == "Archived hearing" and "249 Church Street" in str(church.get("title", ""))
-            and "08-3436" in str(church.get("title", "")) and "canopy" in str(church.get("proposed", "")).lower()
-            and "approved" in str(church.get("outcome", "")).lower()
-            and {calendar + "01_22_08.pdf", calendar + "03_04_08.pdf"} <= church_links,
+        "711 Walton Avenue window hearing has its recorded outcome and official source": walton.get("category")
+        == "Archived hearing"
+        and "711 Walton Avenue" in str(walton.get("title", ""))
+        and "window" in str(walton.get("proposed", "")).lower()
+        and "Approved in part/No action" in str(walton.get("outcome", ""))
+        and official_link(walton),
+        "249 Church Street entryway and canopy hearing has its docket, outcome and both calendars": church.get(
+            "category"
+        )
+        == "Archived hearing"
+        and "249 Church Street" in str(church.get("title", ""))
+        and "08-3436" in str(church.get("title", ""))
+        and "canopy" in str(church.get("proposed", "")).lower()
+        and "approved" in str(church.get("outcome", "")).lower()
+        and {calendar + "01_22_08.pdf", calendar + "03_04_08.pdf"} <= church_links,
     }
 
 
@@ -201,13 +236,16 @@ def browser_checks(rows):
     labels = [item.get("label") for item in checks]
     # Exactly one passing row for every part of the rendered UI is required.
     # Require an input list with no discarded malformed rows.
-    complete = (isinstance(rows, list) and len(rows) == len(checks)
-                # Require the exact number of expected UI checks.
-                and len(labels) == len(DOM_LABELS)
-                # Require labels to be strings before comparing sets.
-                and all(isinstance(label, str) for label in labels)
-                # Compare names with the full expected set so duplicates cannot mask omissions.
-                and set(labels) == DOM_LABELS)
+    complete = (
+        isinstance(rows, list)
+        and len(rows) == len(checks)
+        # Require the exact number of expected UI checks.
+        and len(labels) == len(DOM_LABELS)
+        # Require labels to be strings before comparing sets.
+        and all(isinstance(label, str) for label in labels)
+        # Compare names with the full expected set so duplicates cannot mask omissions.
+        and set(labels) == DOM_LABELS
+    )
     # Pass only if the list is complete and every check was explicitly true.
     return complete and all(check.get("pass") is True for check in checks)
 
@@ -246,9 +284,17 @@ class Desk:
         # Parse the origin and any extra URL components.
         url = urlsplit(base)
         # Require plain HTTP and a loopback hostname.
-        if (url.scheme != "http" or url.hostname not in ("localhost", "127.0.0.1", "::1") or
-                # Exclude user credentials, query strings, fragments and non-root paths.
-                url.username or url.password or url.query or url.fragment or url.path.strip("/")):
+        if (
+            url.scheme != "http"
+            or url.hostname not in ("localhost", "127.0.0.1", "::1")
+            or
+            # Exclude user credentials, query strings, fragments and non-root paths.
+            url.username
+            or url.password
+            or url.query
+            or url.fragment
+            or url.path.strip("/")
+        ):
             # Show the expected local URL form for a rejected target.
             raise ValueError("use a local Research Desk URL, such as http://127.0.0.1:18100")
         # Normalize the base before appending route paths.
@@ -302,8 +348,11 @@ def describe(label, snapshot):
     # Format the decision boundary using the same precision.
     boundary = f"{threshold:.3%}" if fraction(threshold) else "unavailable"
     # Report the case's pathway, score and threshold.
-    print(f"{label}: {snapshot.get('pathway')} | probability {score} | threshold {boundary} | "
-          f"{shared} shared-feature lead(s), {general} general-context card(s).", flush=True)
+    print(
+        f"{label}: {snapshot.get('pathway')} | probability {score} | threshold {boundary} | "
+        f"{shared} shared-feature lead(s), {general} general-context card(s).",
+        flush=True,
+    )
 
 
 # Reuse previously recorded results to validate the contract without additional inference.
@@ -392,13 +441,18 @@ def live(args):
             # Identify an empty asset during preflight.
             raise ValueError(f"empty asset {rel}")
     # Define preflight checks for the main proposal layout.
-    preflight = {"comparison and service-status sections exist in served HTML":
-                 # Require precedent, report and status sections plus the archive link.
-                 all(marker in homepage for marker in ('id="precedents"', 'id="report"', 'id="component-status"', 'href="/precedent-example"')),
-                 # Require the archive page's rendering target.
-                 "historical page served": 'id="archive-content"' in archivepage,
-                 # Add content checks for the official historical hearing.
-                 **archive_checks(archive)}
+    preflight = {
+        "comparison and service-status sections exist in served HTML":
+        # Require precedent, report and status sections plus the archive link.
+        all(
+            marker in homepage
+            for marker in ('id="precedents"', 'id="report"', 'id="component-status"', 'href="/precedent-example"')
+        ),
+        # Require the archive page's rendering target.
+        "historical page served": 'id="archive-content"' in archivepage,
+        # Add content checks for the official historical hearing.
+        **archive_checks(archive),
+    }
     # Print all preflight checks and combine their results.
     if not print_checks("free preflight", preflight):
         # Stop before paid model calls if required views or records are missing.
@@ -453,31 +507,50 @@ def live(args):
 # Exercise edge cases in the grader using only in-memory fixtures.
 def self_test():
     # Create a rule excerpt with a stable ID for the fixture.
-    src = [{"id": "R1", "kind": "rule", "text": "Illustrative excerpt"},
-           # Add a permit from an unrelated scope to exercise the general-context case.
-           {"id": "P1", "kind": "permit", "text": "Different work"}]
+    src = [
+        {"id": "R1", "kind": "rule", "text": "Illustrative excerpt"},
+        # Add a permit from an unrelated scope to exercise the general-context case.
+        {"id": "P1", "kind": "permit", "text": "Different work"},
+    ]
     # Supply all explanatory fields required on displayed comparison cards.
     card = dict.fromkeys(("title", "proposed", "outcome", "overlap", "difference", "unknown"), "Fixture")
     # Classify the retrieved fixture as general context using the permit ID.
     card.update(id="P1", category=GENERAL)
     # Construct a full proposal whose zero probability is valid.
-    full = {"address": ADDRESS, "proposed_work": CASES["full"], "pathway": "STAFF", "probability": 0.,
-            # Include a positive threshold and the expected full-case limitation.
-            "threshold": 0.03, "mode_label": "BALANCED", "warnings": [WARNING], "sources": src,
-            # Retrieved permit sources alone produce proposal comparison cards.
-            "report": "Fixture report", "comparison": {"summary": "General context only.", "cards": [card]},
-            # Set stage statuses to match a successful complete run.
-            "component_status": {"prediction": "available", "retrieval": "available", "report": "generated"}}
+    full = {
+        "address": ADDRESS,
+        "proposed_work": CASES["full"],
+        "pathway": "STAFF",
+        "probability": 0.0,
+        # Include a positive threshold and the expected full-case limitation.
+        "threshold": 0.03,
+        "mode_label": "BALANCED",
+        "warnings": [WARNING],
+        "sources": src,
+        # Retrieved permit sources alone produce proposal comparison cards.
+        "report": "Fixture report",
+        "comparison": {"summary": "General context only.", "cards": [card]},
+        # Set stage statuses to match a successful complete run.
+        "component_status": {"prediction": "available", "retrieval": "available", "report": "generated"},
+    }
     # Check that the fully populated full-proposal fixture passes.
     assert all(snapshot_checks("full", full).values())
     # Change the exact text and warning to validate the short variant.
     assert all(snapshot_checks("short", {**full, "warnings": [], "proposed_work": CASES["short"]}).values())
     # Check the inclusive boundary by setting probability equal to threshold.
-    assert all(snapshot_checks("full", {**full, "probability": full["threshold"], "pathway": "COMMISSION_RISK"}).values())
+    assert all(
+        snapshot_checks("full", {**full, "probability": full["threshold"], "pathway": "COMMISSION_RISK"}).values()
+    )
     # Exercise missing limitations and scores, boolean scores and absent reports.
-    for unsuitable in ({"warnings": []}, {"probability": None}, {"probability": True}, {"report": None},
-                       # Exercise missing evidence and an archive ID substituted for a retrieved permit.
-                       {"sources": []}, {"comparison": {"summary": "Ok", "cards": [{**card, "id": "LPC-19-26494"}]}}):
+    for unsuitable in (
+        {"warnings": []},
+        {"probability": None},
+        {"probability": True},
+        {"report": None},
+        # Exercise missing evidence and an archive ID substituted for a retrieved permit.
+        {"sources": []},
+        {"comparison": {"summary": "Ok", "cards": [{**card, "id": "LPC-19-26494"}]}},
+    ):
         # Confirm every deliberately degraded fixture fails at least one check.
         assert not all(snapshot_checks("full", {**full, **unsuitable}).values())
     # Create one passing browser assertion for every required display label.
@@ -500,8 +573,14 @@ def self_test():
     library = Path(__file__).resolve().parents[2] / "services/research_desk/data"
     church = read(library / "door-case.json")
     historical = read(library / "walton-avenue.json")
-    walton = {"id": historical["docket"], "category": "Archived hearing", "title": historical["address"],
-              "proposed": historical["proposed"], "outcome": historical["official_action"], "links": historical["links"]}
+    walton = {
+        "id": historical["docket"],
+        "category": "Archived hearing",
+        "title": historical["address"],
+        "proposed": historical["proposed"],
+        "outcome": historical["official_action"],
+        "links": historical["links"],
+    }
     assert all(archive_checks({"cards": [walton, church]}).values())
     assert not all(archive_checks({"cards": [walton]}).values())
     assert not all(archive_checks({"cards": [walton, {**church, "links": church["links"][:1]}]}).values())
@@ -558,7 +637,9 @@ def main():
                 ok &= print_checks(name, snapshot_checks(name, snapshot))
             # Explain why older exports prove only part of the current contract.
             if "historical_examples" not in export and export.get("walton"):
-                print("Legacy browser export. Use the updated door checker to verify both historical examples separately.")
+                print(
+                    "Legacy browser export. Use the updated door checker to verify both historical examples separately."
+                )
             archive = export.get("historical_examples", export.get("walton")) or {}
             complete_archive = print_checks("archive", archive_checks(archive))
             ok &= complete_archive
@@ -585,7 +666,14 @@ def main():
                         # Print the failed requirement and the detail captured by the browser.
                         print("  " + str(check.get("label", "")) + ": " + str(check.get("detail", "")))
             # Require confirmation that the archive rendered and the browser run completed without an error.
-            ok &= print_checks("browser historic view", {"both historical examples displayed in browser": complete_archive and ui.get("historical_page") is True and not ui.get("error")})
+            ok &= print_checks(
+                "browser historic view",
+                {
+                    "both historical examples displayed in browser": complete_archive
+                    and ui.get("historical_page") is True
+                    and not ui.get("error")
+                },
+            )
         # Take the existing-directory path for an offline API capture.
         elif args.saved_dir:
             # Grade the saved proposal and archive files without rerunning the model.

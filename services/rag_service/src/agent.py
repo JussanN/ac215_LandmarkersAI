@@ -1,12 +1,7 @@
-import json  # Standard library for parsing benchmark dataset and judge JSON responses
-import time  # Standard library for rate-limiting delays and execution timing
-import re # Import regex for string normalization
 from google import genai  # Google GenAI SDK for Gemini models
-from google.genai import types  # Types module for configuring generation and structured JSON output
 
 # 1. Import modular constants and database helpers from the src package
 from src.config import (
-    BENCHMARK_PATH,
     GCP_LOCATION,
     GCP_PROJECT,
     GENERATIVE_MODEL,
@@ -14,12 +9,8 @@ from src.config import (
 )
 from src.vector_db import get_chroma_collection
 
-# 2. Initialize the LLM Client 
-llm_client = genai.Client(
-    vertexai=True, 
-    project=GCP_PROJECT, 
-    location=GCP_LOCATION
-)
+# 2. Initialize the LLM Client
+llm_client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)
 
 # 3. Get active ChromaDB collection instance using vector_db module helper
 collection = get_chroma_collection()
@@ -51,17 +42,14 @@ INSTRUCTIONS:
 Provide a structured response covering:
 1. Applicable LPC Rules & Citations (citing specific sections present in retrieved context)
 2. Similar Past Permit Precedents (citing dockets)
-3. Compliance Recommendations  
-"""
+3. Compliance Recommendations
+"""  # noqa: W291
 
-# 7. RUN LLM 
+# 7. RUN LLM
 response = llm_client.models.generate_content(
     model=GENERATIVE_MODEL,
     contents=prompt_full,
-     config=genai.types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.0
-    )
+    config=genai.types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.0),
 )
 
 print(response.text)

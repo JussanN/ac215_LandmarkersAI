@@ -34,7 +34,6 @@ from modeling.model_features import ModelFeatureTransformer
 # Test orchestration through the actual service module.
 from services.orchestrator import app as gateway
 
-
 # Resolve repository-relative fixture paths from the test file.
 ROOT = Path(__file__).resolve().parents[2]
 # Pin the schema from the same prototype classifier family as the verified deployment.

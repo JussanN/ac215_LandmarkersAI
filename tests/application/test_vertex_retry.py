@@ -1,5 +1,6 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Regression tests for intermittent and persistent prediction failures."""
+
 # Represent SDK objects using lightweight attributes without contacting a provider.
 from types import SimpleNamespace
 

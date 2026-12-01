@@ -57,10 +57,20 @@ def run_training(
     """Fit candidates and return evaluations without writing or tracking anything."""
     logistic = operations.train_logistic(data, target, full_transformer, config)
     full = operations.train_catboost(
-        "catboost_full", "full", data, target, full_transformer, config,
+        "catboost_full",
+        "full",
+        data,
+        target,
+        full_transformer,
+        config,
     )
     compact = operations.train_catboost(
-        "catboost_compact", "compact", data, target, compact_transformer, config,
+        "catboost_compact",
+        "compact",
+        data,
+        target,
+        compact_transformer,
+        config,
     )
     candidates = [logistic, full, compact]
 
@@ -79,7 +89,9 @@ def run_training(
         target["validation"],
         selected.validation_probability,
         np.linspace(
-            grid_settings["minimum"], grid_settings["maximum"], grid_settings["steps"],
+            grid_settings["minimum"],
+            grid_settings["maximum"],
+            grid_settings["steps"],
         ),
         [values["threshold"] for values in threshold_options.values()],
     )
@@ -95,21 +107,41 @@ def run_training(
     }
     diagnostics = {
         "borough_robustness": operations.borough_robustness(
-            data, target, probability, default_threshold, config,
+            data,
+            target,
+            probability,
+            default_threshold,
+            config,
         ),
         "geographic_robustness": operations.geographic_robustness(
-            data, target, probability, default_threshold, config,
+            data,
+            target,
+            probability,
+            default_threshold,
+            config,
         ),
         "worktype_robustness": operations.worktype_robustness(
-            data, target, probability, default_threshold, full_transformer, config,
+            data,
+            target,
+            probability,
+            default_threshold,
+            full_transformer,
+            config,
         ),
         "unknown_worktype_diagnostics": operations.unknown_worktype_diagnostics(
-            data, target, probability, full_transformer,
+            data,
+            target,
+            probability,
+            full_transformer,
         ),
     }
     if config.get("regulatory_change_date"):
         diagnostics["regulatory_change_analysis"] = operations.regulatory_change_analysis(
-            data, target, probability, default_threshold, config,
+            data,
+            target,
+            probability,
+            default_threshold,
+            config,
         )
     return TrainingResult(
         candidates=candidates,

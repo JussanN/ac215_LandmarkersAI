@@ -86,4 +86,3 @@ class TestPropertyIdentifiers:
         assert result.borough_status == "VALID"
         assert result.block_status == "VALID"
         assert result.lot_status == "VALID"
-        

@@ -24,7 +24,9 @@ def _lookup_buildings(property_info, buildings: pd.DataFrame) -> tuple[pd.DataFr
             return matches, "BBL"
     if property_info.borough and property_info.block and property_info.lot:
         matches = get_buildings_by_property(
-            property_info.borough, property_info.block, property_info.lot,
+            property_info.borough,
+            property_info.block,
+            property_info.lot,
             data=buildings,
         )
         if not matches.empty:
@@ -50,32 +52,26 @@ def _list_values(matches: pd.DataFrame, column: str) -> list[str]:
     return sorted(values)
 
 
-def prepare_proposal(
-    address: str, proposed_work: str, *, property_info: PropertyResolution | None = None
-) -> dict:
+def prepare_proposal(address: str, proposed_work: str, *, property_info: PropertyResolution | None = None) -> dict:
     """Build features with the caller’s resolved property, or resolve it for standalone callers."""
     if property_info is None:
         property_info = geosearch.resolve_address(address)
 
-    can_lookup = bool(
-        property_info.bbl
-        or (property_info.borough and property_info.block and property_info.lot)
-    )
+    can_lookup = bool(property_info.bbl or (property_info.borough and property_info.block and property_info.lot))
     if can_lookup:
-        matches, lookup_method = _lookup_buildings(
-            property_info, load_prepared_buildings()
-        )
+        matches, lookup_method = _lookup_buildings(property_info, load_prepared_buildings())
     else:
         matches, lookup_method = pd.DataFrame(), "NO_MATCH"
 
-    # matches, lookup_method = pd.DataFrame(), "NO_MATCH" ## TODO: MEGHAN 
+    # matches, lookup_method = pd.DataFrame(), "NO_MATCH" ## TODO: MEGHAN
 
     model_inputs = {
         "feature_work_tokens": work_feature_tokens(proposed_work),
         "feature_borough": property_info.borough or UNKNOWN,
         "feature_borough_block": (
             f"{property_info.borough}:{property_info.block}"
-            if property_info.borough and property_info.block else UNKNOWN
+            if property_info.borough and property_info.block
+            else UNKNOWN
         ),
         **{
             feature: _flag_value(matches, column) if not matches.empty else UNKNOWN
@@ -98,10 +94,8 @@ def prepare_proposal(
             "method": lookup_method,
             "lpc_match_found": not matches.empty,
             "matching_record_count": len(matches),
-            "designation_types": _list_values(matches, "designation_types")
-            if not matches.empty else [],
-            "designation_names": _list_values(matches, "designation_names")
-            if not matches.empty else [],
+            "designation_types": _list_values(matches, "designation_types") if not matches.empty else [],
+            "designation_names": _list_values(matches, "designation_names") if not matches.empty else [],
         },
         "model_inputs": model_inputs,
     }

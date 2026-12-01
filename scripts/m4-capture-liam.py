@@ -5,22 +5,31 @@
 
 # Parse CLI options and generate usage text for this check.
 import argparse
+
 # Record run timestamps in UTC so they can be matched with provider logs.
 from datetime import datetime, timezone
+
 # Encode and decode the structured request, model or evidence payloads used below.
 import json
+
 # Read a bearer token from the caller-selected environment variable when requested.
 import os
+
 # Resolve artifact and service paths with filesystem-aware operations.
 from pathlib import Path
+
 # Record Git revision and tracked edits as provenance for this analysis capture.
 import subprocess
+
 # Write diagnostics and expose the outcome as a shell exit status.
 import sys
+
 # Distinguish HTTP or connection failures from valid service replies.
 from urllib.error import HTTPError, URLError
+
 # Validate the remote or loopback orchestrator base URL before sending a token.
 from urllib.parse import urlsplit
+
 # Send the documented GET and JSON POST requests to the selected orchestrator.
 from urllib.request import Request, urlopen
 
@@ -81,23 +90,36 @@ def main():
     # Select the analysis service to probe.
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
     # Accept a JSON file describing the proposal to analyze.
-    parser.add_argument("--request", type=Path,
-                        # Default to the documented MS4 sample request.
-                        default=Path("docs/milestone4/examples/analyze-request.json"))
+    parser.add_argument(
+        "--request",
+        type=Path,
+        # Default to the documented MS4 sample request.
+        default=Path("docs/milestone4/examples/analyze-request.json"),
+    )
     # Require an explicit destination for this run's evidence.
     parser.add_argument("--output-dir", type=Path, required=True)
     # Accept the name of an environment variable holding an optional token.
     parser.add_argument("--token-env", help="Environment variable containing a short-lived bearer token")
     # Allow degraded outcomes only when the caller explicitly requests it.
-    parser.add_argument("--allow-partial", action="store_true",
-                        # Describe the partial-state evidence option for the command-line help.
-                        help="Accept documented partial states when collecting failure-case evidence")
+    parser.add_argument(
+        "--allow-partial",
+        action="store_true",
+        # Describe the partial-state evidence option for the command-line help.
+        help="Accept documented partial states when collecting failure-case evidence",
+    )
     # Read the selected capture settings.
     args = parser.parse_args()
     # Split the target URL for structural checks.
     parts = urlsplit(args.base_url)
     # Require HTTP(S) and reject ambiguous service targets or embedded credentials.
-    if parts.scheme not in {"http", "https"} or not parts.netloc or parts.username or parts.password or parts.query or parts.fragment:
+    if (
+        parts.scheme not in {"http", "https"}
+        or not parts.netloc
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+    ):
         # Explain the required endpoint URL format.
         parser.error("base-url must be an HTTP(S) service URL without credentials, query, or fragment")
     # Read only the selected environment variable for optional authentication.
@@ -130,16 +152,20 @@ def main():
         "evidence_kind": "live_http_capture",
         # Default to unaccepted until the stage checks complete.
         "accepted": False,
-    # Finish initializing capture metadata.
+        # Finish initializing capture metadata.
     }
     # Ask Git which revision produced this run.
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     # Store the commit if the checkout can identify it.
     summary["git_commit"] = revision.stdout.strip() if revision.returncode == 0 else None
     # Inspect tracked modifications that might change behavior since that commit.
-    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
-                           # Capture the Git diagnostic without failing an otherwise valid run.
-                           capture_output=True, text=True, check=False)
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"],
+        # Capture the Git diagnostic without failing an otherwise valid run.
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     # Record whether the run used an edited tracked tree when detectable.
     summary["tracked_changes_present"] = bool(dirty.stdout.strip()) if dirty.returncode == 0 else None
     # Capture health and analysis outcomes together while preserving any failure.
@@ -178,7 +204,7 @@ def main():
             and states.get("retrieval") in {"available", "partial", "unavailable"}
             # Validate generated, skipped or failed report handling.
             and states.get("report") in {"generated", "skipped", "failed"}
-        # Finish checking the shape of the component-status contract.
+            # Finish checking the shape of the component-status contract.
         )
         # Detect the fully successful combination for a complete-flow capture.
         complete = states == {"prediction": "available", "retrieval": "available", "report": "generated"}
@@ -187,7 +213,9 @@ def main():
         # Require nonempty text when the service claims a generated report.
         valid_report = states.get("report") != "generated" or (isinstance(report, str) and bool(report.strip()))
         # Combine transport success, contract validity and the requested completeness policy.
-        summary["accepted"] = health_ok and status == 200 and valid_states and valid_report and (complete or args.allow_partial)
+        summary["accepted"] = (
+            health_ok and status == 200 and valid_states and valid_report and (complete or args.allow_partial)
+        )
         # Detect an incompatible API response before reporting a component failure.
         if not valid_states:
             # Describe a missing or invalid stage contract in the summary.

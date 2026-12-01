@@ -29,7 +29,7 @@ def download_model(uri: str, destination: Path) -> Path:
         raise FileNotFoundError(f"No model files found under {uri}")
 
     for blob in blobs:
-        relative_name = blob.name[len(prefix):]
+        relative_name = blob.name[len(prefix) :]
         if not relative_name:
             continue
         target = destination / relative_name

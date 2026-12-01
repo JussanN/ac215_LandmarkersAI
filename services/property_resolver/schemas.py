@@ -4,9 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-Address = Annotated[
-    str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=500)
-]
+Address = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=500)]
 ResolutionStatus = Literal["resolved", "invalid_address", "not_found", "error"]
 
 

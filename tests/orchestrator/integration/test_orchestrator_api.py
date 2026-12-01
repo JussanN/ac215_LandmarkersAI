@@ -1,27 +1,6 @@
 """Integration tests for Orchestrator FastAPI endpoints using TestClient."""
 
-import sys
-from unittest.mock import MagicMock, patch
-
-
-if "google.cloud.aiplatform" not in sys.modules:
-    try:
-        import google.cloud.aiplatform
-    except ImportError:
-        mock_google = MagicMock()
-        for mod in [
-            "google",
-            "google.auth",
-            "google.auth.transport",
-            "google.auth.transport.requests",
-            "google.oauth2",
-            "google.oauth2.id_token",
-            "google.cloud",
-            "google.cloud.aiplatform",
-            "google.cloud.storage",
-        ]:
-            sys.modules[mod] = mock_google
-
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 from services.orchestrator.app import app
 

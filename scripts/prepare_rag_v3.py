@@ -41,9 +41,9 @@ EXPECTED_POINTER_MD5 = {
     "data/datasets/prepared/lpc_permits.csv.dvc": "dd613d91b845aa4ff0f4d8b7f0f1a8d9",
     # Check that the Title 63 rules PDF still identifies the expected source document.
     "data/datasets/rag/lpc_rules/Rules_of_the_NYC_Landmarks_Preservation_Commission.pdf.dvc":
-        # Compare the pointer’s MD5 with the expected PDF identity.
-        "4d59c4d4e7abad7db7d182219687c3a3",
-# Close the permitted set of dataset pointer checks.
+    # Compare the pointer’s MD5 with the expected PDF identity.
+    "4d59c4d4e7abad7db7d182219687c3a3",
+    # Close the permitted set of dataset pointer checks.
 }
 
 # The serving increment depends on the earlier index/cloud workflow as well.
@@ -65,7 +65,7 @@ REQUIRED_SOURCE_FILES = (
     "services/rag_service/pyproject.toml",
     # Require the corresponding uv lock to reproduce the service environment.
     "services/rag_service/uv.lock",
-# Finish constructing REQUIRED_SOURCE_FILES.
+    # Finish constructing REQUIRED_SOURCE_FILES.
 )
 
 # Only explicitly identified RAG scripts are carried across from the old branch.
@@ -89,7 +89,7 @@ RAG_SCRIPTS = {
     "scripts/rag_handoff_compose.py",
     # Include the integration helper itself when carrying over the increment.
     "scripts/prepare_rag_v3.py",
-# Finish this explicit list of allowed helper scripts.
+    # Finish this explicit list of allowed helper scripts.
 }
 # Select only the recorded RAG evidence directories.
 EVIDENCE_PREFIXES = (
@@ -99,7 +99,7 @@ EVIDENCE_PREFIXES = (
     "docs/evidence/milestone3/rag-serving/",
     # Carry over the component handoff evidence.
     "docs/evidence/milestone3/rag-handoff/",
-# Finish constructing EVIDENCE_PREFIXES.
+    # Finish constructing EVIDENCE_PREFIXES.
 )
 
 # Append these exclusions without replacing any current v3 ignore rules.
@@ -131,9 +131,9 @@ GIT_IGNORE_PATTERNS = (
     "**/application_default_credentials.json",
     # Exclude machine-specific environment values from Git commits.
     "/.env",
-# Finish constructing GIT_IGNORE_PATTERNS.
+    # Finish constructing GIT_IGNORE_PATTERNS.
 )
-# For DOCKER_IGNORE_PATTERNS, group 'var/', 'services/rag_service/chroma_db/', 'services/rag_service/.cache/', 'services/rag_service/input-….
+# For DOCKER_IGNORE_PATTERNS, group 'var/', 'services/rag_service/chroma_db/', 'services/rag_service/.cache/', 'services/rag_service/input-….  # noqa: E501
 DOCKER_IGNORE_PATTERNS = (
     # Exclude checkout-specific state and receipts from the Docker build context.
     "var/",
@@ -163,7 +163,7 @@ DOCKER_IGNORE_PATTERNS = (
     "ml-workflow/config.env",
     # Exclude deployment environment values from the Docker build context.
     "model-deploy/config.env",
-# Finish constructing DOCKER_IGNORE_PATTERNS.
+    # Finish constructing DOCKER_IGNORE_PATTERNS.
 )
 
 
@@ -180,9 +180,13 @@ class IntegrationConflict(IntegrationError):
 
 
 # Run Git in one checkout and keep binary patches intact.
-def git(repo: Path, *arguments: str, input_bytes: bytes | None = None,
-        # Accept check for this step’s caller.
-        check: bool = True) -> subprocess.CompletedProcess[bytes]:
+def git(
+    repo: Path,
+    *arguments: str,
+    input_bytes: bytes | None = None,
+    # Accept check for this step’s caller.
+    check: bool = True,
+) -> subprocess.CompletedProcess[bytes]:
     # Describe the scope of this component: Run Git in one checkout and keep binary patches intact.
     """Run Git in one checkout and keep binary patches intact."""
     # For result, run the selected external program and capture its completion status.
@@ -197,7 +201,7 @@ def git(repo: Path, *arguments: str, input_bytes: bytes | None = None,
         stderr=subprocess.PIPE,
         # Supply check=False when constructing result.
         check=False,
-    # Finish constructing result.
+        # Finish constructing result.
     )
     # Select this path when check and result.returncode.
     if check and result.returncode:
@@ -232,7 +236,7 @@ def is_expected_origin(value: str) -> bool:
     # Select this path when value.startswith('git@github.com:').
     if value.startswith("git@github.com:"):
         # For repository, read len('git@github.com:'): from value.
-        repository = value[len("git@github.com:"):]
+        repository = value[len("git@github.com:") :]
     # Handle the alternate case after the preceding condition.
     else:
         # For parsed, call urlsplit with value.
@@ -255,7 +259,7 @@ def is_expected_origin(value: str) -> bool:
 
 # Recognize the common branch names that must not be used as a source checkout.
 def is_shared_branch(value: str) -> bool:
-    # Describe the scope of this component: Recognize the common branch names that must not be used as a source checkout.
+    # Describe the scope of this component: Recognize the common branch names that must not be used as a source checkout.  # noqa: E501
     """Recognize the common branch names that must not be used as a source checkout."""
     # For name, call value.casefold to complete this step.
     name = value.casefold()
@@ -264,14 +268,14 @@ def is_shared_branch(value: str) -> bool:
         # Select this path when name.startswith(prefix).
         if name.startswith(prefix):
             # For name, read len(prefix): from name.
-            name = name[len(prefix):]
+            name = name[len(prefix) :]
             # Supply break in the surrounding break statement.
             break
     # Return the result of name in {'main', 'master', 'develop', 'development', 'production'} or….
     return name in {"main", "master", "develop", "development", "production"} or bool(
         # Supply re.fullmatch(r"(?:milestone|ms)[-_]?\d+(?:[-_/].*)?", name) in the surrounding return statement.
         re.fullmatch(r"(?:milestone|ms)[-_]?\d+(?:[-_/].*)?", name)
-    # Finish the return statement opened above.
+        # Finish the return statement opened above.
     )
 
 
@@ -301,11 +305,11 @@ def require_source_checkout(repo: Path) -> str:
     if status:
         # Stop this operation and report The source checkout has staged, unstaged, or untracked changes.
         raise IntegrationError(
-            # Supply "The source checkout has staged, unstaged, or untracked changes. " in the surrounding raise statement.
+            # Supply "The source checkout has staged, unstaged, or untracked changes. " in the surrounding raise statement.  # noqa: E501
             "The source checkout has staged, unstaged, or untracked changes. "
-            # Supply "Review and commit the intended RAG changes before preparing integration; nothing was stashed." in the surrounding raise statement.
+            # Supply "Review and commit the intended RAG changes before preparing integration; nothing was stashed." in the surrounding raise statement.  # noqa: E501
             "Review and commit the intended RAG changes before preparing integration; nothing was stashed."
-        # Finish the raise statement opened above.
+            # Finish the raise statement opened above.
         )
     # Return the result of branch.
     return branch
@@ -333,7 +337,7 @@ def pointer_md5(repo: Path, commit: str, path: str) -> str:
         text,
         # Supply flags=re.MULTILINE when constructing matches.
         flags=re.MULTILINE,
-    # Finish constructing matches.
+        # Finish constructing matches.
     )
     # Detect the case reported as “Expected exactly one MD5 value in”.
     if len(matches) != 1:
@@ -345,23 +349,23 @@ def pointer_md5(repo: Path, commit: str, path: str) -> str:
 
 # Keep model, data-runner, root README, and root Compose changes out of this patch.
 def allowed_rag_path(path: str) -> bool:
-    # Describe the scope of this component: Keep model, data-runner, root README, and root Compose changes out of this patch.
+    # Describe the scope of this component: Keep model, data-runner, root README, and root Compose changes out of this patch.  # noqa: E501
     """Keep model, data-runner, root README, and root Compose changes out of this patch."""
     # For item, call PurePosixPath with path.
     item = PurePosixPath(path)
-    # Return the result of path.startswith('services/rag_service/') or path in RAG_SCRIPTS or (str(item.parent) == 'docs' and….
+    # Return the result of path.startswith('services/rag_service/') or path in RAG_SCRIPTS or (str(item.parent) == 'docs' and….  # noqa: E501
     return (
         # Supply path.startswith("services/rag_service/") in the surrounding return statement.
         path.startswith("services/rag_service/")
         # Supply or path in RAG_SCRIPTS in the surrounding return statement.
         or path in RAG_SCRIPTS
-        # Supply or (str(item.parent) == "docs" and item.name.startswith("M3_RAG") and item.suffix == ".md") in the surrounding return statement.
+        # Supply or (str(item.parent) == "docs" and item.name.startswith("M3_RAG") and item.suffix == ".md") in the surrounding return statement.  # noqa: E501
         or (str(item.parent) == "docs" and item.name.startswith("M3_RAG") and item.suffix == ".md")
         # Supply or path.startswith(EVIDENCE_PREFIXES) in the surrounding return statement.
         or path.startswith(EVIDENCE_PREFIXES)
         # Supply or path.startswith("deploy/rag-handoff/") in the surrounding return statement.
         or path.startswith("deploy/rag-handoff/")
-    # Finish the return statement opened above.
+        # Finish the return statement opened above.
     )
 
 
@@ -420,25 +424,27 @@ def append_handoff_readme(worktree: Path) -> bool:
     # For separator, use newline if original and (not original.endswith(b'\n')) else b''.
     separator = newline if original and not original.endswith(b"\n") else b""
     # For section, call newline.join with [b'', b'## RAG handoff for endpoint integration', b'', b'See [the RAG….
-    section = newline.join([
-        # Supply b"" when constructing section.
-        b"",
-        # Supply b"## RAG handoff for endpoint integration" when constructing section.
-        b"## RAG handoff for endpoint integration",
-        # Supply b"" when constructing section.
-        b"",
-        # Supply b"See [the RAG handoff guide](docs/M3_RAG_NICK_HANDOFF.md) for the selected" when constructing section.
-        b"See [the RAG handoff guide](docs/M3_RAG_NICK_HANDOFF.md) for the selected",
-        # Supply b"snapshot, new-bucket restoration, HTTP API checks, and Nick's integration" when constructing section.
-        b"snapshot, new-bucket restoration, HTTP API checks, and Nick's integration",
-        # Supply b"contract. Its helpers run and verify RAG independently of the legacy" when constructing section.
-        b"contract. Its helpers run and verify RAG independently of the legacy",
-        # Supply b"default Compose services; the existing root Compose configuration is retained." when constructing section.
-        b"default Compose services; the existing root Compose configuration is retained.",
-        # Supply b"" when constructing section.
-        b"",
-    # Finish constructing section.
-    ])
+    section = newline.join(
+        [
+            # Supply b"" when constructing section.
+            b"",
+            # Supply b"## RAG handoff for endpoint integration" when constructing section.
+            b"## RAG handoff for endpoint integration",
+            # Supply b"" when constructing section.
+            b"",
+            # Supply b"See [the RAG handoff guide](docs/M3_RAG_NICK_HANDOFF.md) for the selected" when constructing section.  # noqa: E501
+            b"See [the RAG handoff guide](docs/M3_RAG_NICK_HANDOFF.md) for the selected",
+            # Supply b"snapshot, new-bucket restoration, HTTP API checks, and Nick's integration" when constructing section.  # noqa: E501
+            b"snapshot, new-bucket restoration, HTTP API checks, and Nick's integration",
+            # Supply b"contract. Its helpers run and verify RAG independently of the legacy" when constructing section.
+            b"contract. Its helpers run and verify RAG independently of the legacy",
+            # Supply b"default Compose services; the existing root Compose configuration is retained." when constructing section.  # noqa: E501
+            b"default Compose services; the existing root Compose configuration is retained.",
+            # Supply b"" when constructing section.
+            b"",
+            # Finish constructing section.
+        ]
+    )
     # Call path.write_bytes with original + separator + section.
     path.write_bytes(original + separator + section)
     # Return the result of True.
@@ -475,7 +481,7 @@ def prepare_local_integration(
     *,
     # Accept tested_source_commit for this step’s caller.
     tested_source_commit: str = TESTED_SOURCE_COMMIT,
-# Accept -> dict for this step’s caller.
+    # Accept -> dict for this step’s caller.
 ) -> dict:
     # The following notes describe the literal in order and preserve the exact text passed to its reader.
     # Literal line 1. Document the shared implementation used by the CLI and isolated Git tests.
@@ -489,10 +495,12 @@ def prepare_local_integration(
     """
     # Check the requested destination before resolving it so a dangling symlink
     # cannot redirect the new checkout into another location.
-    # Detect the case reported as “The integration destination already exists; inspect it or choose another --worktree:”.
+    # Detect the case reported as “The integration destination already exists; inspect it or choose another --worktree:”.  # noqa: E501
     if worktree.exists() or worktree.is_symlink():
-        # Stop this operation and report The integration destination already exists; inspect it or choose another --worktree:.
-        raise IntegrationError(f"The integration destination already exists; inspect it or choose another --worktree: {worktree}")
+        # Stop this operation and report The integration destination already exists; inspect it or choose another --worktree:.  # noqa: E501
+        raise IntegrationError(
+            f"The integration destination already exists; inspect it or choose another --worktree: {worktree}"
+        )
     # For (repo, worktree), group repo.resolve(), worktree.resolve().
     repo, worktree = repo.resolve(), worktree.resolve()
     # For source_branch, call require_source_checkout with repo.
@@ -511,16 +519,20 @@ def prepare_local_integration(
     if worktree == repo or worktree.is_relative_to(repo):
         # Stop this operation and report Place the integration worktree beside the source checkout, not inside it.
         raise IntegrationError("Place the integration worktree beside the source checkout, not inside it.")
-    # Detect the case reported as “The integration destination already exists; inspect it or choose another --worktree:”.
+    # Detect the case reported as “The integration destination already exists; inspect it or choose another --worktree:”.  # noqa: E501
     if worktree.exists() or worktree.is_symlink():
-        # Stop this operation and report The integration destination already exists; inspect it or choose another --worktree:.
-        raise IntegrationError(f"The integration destination already exists; inspect it or choose another --worktree: {worktree}")
+        # Stop this operation and report The integration destination already exists; inspect it or choose another --worktree:.  # noqa: E501
+        raise IntegrationError(
+            f"The integration destination already exists; inspect it or choose another --worktree: {worktree}"
+        )
     # For existing_branch, run the Git show-ref operation in the chosen checkout.
     existing_branch = git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False)
     # Detect the case reported as “The integration branch already exists; inspect it or choose another --branch:”.
     if existing_branch.returncode == 0:
         # Stop this operation and report The integration branch already exists; inspect it or choose another --branch:.
-        raise IntegrationError(f"The integration branch already exists; inspect it or choose another --branch: {branch}")
+        raise IntegrationError(
+            f"The integration branch already exists; inspect it or choose another --branch: {branch}"
+        )
     # Detect the case reported as “Could not safely check whether the integration branch already exists”.
     if existing_branch.returncode != 1:
         # Stop this operation and report Could not safely check whether the integration branch already exists.
@@ -536,18 +548,20 @@ def prepare_local_integration(
     if tested_object.returncode:
         # Stop this operation and report The known tested serving commit is missing from local Git history.
         raise IntegrationError(
-            # Supply "The known tested serving commit is missing from local Git history. " in the surrounding raise statement.
+            # Supply "The known tested serving commit is missing from local Git history. " in the surrounding raise statement.  # noqa: E501
             "The known tested serving commit is missing from local Git history. "
-            # Supply "Fetch the RAG feature branch (and complete shallow history if needed) before proceeding." in the surrounding raise statement.
+            # Supply "Fetch the RAG feature branch (and complete shallow history if needed) before proceeding." in the surrounding raise statement.  # noqa: E501
             "Fetch the RAG feature branch (and complete shallow history if needed) before proceeding."
-        # Finish the raise statement opened above.
+            # Finish the raise statement opened above.
         )
     # For ancestry, run the Git merge-base operation in the chosen checkout.
     ancestry = git(repo, "merge-base", "--is-ancestor", tested_source_commit, source_commit, check=False)
-    # Detect the case reported as “The selected source does not include the known tested serving commit; no worktree was created”.
+    # Detect the case reported as “The selected source does not include the known tested serving commit; no worktree was created”.  # noqa: E501
     if ancestry.returncode:
-        # Stop this operation and report The selected source does not include the known tested serving commit; no worktree was created.
-        raise IntegrationError("The selected source does not include the known tested serving commit; no worktree was created.")
+        # Stop this operation and report The selected source does not include the known tested serving commit; no worktree was created.  # noqa: E501
+        raise IntegrationError(
+            "The selected source does not include the known tested serving commit; no worktree was created."
+        )
     # Process each required from REQUIRED_SOURCE_FILES.
     for required in REQUIRED_SOURCE_FILES:
         # Detect the case reported as “The selected source is missing required serving code:”.
@@ -568,11 +582,11 @@ def prepare_local_integration(
         if source_md5 != expected or target_md5 != expected:
             # Stop this operation and report Source inputs changed for.
             raise IntegrationError(
-                # Supply f"Source inputs changed for {path}: source={source_md5}, target={target_md5}, expected={expected}. " in the surrounding raise statement.
+                # Supply f"Source inputs changed for {path}: source={source_md5}, target={target_md5}, expected={expected}. " in the surrounding raise statement.  # noqa: E501
                 f"Source inputs changed for {path}: source={source_md5}, target={target_md5}, expected={expected}. "
-                # Supply "Reconcile the selected dataset/index versions before integration; no worktree was created." in the surrounding raise statement.
+                # Supply "Reconcile the selected dataset/index versions before integration; no worktree was created." in the surrounding raise statement.  # noqa: E501
                 "Reconcile the selected dataset/index versions before integration; no worktree was created."
-            # Finish the raise statement opened above.
+                # Finish the raise statement opened above.
             )
         # For pointer_checks[path], assemble fields source_md5, target_md5, expected_md5.
         pointer_checks[path] = {"source_md5": source_md5, "target_md5": target_md5, "expected_md5": expected}
@@ -591,25 +605,47 @@ def prepare_local_integration(
         # Stop this operation and report No RAG paths were found in the selected history.
         raise IntegrationError("No RAG paths were found in the selected history.")
     # For source_changes, call null_paths with git(repo, 'diff', '--name-only', '--no-renames', '-z', merge_base,….
-    source_changes = null_paths(git(
-        # Supply repo, "diff", "--name-only", "--no-renames", "-z", merge_base, source_commit, "--",… when constructing source_changes.
-        repo, "diff", "--name-only", "--no-renames", "-z", merge_base, source_commit, "--", *selected
-    # Supply ).stdout) when constructing source_changes.
-    ).stdout)
+    source_changes = null_paths(
+        git(
+            # Supply repo, "diff", "--name-only", "--no-renames", "-z", merge_base, source_commit, "--",… when constructing source_changes.  # noqa: E501
+            repo,
+            "diff",
+            "--name-only",
+            "--no-renames",
+            "-z",
+            merge_base,
+            source_commit,
+            "--",
+            *selected,
+            # Supply ).stdout) when constructing source_changes.
+        ).stdout
+    )
     # For target_differences, call set with null_paths(git(repo, 'diff', '--name-only', '--no-renames', '-z',….
-    target_differences = set(null_paths(git(
-        # Supply repo, "diff", "--name-only", "--no-renames", "-z", source_commit, target_commit, "--",… when constructing target_differences.
-        repo, "diff", "--name-only", "--no-renames", "-z", source_commit, target_commit, "--", *selected
-    # Supply ).stdout)) when constructing target_differences.
-    ).stdout))
+    target_differences = set(
+        null_paths(
+            git(
+                # Supply repo, "diff", "--name-only", "--no-renames", "-z", source_commit, target_commit, "--",… when constructing target_differences.  # noqa: E501
+                repo,
+                "diff",
+                "--name-only",
+                "--no-renames",
+                "-z",
+                source_commit,
+                target_commit,
+                "--",
+                *selected,
+                # Supply ).stdout)) when constructing target_differences.
+            ).stdout
+        )
+    )
     # Do not re-add or re-delete a file when the target already has that exact result.
     # For selected, collect matching entries from source_changes.
     selected = [path for path in source_changes if path in target_differences]
     # For already_matching, collect matching entries from source_changes.
     already_matching = [path for path in source_changes if path not in target_differences]
-    # Detect the case reported as “The target already matches every scoped RAG change; no integration worktree is needed”.
+    # Detect the case reported as “The target already matches every scoped RAG change; no integration worktree is needed”.  # noqa: E501
     if not selected:
-        # Stop this operation and report The target already matches every scoped RAG change; no integration worktree is needed.
+        # Stop this operation and report The target already matches every scoped RAG change; no integration worktree is needed.  # noqa: E501
         raise IntegrationError("The target already matches every scoped RAG change; no integration worktree is needed.")
     # For diff_args, group '--no-ext-diff', '--no-textconv', '--no-renames', merge_base.
     diff_args = ("--no-ext-diff", "--no-textconv", "--no-renames", merge_base, source_commit, "--", *selected)
@@ -625,7 +661,7 @@ def prepare_local_integration(
     # Git worktrees use a separate working directory and index for the new branch.
     # Run the Git worktree operation in the chosen checkout.
     git(repo, "worktree", "add", "-b", branch, str(worktree), target_commit)
-    # For record, assemble fields format_version, prepared_utc, source_ref, source_branch, source_commit, target_ref, target_comm.
+    # For record, assemble fields format_version, prepared_utc, source_ref, source_branch, source_commit, target_ref, target_comm.  # noqa: E501
     record = {
         # Supply format version in the structured record that encloses this entry.
         "format_version": 1,
@@ -656,14 +692,21 @@ def prepare_local_integration(
         # Supply source pointer checks in the structured record that encloses this entry.
         "source_pointer_checks": pointer_checks,
         # Supply shared paths not imported from source in the structured record that encloses this entry.
-        "shared_paths_not_imported_from_source": ["README.md", "docker-compose.yml", ".dvc/config", "modeling/", "ml-workflow/", "model-deploy/"],
+        "shared_paths_not_imported_from_source": [
+            "README.md",
+            "docker-compose.yml",
+            ".dvc/config",
+            "modeling/",
+            "ml-workflow/",
+            "model-deploy/",
+        ],
         # Supply commit created in the structured record that encloses this entry.
         "commit_created": False,
         # Supply push performed in the structured record that encloses this entry.
         "push_performed": False,
         # Supply runtime validation in the structured record that encloses this entry.
         "runtime_validation": {"docker": "NOT_RUN", "gcs_restore": "NOT_RUN", "http_query": "NOT_RUN"},
-    # Finish constructing record.
+        # Finish constructing record.
     }
     # For application, run the Git apply operation in the chosen checkout.
     application = git(worktree, "apply", "--3way", "--index", input_bytes=patch, check=False)
@@ -672,26 +715,28 @@ def prepare_local_integration(
     # Select this path when application.returncode or conflicts.
     if application.returncode or conflicts:
         # Merge the new values into record.
-        record.update({
-            # Supply status in the structured record that encloses this entry.
-            "status": "CONFLICTS_RETAINED" if conflicts else "APPLICATION_FAILED_RETAINED",
-            # Supply conflict paths in the structured record that encloses this entry.
-            "conflict_paths": conflicts,
-            # Supply git apply exit code in the structured record that encloses this entry.
-            "git_apply_exit_code": application.returncode,
-            # Supply git apply message in the structured record that encloses this entry.
-            "git_apply_message": application.stderr.decode("utf-8", errors="replace").strip(),
-        # Finish the expr statement opened above.
-        })
+        record.update(
+            {
+                # Supply status in the structured record that encloses this entry.
+                "status": "CONFLICTS_RETAINED" if conflicts else "APPLICATION_FAILED_RETAINED",
+                # Supply conflict paths in the structured record that encloses this entry.
+                "conflict_paths": conflicts,
+                # Supply git apply exit code in the structured record that encloses this entry.
+                "git_apply_exit_code": application.returncode,
+                # Supply git apply message in the structured record that encloses this entry.
+                "git_apply_message": application.stderr.decode("utf-8", errors="replace").strip(),
+                # Finish the expr statement opened above.
+            }
+        )
         # Call write_record with worktree.
         write_record(worktree, record)
         # Stop this operation and report RAG patch requires review in.
         raise IntegrationConflict(
-            # Supply f"RAG patch requires review in {worktree}. Conflicts/partial changes were retained. " in the surrounding raise statement.
+            # Supply f"RAG patch requires review in {worktree}. Conflicts/partial changes were retained. " in the surrounding raise statement.  # noqa: E501
             f"RAG patch requires review in {worktree}. Conflicts/partial changes were retained. "
-            # Supply f"Read {RECORD_PATH}; do not resolve by blindly selecting ours or theirs." in the surrounding raise statement.
+            # Supply f"Read {RECORD_PATH}; do not resolve by blindly selecting ours or theirs." in the surrounding raise statement.  # noqa: E501
             f"Read {RECORD_PATH}; do not resolve by blindly selecting ours or theirs."
-        # Finish the raise statement opened above.
+            # Finish the raise statement opened above.
         )
 
     # Current shared configuration is retained; only missing exclusion rules are added.
@@ -708,19 +753,23 @@ def prepare_local_integration(
         # Run the Git add operation in the chosen checkout.
         git(worktree, "add", "--", "README.md")
     # For staged_paths, call null_paths with git(worktree, 'diff', '--cached', '--name-only', '--no-renames', '-z',….
-    staged_paths = null_paths(git(worktree, "diff", "--cached", "--name-only", "--no-renames", "-z", target_commit).stdout)
+    staged_paths = null_paths(
+        git(worktree, "diff", "--cached", "--name-only", "--no-renames", "-z", target_commit).stdout
+    )
     # Merge the new values into record.
-    record.update({
-        # Supply status in the structured record that encloses this entry.
-        "status": "PREPARED_UNCOMMITTED",
-        # Supply applied paths in the structured record that encloses this entry.
-        "applied_paths": sorted(set(staged_paths + [RECORD_PATH])),
-        # Supply readme handoff link appended in the structured record that encloses this entry.
-        "readme_handoff_link_appended": readme_link_added,
-        # Supply next step in the structured record that encloses this entry.
-        "next_step": "Review the staged patch and wire/test the RAG handoff configuration before committing this personal branch.",
-    # Finish the expr statement opened above.
-    })
+    record.update(
+        {
+            # Supply status in the structured record that encloses this entry.
+            "status": "PREPARED_UNCOMMITTED",
+            # Supply applied paths in the structured record that encloses this entry.
+            "applied_paths": sorted(set(staged_paths + [RECORD_PATH])),
+            # Supply readme handoff link appended in the structured record that encloses this entry.
+            "readme_handoff_link_appended": readme_link_added,
+            # Supply next step in the structured record that encloses this entry.
+            "next_step": "Review the staged patch and wire/test the RAG handoff configuration before committing this personal branch.",  # noqa: E501
+            # Finish the expr statement opened above.
+        }
+    )
     # Call write_record with worktree.
     write_record(worktree, record)
     # Return the result of record.
@@ -745,8 +794,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     # For repo, normalize this path against the filesystem.
     repo = args.repo.expanduser().resolve()
-    # For worktree, use args.worktree.expanduser() if args.worktree else repo.parent / 'LandmarkersAI-m3-rag-v3-integration'.
-    worktree = (args.worktree.expanduser() if args.worktree else repo.parent / "LandmarkersAI-m3-rag-v3-integration")
+    # For worktree, use args.worktree.expanduser() if args.worktree else repo.parent / 'LandmarkersAI-m3-rag-v3-integration'.  # noqa: E501
+    worktree = args.worktree.expanduser() if args.worktree else repo.parent / "LandmarkersAI-m3-rag-v3-integration"
     # Attempt the following operation within its explicit error-handling scope.
     try:
         # Call require_source_checkout with repo.
@@ -769,27 +818,32 @@ def main(argv: list[str] | None = None) -> int:
         # Return the result of 1.
         return 1
     # Display the current command’s result.
-    print(json.dumps({
-        # Supply status in the structured record that encloses this entry.
-        "status": record["status"],
-        # Supply worktree in the structured record that encloses this entry.
-        "worktree": record["worktree"],
-        # Supply branch in the structured record that encloses this entry.
-        "branch": record["integration_branch"],
-        # Supply source commit in the structured record that encloses this entry.
-        "source_commit": record["source_commit"],
-        # Supply target commit in the structured record that encloses this entry.
-        "target_commit": record["target_commit"],
-        # Supply record in the structured record that encloses this entry.
-        "record": str(Path(record["worktree"]) / RECORD_PATH),
-        # Supply commit created in the structured record that encloses this entry.
-        "commit_created": False,
-        # Supply push performed in the structured record that encloses this entry.
-        "push_performed": False,
-        # Supply runtime validation in the structured record that encloses this entry.
-        "runtime_validation": "NOT_RUN",
-    # Supply }, indent=2)) in the surrounding expr statement.
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                # Supply status in the structured record that encloses this entry.
+                "status": record["status"],
+                # Supply worktree in the structured record that encloses this entry.
+                "worktree": record["worktree"],
+                # Supply branch in the structured record that encloses this entry.
+                "branch": record["integration_branch"],
+                # Supply source commit in the structured record that encloses this entry.
+                "source_commit": record["source_commit"],
+                # Supply target commit in the structured record that encloses this entry.
+                "target_commit": record["target_commit"],
+                # Supply record in the structured record that encloses this entry.
+                "record": str(Path(record["worktree"]) / RECORD_PATH),
+                # Supply commit created in the structured record that encloses this entry.
+                "commit_created": False,
+                # Supply push performed in the structured record that encloses this entry.
+                "push_performed": False,
+                # Supply runtime validation in the structured record that encloses this entry.
+                "runtime_validation": "NOT_RUN",
+                # Supply }, indent=2)) in the surrounding expr statement.
+            },
+            indent=2,
+        )
+    )
     # Return the result of 0.
     return 0
 

@@ -5,13 +5,17 @@ from .models import NormalizedWorktypes
 from .normalizer import normalize_worktypes
 
 COUNT_FEATURES = {
-    "work_category_count", "atomic_worktype_count", "modifier_count",
+    "work_category_count",
+    "atomic_worktype_count",
+    "modifier_count",
     "unknown_worktype_count",
 }
 
 
 def to_prediction_features(
-    result: NormalizedWorktypes, *, include_administrative: bool = False,
+    result: NormalizedWorktypes,
+    *,
+    include_administrative: bool = False,
 ) -> dict[str, int]:
     """Turn normalized work phrases into numeric prediction indicators."""
     taxonomy, config = load_configuration()
@@ -30,9 +34,12 @@ def to_prediction_features(
             for kind in taxonomy["categories"]:
                 if kind == "UNKNOWN":
                     continue
-                scoped = {value for phrase in physical
-                          if kind in phrase.canonical_categories and not phrase.modifier_scope_ambiguous
-                          for value in phrase.modifiers[family]}
+                scoped = {
+                    value
+                    for phrase in physical
+                    if kind in phrase.canonical_categories and not phrase.modifier_scope_ambiguous
+                    for value in phrase.modifiers[family]
+                }
                 for value in definition["values"]:
                     features[f"work_{kind.lower()}__{family}_{value.lower()}"] = int(value in scoped)
     features.update(
@@ -56,6 +63,5 @@ def to_prediction_features(
 def work_feature_tokens(value: str | None) -> str:
     """Convert work text into the compact feature value used by the model."""
     features = to_prediction_features(normalize_worktypes(value))
-    tokens = [name for name, enabled in features.items()
-              if name not in COUNT_FEATURES and enabled == 1]
+    tokens = [name for name, enabled in features.items() if name not in COUNT_FEATURES and enabled == 1]
     return "; ".join(tokens)

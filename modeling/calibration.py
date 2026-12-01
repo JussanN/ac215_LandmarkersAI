@@ -35,8 +35,11 @@ class ProbabilityCalibrator:
     fit_split: str | None = None
 
     def fit(
-        self, probability: np.ndarray, target: pd.Series | np.ndarray,
-        *, source_split: str,
+        self,
+        probability: np.ndarray,
+        target: pd.Series | np.ndarray,
+        *,
+        source_split: str,
     ) -> "ProbabilityCalibrator":
         """Fit the chosen calibration method using validation data only."""
         if source_split != "validation":
@@ -69,7 +72,9 @@ class ProbabilityCalibrator:
 
 
 def expected_calibration_error(
-    target: pd.Series | np.ndarray, probability: np.ndarray, bins: int = 10,
+    target: pd.Series | np.ndarray,
+    probability: np.ndarray,
+    bins: int = 10,
 ) -> float:
     """Calculate ECE with equal-frequency bins, which suits the rare target."""
     frame = pd.DataFrame({"target": np.asarray(target), "probability": probability})
@@ -77,18 +82,22 @@ def expected_calibration_error(
     if unique < 2:
         return float(abs(frame["target"].mean() - frame["probability"].mean()))
     frame["bin"] = pd.qcut(
-        frame["probability"], q=min(bins, unique), duplicates="drop",
+        frame["probability"],
+        q=min(bins, unique),
+        duplicates="drop",
     )
     grouped = frame.groupby("bin", observed=True).agg(
-        count=("target", "size"), observed=("target", "mean"), predicted=("probability", "mean"),
+        count=("target", "size"),
+        observed=("target", "mean"),
+        predicted=("probability", "mean"),
     )
-    return float(
-        (grouped["count"] / len(frame) * (grouped["observed"] - grouped["predicted"]).abs()).sum()
-    )
+    return float((grouped["count"] / len(frame) * (grouped["observed"] - grouped["predicted"]).abs()).sum())
 
 
 def probability_metrics(
-    target: pd.Series | np.ndarray, probability: np.ndarray, bins: int = 10,
+    target: pd.Series | np.ndarray,
+    probability: np.ndarray,
+    bins: int = 10,
 ) -> dict[str, float]:
     """Measure ranking and probability quality for one set of predictions."""
     target = np.asarray(target)
@@ -116,7 +125,9 @@ def cross_validated_calibration(
     cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
     for fit_index, score_index in cv.split(raw_probability, target):
         calibrator = ProbabilityCalibrator(method).fit(
-            raw_probability[fit_index], target.iloc[fit_index], source_split="validation",
+            raw_probability[fit_index],
+            target.iloc[fit_index],
+            source_split="validation",
         )
         calibrated[score_index] = calibrator.predict(raw_probability[score_index])
     return calibrated
@@ -125,20 +136,19 @@ def cross_validated_calibration(
 def select_calibration(results: pd.DataFrame, discrimination_tolerance: float) -> str:
     """Among methods preserving PR-AUC, favor Brier score and calibration error."""
     raw_pr_auc = results.loc[results["method"].eq("raw"), "pr_auc"].iloc[0]
-    eligible = results[
-        results["pr_auc"].ge(raw_pr_auc - discrimination_tolerance)
-    ].copy()
-    eligible["selection_score"] = (
-        eligible["brier_score"].rank(method="min")
-        + eligible["expected_calibration_error"].rank(method="min")
-    )
+    eligible = results[results["pr_auc"].ge(raw_pr_auc - discrimination_tolerance)].copy()
+    eligible["selection_score"] = eligible["brier_score"].rank(method="min") + eligible[
+        "expected_calibration_error"
+    ].rank(method="min")
     preference = {"raw": 0, "sigmoid": 1, "isotonic": 2}
     eligible["simplicity"] = eligible["method"].map(preference)
     return str(eligible.sort_values(["selection_score", "simplicity"]).iloc[0]["method"])
 
 
 def threshold_metrics(
-    target: pd.Series | np.ndarray, probability: np.ndarray, threshold: float,
+    target: pd.Series | np.ndarray,
+    probability: np.ndarray,
+    threshold: float,
 ) -> dict[str, float | int]:
     """Measure classification results at one Commission-risk threshold."""
     target = np.asarray(target).astype(int)
@@ -164,7 +174,9 @@ def threshold_metrics(
 
 
 def threshold_for_recall(
-    target: pd.Series | np.ndarray, probability: np.ndarray, target_recall: float,
+    target: pd.Series | np.ndarray,
+    probability: np.ndarray,
+    target_recall: float,
 ) -> float:
     """Return the highest threshold that captures the requested positive share."""
     # Only Commission cases determine the cutoff; higher thresholds flag fewer cases.
@@ -177,11 +189,11 @@ def threshold_for_recall(
 
 
 def threshold_table(
-    target: pd.Series, probability: np.ndarray, grid: np.ndarray,
+    target: pd.Series,
+    probability: np.ndarray,
+    grid: np.ndarray,
     selected_thresholds: list[float],
 ) -> pd.DataFrame:
     """Evaluate a grid of thresholds plus the selected operating cutoffs."""
     thresholds = sorted(set(map(float, grid)) | set(selected_thresholds))
-    return pd.DataFrame([
-        threshold_metrics(target, probability, threshold) for threshold in thresholds
-    ])
+    return pd.DataFrame([threshold_metrics(target, probability, threshold) for threshold in thresholds])

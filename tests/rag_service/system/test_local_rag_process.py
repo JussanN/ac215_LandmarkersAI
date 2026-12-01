@@ -15,7 +15,6 @@ import unittest
 
 from src import app as rag_app
 
-
 SERVICE = Path(rag_app.__file__).resolve().parent.parent
 
 
@@ -57,7 +56,8 @@ class LocalRagProcessTests(unittest.TestCase):
         import chromadb
         from chromadb.config import Settings
 
-        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        # Windows may retain ChromaDB file handles after the client is closed.
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=sys.platform == "win32")))
         database = directory / "chroma"
         client = chromadb.PersistentClient(path=str(database), settings=Settings(anonymized_telemetry=False))
         try:

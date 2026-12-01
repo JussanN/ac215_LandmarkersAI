@@ -1,19 +1,26 @@
 # Describe the boundary and purpose of this test module for readers and test discovery.
 """Regression cases for the comparison panel and deterministic comparison answers."""
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Locate repository fixtures relative to the installed test or service module.
 from pathlib import Path
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
 
 # Build and store the same immutable analysis snapshots used by the gateway.
 from services.research_desk.context import make_snapshot
+
 # Exercise the permit comparison and archived-case logic used by the UI.
 from services.research_desk.precedents import (
     # Share the browser comparison builder, fixed prompt, chat reply and historical case with the test.
-    QUESTION, build_comparison, comparison_reply, historical_example,
-# Finish the group of production helpers used across these cases.
+    QUESTION,
+    build_comparison,
+    comparison_reply,
+    historical_example,
+    # Finish the group of production helpers used across these cases.
 )
 
 
@@ -71,9 +78,11 @@ class ComparisonTests(unittest.TestCase):
     def test_only_work_field_is_eligible_to_match(self):
         # Deliberately place relevant-looking words in unrelated fields to detect false precedents.
         # Put the word windows in the docket and address to tempt a false match.
-        record = ("Docket Number: Test windows\nAddress: 90 Window Street\n"
-                  # Make the actual work repointing and supply the recorded disposition.
-                  "Work Type: Repoint mortar\nRegulation Result: Certificate of No Effect")
+        record = (
+            "Docket Number: Test windows\nAddress: 90 Window Street\n"
+            # Make the actual work repointing and supply the recorded disposition.
+            "Work Type: Repoint mortar\nRegulation Result: Certificate of No Effect"
+        )
         # Add a rule mentioning windows beside the unrelated historical permit.
         snapshot = {"proposed_work": "Repair windows.", "sources": [source(record), source("windows", "R1", "rule")]}
         # Classify relevance using each record's work description.
@@ -90,9 +99,11 @@ class ComparisonTests(unittest.TestCase):
     # Overlap is a lead not a decision.
     def test_overlap_is_a_lead_not_a_decision(self):
         # Propose both window and door replacement so one overlap cannot imply an identical scope.
-        snapshot = {"proposed_work": "Replace windows and doors.",
-                    # Supply a permit covering windows only with no usable recorded outcome.
-                    "sources": [source("Work Type: Window replacement\nRegulation Result: N/A")]}
+        snapshot = {
+            "proposed_work": "Replace windows and doors.",
+            # Supply a permit covering windows only with no usable recorded outcome.
+            "sources": [source("Work Type: Window replacement\nRegulation Result: N/A")],
+        }
         # Examine the card associated with that retrieved permit.
         card = build_comparison(snapshot)["cards"][0]
         # Compare card.category with the expected value "Shared feature · verify scope".
@@ -105,9 +116,13 @@ class ComparisonTests(unittest.TestCase):
     # Negative or incidental window mentions do not get window illustration.
     def test_negative_or_incidental_window_mentions_do_not_get_window_illustration(self):
         # Cover negated and explicitly retained windows.
-        for work in ("Repaint the door; do not alter windows.", "Windows to remain; repair doors.",
-                     # Cover an alternative scope and equipment whose location merely mentions a window.
-                     "Repair doors instead of windows.", "Install window-mounted equipment."):
+        for work in (
+            "Repaint the door; do not alter windows.",
+            "Windows to remain; repair doors.",
+            # Cover an alternative scope and equipment whose location merely mentions a window.
+            "Repair doors instead of windows.",
+            "Install window-mounted equipment.",
+        ):
             # Attribute each false-match regression to the exact wording.
             with self.subTest(work=work):
                 # Check that build_comparison({"proposed_work": work, "sources": []}).cards is empty for this case.
@@ -141,7 +156,6 @@ class ComparisonTests(unittest.TestCase):
         # Compare reply.source_links with the expected value historical_example().cards[0].links.
         self.assertEqual(reply["source_links"], historical_example()["cards"][0]["links"])
 
-
     # Comparison paraphrases stay within the saved proposal.
     def test_comparison_paraphrases_stay_within_the_saved_proposal(self):
         # Use the same saved window proposal for every paraphrase.
@@ -149,10 +163,13 @@ class ComparisonTests(unittest.TestCase):
         # Capture the answer to the built-in comparison button as the reference.
         expected = comparison_reply(snapshot, QUESTION)
         # Ask for similar permits and comparable records in ordinary language.
-        for question in ("Which past permits are similar?", "Which records are comparable?",
-                         # Also use phrasing that explicitly requests retrieved cases.
-                         "What retrieved cases are similar to my proposal?",
-                         "Which permits were retrieved for this proposal?"):
+        for question in (
+            "Which past permits are similar?",
+            "Which records are comparable?",
+            # Also use phrasing that explicitly requests retrieved cases.
+            "What retrieved cases are similar to my proposal?",
+            "Which permits were retrieved for this proposal?",
+        ):
             # Compare each paraphrase independently against the reference reply.
             with self.subTest(question=question):
                 # Compare comparison_reply(snapshot, question) with the expected value expected.

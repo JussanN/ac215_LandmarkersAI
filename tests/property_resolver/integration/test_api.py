@@ -3,19 +3,12 @@
 Tests FastAPI endpoints using FastAPI TestClient (no external network required).
 """
 
-from unittest.mock import Mock
-
-import pytest
 from fastapi.testclient import TestClient
 
 try:
-    from services.property_resolver import geosearch
     from services.property_resolver.app import app
-    from services.property_resolver.schemas import PropertyResolution
 except ImportError:
-    from property_resolver import geosearch
     from property_resolver.app import app
-    from property_resolver.schemas import PropertyResolution
 
 client = TestClient(app)
 

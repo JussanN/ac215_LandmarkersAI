@@ -11,13 +11,23 @@ from .config import REQUEST_TIMEOUT_SECONDS, SEARCH_URL
 from .schemas import PropertyResolution, ResolutionStatus, ResolveAddressRequest
 
 BOROUGHS = {
-    "1": "MANHATTAN", "2": "BRONX", "3": "BROOKLYN",
-    "4": "QUEENS", "5": "STATEN ISLAND",
+    "1": "MANHATTAN",
+    "2": "BRONX",
+    "3": "BROOKLYN",
+    "4": "QUEENS",
+    "5": "STATEN ISLAND",
 }
 STREET_ENDINGS = {
-    "ST": "STREET", "AVE": "AVENUE", "RD": "ROAD", "BLVD": "BOULEVARD",
-    "PL": "PLACE", "DR": "DRIVE", "CT": "COURT", "LN": "LANE",
-    "PKWY": "PARKWAY", "TER": "TERRACE",
+    "ST": "STREET",
+    "AVE": "AVENUE",
+    "RD": "ROAD",
+    "BLVD": "BOULEVARD",
+    "PL": "PLACE",
+    "DR": "DRIVE",
+    "CT": "COURT",
+    "LN": "LANE",
+    "PKWY": "PARKWAY",
+    "TER": "TERRACE",
 }
 
 
@@ -56,7 +66,7 @@ def _input_parts(address: str) -> tuple[str, str, str | None, str | None]:
             street_part,
         )
         if city:
-            street_part = street_part[:city.start()]
+            street_part = street_part[: city.start()]
     match = re.fullmatch(r"([0-9][A-Z0-9-]*)\s+(.+)", street_part)
     if not match:
         raise ResolverError(400, "Provide a NYC street address with a house number.", "invalid_address")
@@ -81,8 +91,9 @@ def _property(address: str, feature: dict) -> PropertyResolution:
     if not isinstance(addendum, dict) or not isinstance(addendum.get("pad", {}), dict):
         raise _malformed()
     bbl = addendum.get("pad", {}).get("bbl")
-    if bbl is not None and (not isinstance(bbl, str) or not re.fullmatch(r"[1-5]\d{9}", bbl)
-                            or int(bbl[1:6]) == 0 or int(bbl[6:]) == 0):
+    if bbl is not None and (
+        not isinstance(bbl, str) or not re.fullmatch(r"[1-5]\d{9}", bbl) or int(bbl[1:6]) == 0 or int(bbl[6:]) == 0
+    ):
         raise _malformed()
     borough, status = normalize_borough(props.get("borough"))
     if props.get("borough") and status != "VALID":
@@ -94,17 +105,16 @@ def _property(address: str, feature: dict) -> PropertyResolution:
     if geometry is not None and (not isinstance(geometry, dict) or geometry.get("type") != "Point"):
         raise _malformed()
     coordinates = geometry.get("coordinates") if isinstance(geometry, dict) else None
-    if coordinates is not None and (geometry.get("type") != "Point" or
-                                    not isinstance(coordinates, list) or len(coordinates) != 2):
+    if coordinates is not None and (
+        geometry.get("type") != "Point" or not isinstance(coordinates, list) or len(coordinates) != 2
+    ):
         raise _malformed()
     try:
         return PropertyResolution(
             input_address=address,
             normalized_address=f"{props['housenumber']} {props['street']}",
             borough=borough,
-            borough_code=bbl[0] if bbl else next(
-                (code for code, name in BOROUGHS.items() if name == borough), None
-            ),
+            borough_code=bbl[0] if bbl else next((code for code, name in BOROUGHS.items() if name == borough), None),
             block=str(int(bbl[1:6])) if bbl else None,
             lot=str(int(bbl[6:])) if bbl else None,
             bbl=bbl,
@@ -119,7 +129,11 @@ def _property(address: str, feature: dict) -> PropertyResolution:
 
 def _parse_search(address: str, payload: object) -> PropertyResolution:
     """Keep exact address matches and reject results for multiple properties."""
-    if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+    if (
+        not isinstance(payload, dict)
+        or payload.get("type") != "FeatureCollection"
+        or not isinstance(payload.get("features"), list)
+    ):
         raise _malformed()
     number, street, borough, postal = _input_parts(address)
     matches = []
@@ -141,7 +155,9 @@ def _parse_search(address: str, payload: object) -> PropertyResolution:
         raise ResolverError(404, "No NYC property matched this address.", "not_found")
     bbls = {match.bbl for match in matches}
     if len(bbls) != 1 or (None in bbls and len(matches) > 1):
-        raise ResolverError(400, "The address matches multiple properties. Add a borough or ZIP code.", "invalid_address")
+        raise ResolverError(
+            400, "The address matches multiple properties. Add a borough or ZIP code.", "invalid_address"
+        )
     return matches[0]
 
 

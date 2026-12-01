@@ -84,9 +84,7 @@ def generate_summary(xml_path: Path, output_file: Path | None = None) -> None:
     summary_text = "\n".join(lines) + "\n"
 
     # Write to GitHub Step Summary if available, or print to stdout
-    target = output_file or (
-        Path(os.environ["GITHUB_STEP_SUMMARY"]) if "GITHUB_STEP_SUMMARY" in os.environ else None
-    )
+    target = output_file or (Path(os.environ["GITHUB_STEP_SUMMARY"]) if "GITHUB_STEP_SUMMARY" in os.environ else None)
     if target:
         with open(target, "a", encoding="utf-8") as handle:
             handle.write(summary_text)
@@ -98,4 +96,3 @@ def generate_summary(xml_path: Path, output_file: Path | None = None) -> None:
 if __name__ == "__main__":
     report_file = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("reports/test-results.xml")
     generate_summary(report_file)
-

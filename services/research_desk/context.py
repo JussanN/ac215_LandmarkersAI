@@ -1,20 +1,28 @@
 # Describe the conversion from the orchestrator contract to an immutable chat snapshot.
 """Capture one compact, immutable view of the existing /analyze contract."""
+
 # Load helpers for evidence normalization and synchronized, bounded storage.
 # Preserve insertion order for oldest-first eviction of analyses and turns.
 from collections import OrderedDict
+
 # Declare a compact record with a separate turn mapping for every instance.
 from dataclasses import dataclass, field
+
 # Encode snapshots into independent immutable strings.
 import json
+
 # Reject nonfinite scores before serializing a result.
 import math
+
 # Extract permit records and docket numbers from evidence text.
 import re
+
 # Create opaque handles and compare session owner IDs.
 import secrets
+
 # Serialize concurrent access to the in-memory store.
 from threading import Lock
+
 # Measure lifetimes with a clock that does not follow wall-clock adjustments.
 from time import monotonic
 
@@ -65,7 +73,7 @@ def evidence_sources(evidence):
     sources = []
     # Prefer structured result records and fall back to older response formats per category.
     # Process rule and permit matches separately using their respective R and P prefixes.
-    for kind, field, prefix in (("rule", "rules", "R"), ("permit", "permits", "P")):
+    for kind, field, prefix in (("rule", "rules", "R"), ("permit", "permits", "P")):  # noqa: F402
         # Read structured matches for the current source kind.
         matches = as_dict(evidence.get("matches")).get(kind)
         # Start a separate collection of valid records for this kind.
@@ -90,7 +98,11 @@ def evidence_sources(evidence):
             if isinstance(original, str):
                 # A legacy rule can span a "---" break. Only split at an actual new permit record.
                 # Split permit records only at a labeled record boundary and keep legacy rules intact.
-                parts = re.split(r"\n\s*---\s*\n(?=LPC PERMIT PRECEDENT RECORD:)", original, maxsplit=5) if kind == "permit" else [original]
+                parts = (
+                    re.split(r"\n\s*---\s*\n(?=LPC PERMIT PRECEDENT RECORD:)", original, maxsplit=5)
+                    if kind == "permit"
+                    else [original]
+                )
                 # Filter individual fragments and mark their missing upstream IDs and metadata.
                 records = [(v, "", {}) for part in parts if (v := usable_excerpt(part))]
         # Create stable local source labels alongside the upstream record identifiers.
@@ -105,9 +117,16 @@ def evidence_sources(evidence):
                 # Build that display title from up to 60 characters of the docket identifier.
                 title = "Permit " + docket.group(1).strip()[:60]
             # Assign the R or P alias and retain the source kind and display title.
-            sources.append({"id": f"{prefix}{number}", "kind": kind, "title": title,
-                            # Store the upstream identifier when known and preserve the supporting excerpt.
-                            "upstream_id": source_id or None, "text": excerpt})
+            sources.append(
+                {
+                    "id": f"{prefix}{number}",
+                    "kind": kind,
+                    "title": title,
+                    # Store the upstream identifier when known and preserve the supporting excerpt.
+                    "upstream_id": source_id or None,
+                    "text": excerpt,
+                }
+            )
     # Return the combined rule and permit list for this snapshot.
     return sources
 
@@ -124,17 +143,25 @@ def make_snapshot(address, proposed_work, body):
     # Normalize and bound the predicted review-pathway label.
     pathway = text(prediction.get("predicted_pathway"), 80)
     # Require both a valid score and a meaningful pathway for a usable prediction.
-    usable = (probability is not None and pathway and pathway.upper() != "UNKNOWN"
-              # Also require the orchestrator and predictor to report no failure.
-              and supplied.get("prediction") != "unavailable" and not prediction.get("error")
-              # Exclude a response whose model status explicitly declares failure.
-              and str(prediction.get("model_status", "")).upper() != "FAILED")
+    usable = (
+        probability is not None
+        and pathway
+        and pathway.upper() != "UNKNOWN"
+        # Also require the orchestrator and predictor to report no failure.
+        and supplied.get("prediction") != "unavailable"
+        and not prediction.get("error")
+        # Exclude a response whose model status explicitly declares failure.
+        and str(prediction.get("model_status", "")).upper() != "FAILED"
+    )
     # Retrieve the warning list accompanying this proposal.
     raw_warnings = body.get("warnings")
     # Bound the number and length of warning strings kept for chat.
-    warnings = ([text(v, 180) for v in raw_warnings[:20] if isinstance(v, str)]
-                # Use an empty list when the upstream warning field has another shape.
-                if isinstance(raw_warnings, list) else [])
+    warnings = (
+        [text(v, 180) for v in raw_warnings[:20] if isinstance(v, str)]
+        # Use an empty list when the upstream warning field has another shape.
+        if isinstance(raw_warnings, list)
+        else []
+    )
     # Retain a validated decision threshold only for a usable prediction.
     threshold = fraction(prediction.get("threshold")) if usable else None
     # Check a zero threshold because this gateway may substitute zero for missing data.
@@ -183,26 +210,35 @@ def make_snapshot(address, proposed_work, body):
     # Assemble an independent display contract for the browser and reviewers.
     return {
         # Preserve the actual address and work description submitted by the user.
-        "address": address, "proposed_work": proposed_work,
+        "address": address,
+        "proposed_work": proposed_work,
         # Show the pathway only when the prediction passed the usability checks.
         "pathway": pathway if usable else None,
         # Expose the original validated probability or a missing value.
         "probability": probability if usable else None,
         # Pair the threshold with a bounded, optional operating-mode label.
-        "threshold": threshold, "mode_label": text(prediction.get("operating_mode"), 64) or None,
+        "threshold": threshold,
+        "mode_label": text(prediction.get("operating_mode"), 64) or None,
         # Retain a separate resolved address when the property service supplied one.
         "resolved_address": text(prop.get("resolved_address"), 320) or None,
         # Keep the borough for location comparisons.
         "borough": text(prop.get("borough"), 100) or None,
         # Keep up to eight bounded designation names when the upstream field is a list.
-        "designations": [text(v, 180) for v in designations[:8] if isinstance(v, str)] if isinstance(designations, list) else [],
+        "designations": (
+            [text(v, 180) for v in designations[:8] if isinstance(v, str)] if isinstance(designations, list) else []
+        ),
         # Include evidence and warnings, and expose report text only on successful generation.
-        "sources": sources, "warnings": warnings, "report": report if report_status == "generated" else None,
+        "sources": sources,
+        "warnings": warnings,
+        "report": report if report_status == "generated" else None,
         # Record the verified prediction status for the Service Status display.
-        "component_status": {"prediction": "available" if usable else "unavailable",
-                             # Keep the separately assessed retrieval and report outcomes.
-                             "retrieval": retrieval, "report": report_status},
-    # Complete the snapshot consumed by the UI, comparison builder and chat.
+        "component_status": {
+            "prediction": "available" if usable else "unavailable",
+            # Keep the separately assessed retrieval and report outcomes.
+            "retrieval": retrieval,
+            "report": report_status,
+        },
+        # Complete the snapshot consumed by the UI, comparison builder and chat.
     }
 
 
