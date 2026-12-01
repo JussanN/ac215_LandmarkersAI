@@ -7,6 +7,7 @@ on:
       - main
       - develop
       - milestone4
+      - m4-ci-and-cleanup
       - ms4-github-actions
       - "ms4-**"
       - "feature/**"
