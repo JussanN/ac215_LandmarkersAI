@@ -388,6 +388,21 @@ individual test cases, execution logs, error messages, code coverage
 reports, and uncovered line numbers. Cross-service test results are in
 the **Application Tests** job.
 
+The Docker image builds, unit tests, integration tests, and system
+tests are consolidated into a single **Build and Test** job to avoid
+intermediate Docker image artifact storage and associated GitHub
+Actions storage quota limitations.
+
+To view detailed test results, navigate to the **Actions** tab in
+the GitHub repository, select a **CI Pipeline** workflow run, and
+click on the **Build and Test** job. Expand the individual steps
+to inspect the unit, integration, and system test results for the
+Property Resolver, RAG Service, and Orchestrator, including
+individual test cases, execution logs, error messages, code coverage
+reports, and uncovered line numbers. Additional test results can
+be inspected under the **Model Deployment Tests** and
+**Application Tests** jobs.
+
 Contributors should run their respective service tests locally before
 pushing changes to GitHub to identify issues early and avoid
 unnecessary CI failures.
