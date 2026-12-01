@@ -87,7 +87,7 @@ class ModelDeploymentContainerTests(unittest.TestCase):
                     if response.status == 200 and health == {"status": "ok"}:
                         break
                     last_error = f"unexpected health response: HTTP {response.status}, {health!r}"
-            except (HTTPException, HTTPError, URLError, TimeoutError, ValueError) as exc:
+            except (HTTPException, HTTPError, URLError, OSError, ValueError) as exc:
                 last_error = str(exc)
             time.sleep(0.5)
         else:
@@ -107,7 +107,7 @@ class ModelDeploymentContainerTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers.get_content_type(), "application/json")
                 payload = json.load(response)
-        except (HTTPException, HTTPError, URLError, TimeoutError, ValueError) as exc:
+        except (HTTPException, HTTPError, URLError, OSError, ValueError) as exc:
             self.fail(f"Prediction request failed: {exc}\n{self.container_logs(container_id)}")
 
         predictions = payload.get("predictions") if isinstance(payload, dict) else None
