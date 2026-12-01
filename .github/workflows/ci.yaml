@@ -1,21 +1,9 @@
-# LandmarkersAI MS4 CI pipeline
-name: CI Pipeline
+# The archived milestone-4 branch keeps its historical checks. MS5 uses ms5.yml.
+name: MS4 historical checks
 
 on:
   push:
-    branches:
-      - main
-      - develop
-      - milestone4
-      - ms4-github-actions
-      - "ms4-**"
-      - "feature/**"
-      - "fix/**"
-  pull_request:
-    branches:
-      - main
-      - develop
-  workflow_dispatch:
+    branches: [milestone4, ms4-github-actions, "ms4-**"]
 
 permissions:
   contents: read

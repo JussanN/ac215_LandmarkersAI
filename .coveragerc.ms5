@@ -1,0 +1,38 @@
+[run]
+branch = False
+relative_files = True
+source =
+    services/orchestrator
+    services/property_resolver
+    services/rag_service/src
+    services/research_desk
+    data
+    modeling
+    model-deploy
+
+[report]
+# Deployed HTTP handlers, online inference and feature preparation, RAG snapshot
+# and indexing helpers. Include unexecuted files in the denominator.
+include_namespace_packages = True
+include =
+    services/orchestrator/*.py
+    services/property_resolver/*.py
+    services/rag_service/src/*.py
+    services/research_desk/*.py
+    data/csv_io.py
+    data/normalization/identifiers.py
+    data/normalization/worktypes/*.py
+    data/preparation/prepare_proposal.py
+    data/query/*.py
+    modeling/calibration.py
+    modeling/model_features.py
+    modeling/predictor.py
+    model-deploy/model_server.py
+omit =
+    */tests/*
+    */test_*.py
+    */scrap/*
+    */__pycache__/*
+    */.venv/*
+show_missing = True
+precision = 2

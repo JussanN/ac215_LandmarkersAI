@@ -1,0 +1,42 @@
+# The HTTP runner needs the gateway's locked environment. RAG imports its cloud
+# SDK lazily, and its external Chroma and Gemini clients are replaced in this run.
+x-backend: &backend
+  image: ${MS5_FIXTURE_IMAGE:?set by scripts/ms5_integration/run.sh}
+  volumes:
+    - .:/fixture:ro
+services:
+  research-desk:
+    build: ../../services/research_desk
+    environment:
+      DESK_MODE: live
+      DESK_ANALYZE_URL: http://orchestrator:8080/analyze
+      NO_PROXY: "*"
+    ports:
+      - "127.0.0.1::18100"
+  orchestrator:
+    <<: *backend
+    command: ["python", "/fixture/serve.py", "orchestrator", "8080"]
+    environment:
+      PROPERTY_RESOLVER_URL: http://resolver:8000/resolve
+      RAG_SERVICE_URL: http://rag:8001/query
+      CLASSIFIER_URL: http://classifier:8081/predict
+      NO_PROXY: "*"
+  classifier:
+    <<: *backend
+    environment:
+      MODEL_DIR: /app/artifacts/models/lpc_pathway/prototype-2025-v1
+      AIP_HTTP_PORT: "8081"
+    volumes:
+      - ../../model-deploy/model_server.py:/fixture/model_server.py:ro
+    command: ["python", "/fixture/model_server.py"]
+  resolver:
+    <<: *backend
+    command: ["python", "/fixture/serve.py", "resolver", "8000"]
+  rag:
+    <<: *backend
+    environment:
+      PYTHONPATH: /app:/rag
+    volumes:
+      - .:/fixture:ro
+      - ../../services/rag_service/src:/rag/src:ro
+    command: ["python", "/fixture/serve.py", "rag", "8001"]

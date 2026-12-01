@@ -49,7 +49,7 @@ from data.preparation.prepare_proposal import prepare_proposal
 from services.property_resolver.schemas import PropertyResolution
 
 # Load the model transformer that defines accepted token vocabulary and trained columns.
-from modeling.model_features import ModelFeatureTransformer
+from modeling.model_features import ModelFeatureTransformer, project_front_facade
 
 # Let type checkers inspect the SDK endpoint without initializing it on application startup.
 if TYPE_CHECKING:
@@ -261,49 +261,41 @@ def rag_component_status(rag_data: dict[str, Any], http_ok: bool) -> dict[str, s
     return {"retrieval": retrieval, "report": report_status}
 
 
-# Keep the user’s full text while preparing a schema-compatible classifier row.
-# Adapt the classifier row only for the verified front-facade vocabulary mismatch.
 def classifier_inputs(model_inputs: dict, schema_path: str | None) -> tuple[dict, bool]:
-    # Describe why the adapter depends on an explicitly selected schema.
-    """Project one known taxonomy/schema mismatch for an explicitly selected model bundle."""
-    # Name the exact normalized facade-location token from proposal preparation.
-    front = "facade_locations_front_facade"
-    # Name the classifier column carrying the work-token list.
-    column = "feature_work_tokens"
-    # Read the prepared token cell without changing the original row.
-    value = model_inputs.get(column)
-    # Skip projection when the opt-in schema or text cell is missing.
+    """Read the verified schema for the MS4 Vertex deployment."""
+    value = model_inputs.get("feature_work_tokens")
     if not schema_path or not isinstance(value, str):
-        # Return the original features with the omission flag cleared.
         return model_inputs, False
-    # Parse the semicolon-separated tokens and discard empty entries.
-    tokens = [token.strip() for token in value.split(";") if token.strip()]
-    # Check whether this proposal actually carries the unsupported detail.
-    if front not in tokens:
-        # Preserve rows that do not present the specific facade mismatch.
+    if "facade_locations_front_facade" not in {token.strip() for token in value.split(";")}:
         return model_inputs, False
-
-    # Load the selected model's serialized feature transformer for comparison.
     schema = ModelFeatureTransformer.from_dict(json.loads(Path(schema_path).read_text()))
-    # Verify that the schema version and token column match this adapter.
-    if (
-        schema.schema_version != "1.0.0"
-        or schema.work_token_column != column
-        # Leave a trained or accepted facade token available to its model.
-        or front in schema.work_tokens
-        or front in schema.model_features
-    ):
-        # Pass through the original model inputs for other schema configurations.
-        return model_inputs, False
-    # Remove only the unsupported facade token from the candidate token list.
-    remaining = [token for token in tokens if token != front]
-    # Require at least one remaining token and validate all against the vocabulary.
-    if not remaining or set(remaining).difference(schema.work_tokens):
-        # Leave ambiguous or otherwise unsupported rows to the normal classifier path.
-        return model_inputs, False
+    return project_front_facade(model_inputs, schema)
 
-    # Copy the row with the projected token cell and flag the omission for the UI.
-    return {**model_inputs, column: "; ".join(remaining)}, True
+
+def score_proposal(model_inputs: dict, operating_mode: str) -> tuple[dict, str, bool]:
+    """Use the in-cluster classifier on GKE or the existing MS4 Vertex endpoint."""
+    url = os.getenv("CLASSIFIER_URL")
+    if url:
+        response = requests.post(
+            url,
+            json={"instances": [model_inputs], "parameters": {"operating_mode": operating_mode}},
+            timeout=(3, 30),
+        )
+        response.raise_for_status()
+        prediction = response.json()["predictions"][0]
+        if str(prediction.get("operating_mode", "")) != operating_mode:
+            raise ValueError("Classifier returned a different operating mode")
+        return prediction, "GKE_CLASSIFIER", prediction.get("front_facade_omitted") is True
+
+    inputs, omitted = classifier_inputs(model_inputs, os.getenv("LANDMARKERS_CLASSIFIER_SCHEMA"))
+    endpoint = get_vertex_endpoint()
+    try:
+        response = endpoint.predict(instances=[inputs])
+    except ServiceUnavailable:
+        print("Vertex prediction returned 503; retrying the same model inputs once.")
+        sleep(1)
+        response = endpoint.predict(instances=[inputs], timeout=15)
+    return response.predictions[0], "VERTEX_AI_ENDPOINT", omitted
 
 
 # Accept only a confirmed resolution before starting inference or retrieval.
@@ -359,7 +351,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
 
     # Step 2: Run local feature preparation & Vertex AI Endpoint prediction
     # Announce entry into feature preparation and classifier inference.
-    print("Preparing proposal and calling Vertex AI Endpoint...")
+    print("Preparing proposal and requesting a pathway prediction...")
     # Derive property, lookup and model inputs from the full user proposal.
     proposal = prepare_proposal(address, proposed_work, property_info=resolved_property)
     # Initialize the limitation flag before optional model projection.
@@ -367,31 +359,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
 
     # Isolate scoring failures so the evidence service still gets the original proposal.
     try:
-        # Build the model-only feature row and record whether projection was needed.
-        model_inputs, front_facade_omitted = classifier_inputs(
-            # Pass the prepared inputs and optional verified schema location.
-            proposal["model_inputs"],
-            os.environ.get("LANDMARKERS_CLASSIFIER_SCHEMA"),
-            # Finish preparing the classifier-specific input.
-        )
-        # Wrap the single proposal row in the batch format expected by Vertex.
-        instances = [model_inputs]
-        # Acquire the cached endpoint client for inference.
-        endpoint = get_vertex_endpoint()
-        # Try the normal request before considering a transient retry.
-        try:
-            # Submit the prepared row to the deployed classifier.
-            prediction_response = endpoint.predict(instances=instances)
-        # Handle the specific transient service-unavailable exception once.
-        except ServiceUnavailable:
-            # Explain in the server log why a second prediction call is about to run.
-            print("Vertex prediction returned 503; retrying the same model inputs once.")
-            # Wait one second before the retry.
-            sleep(1)
-            # Reuse the same batch with a bounded retry timeout.
-            prediction_response = endpoint.predict(instances=instances, timeout=15)
-        # Read the first prediction corresponding to this one input row.
-        pred_result = prediction_response.predictions[0]
+        pred_result, prediction_source, front_facade_omitted = score_proposal(proposal["model_inputs"], operating_mode)
         # Read the classifier's raw commission probability.
         probability = pred_result.get("commission_probability")
         # Read the pathway selected by the classifier.
@@ -417,7 +385,7 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             # Enter the common handling for an unusable score.
         ):
             # Convert invalid model output into a traceable scoring failure.
-            raise ValueError("Vertex returned an unusable review-pathway prediction")
+            raise ValueError("Classifier returned an unusable review-pathway prediction")
 
         # Assemble the scored prediction passed to the evidence service and the UI.
         prediction = {
@@ -430,13 +398,15 @@ def execute_pipeline(address: str, proposed_work: str, operating_mode: str = "BA
             # Attach the caller's operating mode label.
             "operating_mode": operating_mode,
             # Identify the online Vertex endpoint as the source of this score.
-            "model_status": "VERTEX_AI_ENDPOINT",
+            "model_status": prediction_source,
             # Finish the successful classifier payload.
         }
+        if prediction_source == "GKE_CLASSIFIER":
+            prediction["model_version"] = pred_result["model_version"]
     # Capture scoring, schema or response-validation exceptions.
     except Exception as exc:
         # Log the prediction failure for endpoint diagnosis.
-        print(f"Vertex AI endpoint prediction failed: {exc}")
+        print(f"Pathway prediction failed: {exc}")
         # Build an explicit failure payload that retrieval can still consume.
         prediction = {
             # Record the predictor exception in the failure details.

@@ -1,0 +1,10 @@
+-r ../../requirements-m4-liam.txt
+pytest==9.2.0
+google-cloud-aiplatform==2.10.0
+google-genai==2.26.0
+catboost==1.2.10
+scikit-learn==1.9.1
+pypdf==6.19.0
+langchain-text-splitters==1.1.2
+wandb==0.31.0
+chromadb==1.5.9

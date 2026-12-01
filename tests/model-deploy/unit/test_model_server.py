@@ -219,3 +219,54 @@ class TestMain:
 
         factory.assert_called_once_with(("0.0.0.0", expected_port), server.Handler)
         http_server.serve_forever.assert_called_once_with()
+
+
+def test_predict_projects_front_facade_using_loaded_bundle(server, handler):
+    transformer = server.PREDICTOR.transformer
+    transformer.schema_version = "1.0.0"
+    transformer.work_token_column = "feature_work_tokens"
+    transformer.work_tokens = ["work_windows"]
+    transformer.model_features = ["work_windows"]
+    body = json.dumps({"instances": [{"feature_work_tokens": "work_windows; facade_locations_front_facade"}]}).encode()
+    handler.path = "/predict"
+    handler.headers = {"Content-Length": str(len(body))}
+    handler.rfile = io.BytesIO(body)
+    server.PREDICTOR.predict.return_value = {"commission_probability": 0.24}
+    handler.do_POST()
+    server.PREDICTOR.predict.assert_called_once_with({"feature_work_tokens": "work_windows"}, None)
+    handler.send_json.assert_called_once_with(
+        200, {"predictions": [{"commission_probability": 0.24, "front_facade_omitted": True}]}
+    )
+
+
+def test_ms5_gate_rejects_tampered_files_and_versions(server, tmp_path):
+    import hashlib
+
+    metadata = tmp_path / "model_metadata.json"
+    metadata.write_text(json.dumps({"model_version": "ms5-001"}))
+    gate = tmp_path / "model-gate.json"
+    report = {
+        "passed": True,
+        "release_id": "ms5-001",
+        "files": {metadata.name: hashlib.sha256(metadata.read_bytes()).hexdigest()},
+    }
+    gate.write_text(json.dumps(report))
+    server.verify_gate(tmp_path)
+    (tmp_path / "extra").touch()
+    with pytest.raises(ValueError, match="files differ"):
+        server.verify_gate(tmp_path)
+    (tmp_path / "extra").unlink()
+    metadata.write_text(json.dumps({"model_version": "ms5-002"}))
+    with pytest.raises(ValueError, match="version check"):
+        server.verify_gate(tmp_path)
+    metadata.write_text(json.dumps({"model_version": "ms5-001", "changed": True}))
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        server.verify_gate(tmp_path)
+
+
+def test_gated_health_reports_loaded_version(server, handler, monkeypatch):
+    monkeypatch.setenv("MODEL_GATE_REQUIRED", "1")
+    server.PREDICTOR.metadata = {"model_version": "validated-7"}
+    handler.path = "/health"
+    handler.do_GET()
+    handler.send_json.assert_called_once_with(200, {"status": "ok", "model_version": "validated-7"})

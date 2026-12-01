@@ -216,6 +216,12 @@ def make_snapshot(address, proposed_work, body):
         "pathway": pathway if usable else None,
         # Expose the original validated probability or a missing value.
         "probability": probability if usable else None,
+        # Retain the immutable classifier release ID for live deployment checks.
+        **(
+            {"model_version": text(prediction["model_version"], 256)}
+            if usable and prediction.get("model_version")
+            else {}
+        ),
         # Pair the threshold with a bounded, optional operating-mode label.
         "threshold": threshold,
         "mode_label": text(prediction.get("operating_mode"), 64) or None,

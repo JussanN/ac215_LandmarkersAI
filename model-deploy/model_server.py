@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -11,6 +12,7 @@ from urllib.parse import urlparse
 
 from google.cloud import storage
 
+from modeling.model_features import project_front_facade
 from modeling.predictor import PathwayPredictor
 
 
@@ -33,6 +35,8 @@ def download_model(uri: str, destination: Path) -> Path:
         if not relative_name:
             continue
         target = destination / relative_name
+        if not target.resolve().is_relative_to(destination.resolve()):
+            raise ValueError("Invalid object path in model bundle")
         target.parent.mkdir(parents=True, exist_ok=True)
         blob.download_to_filename(target)
 
@@ -51,7 +55,24 @@ def load_predictor() -> PathwayPredictor:
         model_dir = Path(tempfile.mkdtemp(prefix="landmarkers-model-"))
         download_model(storage_uri, model_dir)
 
+    if os.getenv("MODEL_GATE_REQUIRED") == "1":
+        verify_gate(model_dir)
     return PathwayPredictor(model_dir)
+
+
+def verify_gate(directory: Path) -> None:
+    """Require the exact files evaluated by the release job before loading the classifier."""
+    report = json.loads((directory / "model-gate.json").read_text())
+    metadata = json.loads((directory / "model_metadata.json").read_text())
+    if report.get("passed") is not True or report.get("release_id") != metadata["model_version"]:
+        raise ValueError("Model release failed approval or version check")
+    expected = report["files"]
+    files = {p.name for p in directory.iterdir() if p.is_file() and p.name != "model-gate.json"}
+    if set(expected) != files:
+        raise ValueError("Model bundle files differ from release gate")
+    for name in files:
+        if hashlib.sha256((directory / name).read_bytes()).hexdigest() != expected[name]:
+            raise ValueError(f"Model bundle checksum mismatch: {name}")
 
 
 PREDICTOR = load_predictor()
@@ -70,7 +91,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - required HTTP handler name
         if self.path == "/health":
-            self.send_json(200, {"status": "ok"})
+            health = {"status": "ok"}
+            if os.getenv("MODEL_GATE_REQUIRED") == "1":
+                health["model_version"] = PREDICTOR.metadata["model_version"]
+            self.send_json(200, health)
         else:
             self.send_json(404, {"error": "not found"})
 
@@ -92,7 +116,11 @@ class Handler(BaseHTTPRequestHandler):
                 "operating_mode",
                 parameters.get("operating_mode"),
             )
-            predictions.append(PREDICTOR.predict(application, operating_mode))
+            application, omitted = project_front_facade(application, PREDICTOR.transformer)
+            prediction = PREDICTOR.predict(application, operating_mode)
+            if omitted:
+                prediction["front_facade_omitted"] = True
+            predictions.append(prediction)
 
         self.send_json(200, {"predictions": predictions})
 

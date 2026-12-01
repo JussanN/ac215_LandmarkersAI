@@ -82,3 +82,7 @@ model-deploy/config.env
 **/application_default_credentials.json
 # Explicitly ignore the repository-root .env file.
 /.env
+
+# Temporary files created by the GitHub Google authentication actions.
+gha-creds-*.json
+gha-kubeconfig-*

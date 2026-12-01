@@ -1,0 +1,28 @@
+name: MS5 Google Cloud identity
+description: Exchange GitHub OIDC for the deploy account and optionally connect to GKE.
+inputs:
+  cluster:
+    description: Also prepare kubectl access to the MS5 GKE cluster.
+    default: 'false'
+    required: false
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        : "${GCP_PROJECT:?Set the GCP_PROJECT repository variable}"
+        : "${GCP_WIF_PROVIDER:?Set the GCP_WIF_PROVIDER repository variable}"
+        : "${GCP_DEPLOY_SA:?Set the GCP_DEPLOY_SA repository variable}"
+    - uses: google-github-actions/auth@v3
+      with:
+        project_id: ${{ env.GCP_PROJECT }}
+        workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+        service_account: ${{ env.GCP_DEPLOY_SA }}
+    - uses: google-github-actions/setup-gcloud@v3
+    - if: inputs.cluster == 'true'
+      uses: google-github-actions/get-gke-credentials@v3
+      with:
+        project_id: ${{ env.GCP_PROJECT }}
+        cluster_name: ${{ env.GKE_CLUSTER }}
+        location: ${{ env.GKE_LOCATION }}
+        use_dns_based_endpoint: true

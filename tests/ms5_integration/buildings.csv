@@ -1,0 +1,2 @@
+bbl_normalized,borough_normalized,block_normalized,lot_normalized,is_individual_landmark,is_historic_district,is_scenic_landmark,designation_types,designation_names
+1005200040,MANHATTAN,520,40,False,True,False,HISTORIC_DISTRICT,Integration fixture district

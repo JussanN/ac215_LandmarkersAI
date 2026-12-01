@@ -151,3 +151,26 @@ class ModelFeatureTransformer:
             schema_version=values["schema_version"],
             categorical_values=values.get("categorical_values", {}),
         )
+
+
+def project_front_facade(application: dict, schema: ModelFeatureTransformer) -> tuple[dict, bool]:
+    """Apply the MS4 projection only to its known, untrained facade token."""
+    column = "feature_work_tokens"
+    front = "facade_locations_front_facade"
+    value = application.get(column)
+    if not isinstance(value, str):
+        return application, False
+    tokens = [token.strip() for token in value.split(";") if token.strip()]
+    if front not in tokens:
+        return application, False
+    if (
+        schema.schema_version != "1.0.0"
+        or schema.work_token_column != column
+        or front in schema.work_tokens
+        or front in schema.model_features
+    ):
+        return application, False
+    remaining = [token for token in tokens if token != front]
+    if not remaining or set(remaining).difference(schema.work_tokens):
+        return application, False
+    return {**application, column: "; ".join(remaining)}, True

@@ -40,3 +40,7 @@ credentials/
 ml-workflow/config.env
 # Exclude developer settings for the model deployment workflow.
 model-deploy/config.env
+
+# Temporary files created by the GitHub Google authentication actions.
+gha-creds-*.json
+gha-kubeconfig-*

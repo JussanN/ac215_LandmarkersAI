@@ -1,0 +1,214 @@
+name: MS5 test and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * *'
+  repository_dispatch:
+    types: [ms5-data-ready]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep one main release in flight, including model and manifest publication.
+concurrency:
+  group: ms5-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+  GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
+  GKE_CLUSTER: ${{ vars.GKE_CLUSTER }}
+  GKE_LOCATION: ${{ vars.GKE_LOCATION }}
+  GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
+  PREPARED_DATA_URI: ${{ vars.PREPARED_DATA_URI }}
+  MODEL_RELEASE_ROOT: ${{ vars.MODEL_RELEASE_ROOT }}
+  IMAGE_PREFIX: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/${{ vars.GAR_REPOSITORY }}
+
+jobs:
+  unit:
+    name: Container tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [research-desk, orchestrator, property-resolver, rag-service, classifier, trainer, data-runner]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image and run its offline suites
+        env:
+          SERVICE_NAME: ${{ matrix.service }}
+          IMAGE_PREFIX: ms5-local
+        run: bash scripts/ms5_ci/image.sh "$SERVICE_NAME"
+
+  coverage:
+    name: Backend line coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/ms5_coverage/requirements.txt
+      - run: python -m pip install -r scripts/ms5_coverage/requirements.txt
+      - run: bash scripts/ms5_coverage/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-line-coverage-${{ github.run_attempt }}
+          path: var/ms5/coverage/
+          if-no-files-found: warn
+
+  integration:
+    name: Public API integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Kubernetes deployment configuration
+        run: python3 -m unittest discover -s deploy/ms5 -v
+      - run: bash scripts/ms5_integration/run.sh
+
+  checks:
+    name: MS5 required checks
+    needs: [unit, coverage, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          UNIT: ${{ needs.unit.result }}
+          COVERAGE: ${{ needs.coverage.result }}
+          INTEGRATION: ${{ needs.integration.result }}
+        run: '[[ $UNIT == success && $COVERAGE == success && $INTEGRATION == success ]]'
+
+  plan:
+    name: Check committed code and source data generations
+    needs: checks
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, id-token: write}
+    outputs:
+      release: ${{ steps.decision.outputs.release }}
+      identity: ${{ steps.decision.outputs.identity }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ms5-cloud
+        with: {cluster: 'true'}
+      - id: decision
+        run: bash scripts/ms5_ci/plan.sh
+      - id: release
+        if: steps.decision.outputs.release == 'true'
+        run: echo "tag=${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - if: steps.decision.outputs.release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms5-training-input-${{ steps.release.outputs.tag }}
+          path: var/ms5/model-source.json
+          if-no-files-found: error
+
+  train:
+    name: Train and validate pathway classifier
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions: {contents: read, id-token: write}
+    env:
+      RELEASE_ID: ${{ needs.plan.outputs.tag }}
+      ACCEPTED_INPUT: ${{ needs.plan.outputs.identity }}
+    outputs:
+      model_uri: ${{ steps.approved.outputs.model_uri }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ms5-cloud
+      - uses: actions/download-artifact@v4
+        with:
+          name: ms5-training-input-${{ needs.plan.outputs.tag }}
+          path: var/ms5/
+      - name: Verify the input snapshot from the release decision
+        run: printf '%s  %s\n' "${ACCEPTED_INPUT#*:}" var/ms5/model-source.json | sha256sum --check -
+      - run: bash scripts/ms5_ml/train-release.sh --train-only
+      - name: Refresh cloud credentials after training
+        uses: ./.github/actions/ms5-cloud
+      - run: bash scripts/ms5_ml/train-release.sh --publish-only
+      - id: approved
+        run: |
+          : "${MODEL_URI:?Model training must export an approved bundle URI}"
+          echo "model_uri=$MODEL_URI" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-gate-${{ github.run_attempt }}
+          path: |
+            var/ms5/model-gate.json
+            var/ms5/model-uri.txt
+          if-no-files-found: warn
+
+  publish:
+    name: Publish tested image (${{ matrix.service }})
+    needs: [plan, train]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions: {contents: read, id-token: write}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [research-desk, orchestrator, property-resolver, rag-service, classifier]
+    env:
+      IMAGE_TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          SERVICE_NAME: ${{ matrix.service }}
+        run: bash scripts/ms5_ci/image.sh "$SERVICE_NAME"
+      - uses: ./.github/actions/ms5-cloud
+      - run: gcloud auth configure-docker "${GCP_REGION:?}-docker.pkg.dev" --quiet
+      - env:
+          SERVICE_NAME: ${{ matrix.service }}
+        run: docker push "$IMAGE_PREFIX/$SERVICE_NAME:$IMAGE_TAG"
+
+  deploy:
+    name: Roll out and verify the public service
+    needs: [plan, train, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions: {contents: read, id-token: write}
+    env:
+      MODEL_URI: ${{ needs.train.outputs.model_uri }}
+      IMAGE_TAG: ${{ needs.plan.outputs.tag }}
+      ACCEPTED_INPUT: ${{ needs.plan.outputs.identity }}
+      LIVE_CONFIG_JSON: ${{ vars.LIVE_CONFIG_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ms5-cloud
+        with: {cluster: 'true'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ms5-training-input-${{ needs.plan.outputs.tag }}
+          path: var/ms5/
+      - name: Apply release and exercise the public app
+        run: |
+          current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ $current != "$GITHUB_SHA" ]]; then
+            echo 'A newer commit is on main. Its workflow owns the next rollout.'
+            exit 0
+          fi
+          printf '%s  %s\n' "${ACCEPTED_INPUT#*:}" var/ms5/model-source.json | sha256sum --check -
+          bash deploy/ms5/rollout.sh
+          kubectl -n landmarkers-ms5 annotate deployment classifier \
+            "ms5.ac215.io/accepted-input=${ACCEPTED_INPUT:?}" --overwrite
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-rollout-${{ github.run_attempt }}
+          path: var/ms5/evidence/
+          if-no-files-found: warn
