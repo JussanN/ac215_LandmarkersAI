@@ -34,16 +34,20 @@ CODE_LABEL = "org.landmarkersai.rag-handoff.code-sha256"
 SELECTION_LABEL = "org.landmarkersai.rag-handoff.selection"
 SOURCE_PATHS = [  # These files determine the restored-index runtime in the image.
     # Track the build instructions and project dependencies in the image fingerprint.
-    "services/rag_service/Dockerfile", "services/rag_service/pyproject.toml",
+    "services/rag_service/Dockerfile",
+    "services/rag_service/pyproject.toml",
     # Include the exact dependency resolution and HTTP service entrypoint.
-    "services/rag_service/uv.lock", "services/rag_service/src/app.py",
+    "services/rag_service/uv.lock",
+    "services/rag_service/src/app.py",
     # Include retrieval and configuration because both affect serving behavior.
-    "services/rag_service/src/vector_db.py", "services/rag_service/src/config.py",
+    "services/rag_service/src/vector_db.py",
+    "services/rag_service/src/config.py",
     # Include restoration and indexing because both define how the snapshot is consumed.
-    "services/rag_service/src/rag_restore.py", "services/rag_service/src/rag_index.py",
+    "services/rag_service/src/rag_restore.py",
+    "services/rag_service/src/rag_index.py",
     # Include cloud publication code in the source identity.
     "services/rag_service/src/rag_cloud.py",
-# Finish constructing SOURCE_PATHS.
+    # Finish constructing SOURCE_PATHS.
 ]
 
 
@@ -131,9 +135,9 @@ def load_state(repo):
         raise HandoffError("Run init for this checkout first.")
     # For state, read structured evidence from path.
     state = read_json(path)
-    # Detect the case reported as “This session belongs to another checkout; do not copy session.json between checkouts”.
+    # Detect the case reported as “This session belongs to another checkout; do not copy session.json between checkouts”.  # noqa: E501
     if state.get("repository") != str(Path(repo).resolve()):
-        # Stop this operation and report This session belongs to another checkout; do not copy session.json between checkouts.
+        # Stop this operation and report This session belongs to another checkout; do not copy session.json between checkouts.  # noqa: E501
         raise HandoffError("This session belongs to another checkout; do not copy session.json between checkouts.")
     # Return the result of state.
     return state
@@ -163,7 +167,9 @@ def initialize(repo, args):
             # Detect the case reported as “Existing session uses”.
             if value is not None and value != state[key]:
                 # Stop this operation and report Existing session uses.
-                raise HandoffError(f"Existing session uses {key}={state[key]}; use a separate checkout for another configuration.")
+                raise HandoffError(
+                    f"Existing session uses {key}={state[key]}; use a separate checkout for another configuration."
+                )
         # Process each key from ('adc_file', 'cache_dir').
         for key in ("adc_file", "cache_dir"):
             # For value, call getattr with args.
@@ -185,29 +191,43 @@ def initialize(repo, args):
     owner = hashlib.sha256(str(repo).encode()).hexdigest()[:12]  # Isolate Docker resources by checkout path.
     # For runtime, resolve the relative path repo / 'var/rag-handoff'.
     runtime = repo / "var/rag-handoff"
-    # For state, assemble fields schema_version, session_id, created_utc, repository, owner, work_dir, cache_dir, adc_file, proj.
+    # For state, assemble fields schema_version, session_id, created_utc, repository, owner, work_dir, cache_dir, adc_file, proj.  # noqa: E501
     state = {
         # Supply schema version in the structured record that encloses this entry.
-        "schema_version": 1, "session_id": stamp("handoff"), "created_utc": utc_now(),
+        "schema_version": 1,
+        "session_id": stamp("handoff"),
+        "created_utc": utc_now(),
         # Supply repository in the structured record that encloses this entry.
-        "repository": str(repo), "owner": owner, "work_dir": str(runtime / "work"),
+        "repository": str(repo),
+        "owner": owner,
+        "work_dir": str(runtime / "work"),
         # Supply cache dir in the structured record that encloses this entry.
-        "cache_dir": str(Path(args.cache_dir or os.getenv("RAG_CACHE_DIR", str(repo / "var/rag-model-cache"))).expanduser().resolve()),
+        "cache_dir": str(
+            Path(args.cache_dir or os.getenv("RAG_CACHE_DIR", str(repo / "var/rag-model-cache"))).expanduser().resolve()
+        ),
         # Supply adc file in the structured record that encloses this entry.
-        "adc_file": str(Path(args.adc_file or os.getenv("RAG_ADC_FILE", "~/.config/gcloud/application_default_credentials.json")).expanduser().resolve()),
+        "adc_file": str(
+            Path(args.adc_file or os.getenv("RAG_ADC_FILE", "~/.config/gcloud/application_default_credentials.json"))
+            .expanduser()
+            .resolve()
+        ),
         # Supply project in the structured record that encloses this entry.
-        "project": args.project or "apcomp-215-508000", "host_port": port, "container_port": 8001,
+        "project": args.project or "apcomp-215-508000",
+        "host_port": port,
+        "container_port": 8001,
         # Supply network in the structured record that encloses this entry.
-        "network": f"landmarkers-rag-{owner}", "container": f"landmarkers-rag-{owner}",
+        "network": f"landmarkers-rag-{owner}",
+        "container": f"landmarkers-rag-{owner}",
         # Supply network alias in the structured record that encloses this entry.
-        "network_alias": "rag_handoff", "base_url": f"http://127.0.0.1:{port}",
+        "network_alias": "rag_handoff",
+        "base_url": f"http://127.0.0.1:{port}",
         # Supply image tag in the structured record that encloses this entry.
         "image_tag": f"landmarkers-rag-handoff:{owner}",
         # Supply generation model in the structured record that encloses this entry.
         "generation_model": os.getenv("GENERATIVE_MODEL", "gemini-3.1-flash-lite"),
         # Supply generation location in the structured record that encloses this entry.
         "generation_location": os.getenv("GCP_LOCATION", "global"),
-    # Finish constructing state.
+        # Finish constructing state.
     }
     # Create the destination directory Path(state['work_dir']).
     Path(state["work_dir"]).mkdir(parents=True, exist_ok=True)
@@ -215,14 +235,26 @@ def initialize(repo, args):
     Path(state["cache_dir"]).mkdir(parents=True, exist_ok=True)
     save_state(repo, state)  # Store only the ADC path; credentials are never read or copied by this helper.
     # Display the current command’s result.
-    print(json.dumps({"status": "INITIALIZED", "state": str(state_path(repo)), "adc_file": state["adc_file"], "base_url": state["base_url"]}, indent=2))
+    print(
+        json.dumps(
+            {
+                "status": "INITIALIZED",
+                "state": str(state_path(repo)),
+                "adc_file": state["adc_file"],
+                "base_url": state["base_url"],
+            },
+            indent=2,
+        )
+    )
     # Return the result of state.
     return state
 
 
 # Capture the result of an external command and optionally persist its diagnostics.
 def run_command(command, log=None, check=True):
-    result = subprocess.run(command, text=True, capture_output=True)  # Arguments remain literal; no shell interpolation occurs.
+    result = subprocess.run(
+        command, text=True, capture_output=True
+    )  # Arguments remain literal; no shell interpolation occurs.
     # Select this path when log.
     if log:
         # Create the destination directory Path(log).parent.
@@ -241,7 +273,9 @@ def run_command(command, log=None, check=True):
 
 # Read the identity and metadata for the named Docker object.
 def inspect_docker(kind, name):
-    result = run_command(["docker", kind, "inspect", name], check=False)  # Capture inspection output without printing container environment values.
+    result = run_command(
+        ["docker", kind, "inspect", name], check=False
+    )  # Capture inspection output without printing container environment values.
     # Select this path when result.returncode.
     if result.returncode:
         # For message, call result.stderr.lower to complete this step.
@@ -259,7 +293,13 @@ def inspect_docker(kind, name):
 # Require the restored build, data version and measured counts to match the expected index.
 def validate_index_metadata(index):
     # For expected, assemble fields status, data_version, index_build_id, collection, counts.
-    expected = {"status": "complete", "data_version": DATA_VERSION, "index_build_id": BUILD_ID, "collection": "nyc_landmarks", "counts": EXPECTED_COUNTS}
+    expected = {
+        "status": "complete",
+        "data_version": DATA_VERSION,
+        "index_build_id": BUILD_ID,
+        "collection": "nyc_landmarks",
+        "counts": EXPECTED_COUNTS,
+    }
     # Detect the case reported as “Producer metadata is not the selected completed 21,127-record index”.
     if any(index.get(key) != value for key, value in expected.items()):
         # Stop this operation and report Producer metadata is not the selected completed 21,127-record index.
@@ -273,7 +313,10 @@ def validate_index_metadata(index):
         # Stop this operation and report Producer metadata does not identify the selected v3 DVC revision.
         raise HandoffError("Producer metadata does not identify the selected v3 DVC revision.")
     # Detect the case reported as “Producer source hashes do not match the selected permits and rules”.
-    if inputs.get("permits", {}).get("md5") != "dd613d91b845aa4ff0f4d8b7f0f1a8d9" or inputs.get("rules", {}).get("md5") != "4d59c4d4e7abad7db7d182219687c3a3":
+    if (
+        inputs.get("permits", {}).get("md5") != "dd613d91b845aa4ff0f4d8b7f0f1a8d9"
+        or inputs.get("rules", {}).get("md5") != "4d59c4d4e7abad7db7d182219687c3a3"
+    ):
         # Stop this operation and report Producer source hashes do not match the selected permits and rules.
         raise HandoffError("Producer source hashes do not match the selected permits and rules.")
 
@@ -297,16 +340,23 @@ def copy_producer(source, destination):
         # Stop this operation and report Snapshot SHA-256 does not match the previously verified published artifact.
         raise HandoffError("Snapshot SHA-256 does not match the previously verified published artifact.")
     # Detect the case reported as “Snapshot size or archived-manifest identity does not match snapshot.json”.
-    if archive.stat().st_size != snapshot.get("bytes") or file_sha256(index_path) != snapshot.get("index_manifest_sha256"):
+    if archive.stat().st_size != snapshot.get("bytes") or file_sha256(index_path) != snapshot.get(
+        "index_manifest_sha256"
+    ):
         # Stop this operation and report Snapshot size or archived-manifest identity does not match snapshot.json.
         raise HandoffError("Snapshot size or archived-manifest identity does not match snapshot.json.")
     # Detect the case reported as “The producer snapshot lacks the expected successful restoration record”.
-    if snapshot.get("verification", {}).get("status") != "verified" or snapshot["verification"].get("counts") != EXPECTED_COUNTS:
+    if (
+        snapshot.get("verification", {}).get("status") != "verified"
+        or snapshot["verification"].get("counts") != EXPECTED_COUNTS
+    ):
         # Stop this operation and report The producer snapshot lacks the expected successful restoration record.
         raise HandoffError("The producer snapshot lacks the expected successful restoration record.")
     # Process each relative from ('index/manifest.json', 'snapshot.json', 'chroma.tar.gz').
     for relative in ("index/manifest.json", "snapshot.json", "chroma.tar.gz"):
-        target = destination / relative  # Only these three immutable producer inputs enter the new publication workspace.
+        target = (
+            destination / relative
+        )  # Only these three immutable producer inputs enter the new publication workspace.
         # Create the destination directory target.parent.
         target.parent.mkdir(parents=True, exist_ok=True)
         # Select this path when target.exists().
@@ -358,9 +408,14 @@ class Handoff:
         image = inspect_docker("image", self.state["image_id"])
         # For labels, use (image or {}).get('Config', {}).get('Labels') or {}.
         labels = (image or {}).get("Config", {}).get("Labels") or {}
-        # Detect the case reported as “Recorded Docker image is absent or its ownership/source labels differ; run build”.
-        if not image or image.get("Id") != self.state["image_id"] or labels.get(OWNER_LABEL) != self.state["owner"] or labels.get(CODE_LABEL) != digest:
-            # Stop this operation and report Recorded Docker image is absent or its ownership/source labels differ; run build.
+        # Detect the case reported as “Recorded Docker image is absent or its ownership/source labels differ; run build”.  # noqa: E501
+        if (
+            not image
+            or image.get("Id") != self.state["image_id"]
+            or labels.get(OWNER_LABEL) != self.state["owner"]
+            or labels.get(CODE_LABEL) != digest
+        ):
+            # Stop this operation and report Recorded Docker image is absent or its ownership/source labels differ; run build.  # noqa: E501
             raise HandoffError("Recorded Docker image is absent or its ownership/source labels differ; run build.")
         # Return the result of image['Id'].
         return image["Id"]
@@ -375,8 +430,23 @@ class Handoff:
         directory = self.evidence_dir("build")
         # Display Building the locked RAG image; build log:.
         print(f"Building the locked RAG image; build log: {directory / 'build.log'}", flush=True)
-        # Run ['docker', 'build', '--label', f"{OWNER_LABEL}={self.state['owner']}", '… using the handoff command wrapper.
-        run_command(["docker", "build", "--label", f"{OWNER_LABEL}={self.state['owner']}", "--label", f"{CODE_LABEL}={digest}", "-t", self.state["image_tag"], "-f", str(self.repo / "services/rag_service/Dockerfile"), str(self.repo)], directory / "build.log")
+        # Run ['docker', 'build', '--label', f"{OWNER_LABEL}={self.state['owner']}", '… using the handoff command wrapper.  # noqa: E501
+        run_command(
+            [
+                "docker",
+                "build",
+                "--label",
+                f"{OWNER_LABEL}={self.state['owner']}",
+                "--label",
+                f"{CODE_LABEL}={digest}",
+                "-t",
+                self.state["image_tag"],
+                "-f",
+                str(self.repo / "services/rag_service/Dockerfile"),
+                str(self.repo),
+            ],
+            directory / "build.log",
+        )
         # Detect the case reported as “Source changed while Docker was building; repeat build with stable files”.
         if source_hashes(self.repo) != hashes:
             # Stop this operation and report Source changed while Docker was building; repeat build with stable files.
@@ -388,12 +458,17 @@ class Handoff:
             # Stop this operation and report Docker did not retain the built image.
             raise HandoffError("Docker did not retain the built image.")
         # Merge the new values into self.state.
-        self.state.update(image_id=image["Id"], image_code_sha256=digest, image_source_hashes=hashes, last_build_dir=str(directory))
+        self.state.update(
+            image_id=image["Id"], image_code_sha256=digest, image_source_hashes=hashes, last_build_dir=str(directory)
+        )
         # Persist the updated selection before leaving this step.
         self.save()
         self.require_image()  # Check the actual stored image labels before reporting a successful build.
         # Write the structured record to directory / 'build.json'.
-        write_json(directory / "build.json", {"status": "BUILT", "image_id": image["Id"], "source_sha256": digest, "source_hashes": hashes})
+        write_json(
+            directory / "build.json",
+            {"status": "BUILT", "image_id": image["Id"], "source_sha256": digest, "source_hashes": hashes},
+        )
         # Display the current command’s result.
         print(json.dumps({"status": "BUILT", "image_id": image["Id"]}, indent=2))
 
@@ -404,16 +479,35 @@ class Handoff:
         # Check that the requested mount source already exists.
         if not adc.is_file():
             # Give the operator the missing credential path so they can correct it.
-            raise HandoffError(f"Existing user ADC file is required at {adc}; authenticate using your authorized account.")
+            raise HandoffError(
+                f"Existing user ADC file is required at {adc}; authenticate using your authorized account."
+            )
         options = ["--user", f"{os.getuid()}:{os.getgid()}"]  # Keep newly restored files owned by the host user.
-        # Keep embedded Chroma local, direct cloud calls to the project and model in state, and point Google clients to the mounted credential file.
-        environment = {"HOME": "/tmp/rag-home", "UV_CACHE_DIR": "/tmp/uv-cache", "USER": "rag", "LOGNAME": "rag", "PYTHONUNBUFFERED": "1", "GOOGLE_APPLICATION_CREDENTIALS": "/credentials/adc.json", "RAG_GCP_PROJECT": self.state["project"], "GCP_PROJECT": self.state["project"], "RAG_WORK_DIR": "/work", "GCP_LOCATION": self.state["generation_location"], "GENERATIVE_MODEL": self.state["generation_model"], "CHROMA_SERVER_HOST": ""}
+        # Keep embedded Chroma local, direct cloud calls to the project and model in state, and point Google clients to the mounted credential file.  # noqa: E501
+        environment = {
+            "HOME": "/tmp/rag-home",
+            "UV_CACHE_DIR": "/tmp/uv-cache",
+            "USER": "rag",
+            "LOGNAME": "rag",
+            "PYTHONUNBUFFERED": "1",
+            "GOOGLE_APPLICATION_CREDENTIALS": "/credentials/adc.json",
+            "RAG_GCP_PROJECT": self.state["project"],
+            "GCP_PROJECT": self.state["project"],
+            "RAG_WORK_DIR": "/work",
+            "GCP_LOCATION": self.state["generation_location"],
+            "GENERATIVE_MODEL": self.state["generation_model"],
+            "CHROMA_SERVER_HOST": "",
+        }
         # Translate each environment setting into Docker’s argument-list form.
         for key, value in environment.items():
             # Send the setting as one argument so its value is preserved.
             options += ["--env", f"{key}={value}"]
         # Mount the writable work and cache directories and the read-only credential file.
-        for source, target, readonly in ((self.state["work_dir"], "/work", False), (self.state["cache_dir"], "/tmp/rag-home/.cache/chroma", False), (str(adc), "/credentials/adc.json", True)):
+        for source, target, readonly in (
+            (self.state["work_dir"], "/work", False),
+            (self.state["cache_dir"], "/tmp/rag-home/.cache/chroma", False),
+            (str(adc), "/credentials/adc.json", True),
+        ):
             # Reject a source path containing the separator interpreted by Docker’s --mount parser.
             if "," in source:
                 # Explain which path syntax this wrapper cannot safely express.
@@ -433,18 +527,28 @@ class Handoff:
         for key, value in (extra_env or {}).items():
             # Update options using ['--env', f'{key}={value}'].
             options += ["--env", f"{key}={value}"]
-        # Return the result of run_command(['docker', 'run', '--rm', '--label', f"{OWNER_LABEL}={self.state['owner']}"] + options +….
-        return run_command(["docker", "run", "--rm", "--label", f"{OWNER_LABEL}={self.state['owner']}"] + options + [image, "uv", "run", "--no-sync", "python", "-m", module] + arguments, log)
+        # Return the result of run_command(['docker', 'run', '--rm', '--label', f"{OWNER_LABEL}={self.state['owner']}"] + options +….  # noqa: E501
+        return run_command(
+            ["docker", "run", "--rm", "--label", f"{OWNER_LABEL}={self.state['owner']}"]
+            + options
+            + [image, "uv", "run", "--no-sync", "python", "-m", module]
+            + arguments,
+            log,
+        )
 
     # Upload the selected producer run and verify the published artifact.
     def publish(self, source_run_dir=None):
         # Verify that the expected image is available before continuing.
         self.require_image()
-        # For source, use Path(source_run_dir) if source_run_dir else self.repo / 'services/rag_service/chroma_db/runs' / BUILD_ID.
-        source = Path(source_run_dir) if source_run_dir else self.repo / "services/rag_service/chroma_db/runs" / BUILD_ID
+        # For source, use Path(source_run_dir) if source_run_dir else self.repo / 'services/rag_service/chroma_db/runs' / BUILD_ID.  # noqa: E501
+        source = (
+            Path(source_run_dir) if source_run_dir else self.repo / "services/rag_service/chroma_db/runs" / BUILD_ID
+        )
         # For destination, resolve the relative path Path(self.state['work_dir']) / 'runs' / BUILD_ID.
         destination = Path(self.state["work_dir"]) / "runs" / BUILD_ID
-        copy_producer(source, destination)  # Copy before publication, keeping the previous shared-bucket receipt intact.
+        copy_producer(
+            source, destination
+        )  # Copy before publication, keeping the previous shared-bucket receipt intact.
         # For self.state['last_publish_dir'], call str with destination.
         self.state["last_publish_dir"] = str(destination)
         # For directory, call self.evidence_dir with 'publish'.
@@ -454,11 +558,18 @@ class Handoff:
         # Persist the updated selection before leaving this step.
         self.save()
         # Run the src.rag_index operation in the verified image.
-        self.tool("src.rag_index", ["publish", "--run-id", BUILD_ID], directory / "publish.log", {"RAG_OUTPUT_URI": OUTPUT_URI})
+        self.tool(
+            "src.rag_index",
+            ["publish", "--run-id", BUILD_ID],
+            directory / "publish.log",
+            {"RAG_OUTPUT_URI": OUTPUT_URI},
+        )
         # For receipt, read structured evidence from destination / 'upload-receipt.json'.
         receipt = read_json(destination / "upload-receipt.json")
         # Detect the case reported as “Publication did not produce a receipt for the selected new bucket”.
-        if receipt.get("status") != "PUBLISHED" or not receipt.get("snapshot", {}).get("uri", "").startswith(OUTPUT_URI + "/"):
+        if receipt.get("status") != "PUBLISHED" or not receipt.get("snapshot", {}).get("uri", "").startswith(
+            OUTPUT_URI + "/"
+        ):
             # Stop this operation and report Publication did not produce a receipt for the selected new bucket.
             raise HandoffError("Publication did not produce a receipt for the selected new bucket.")
         # Merge the new values into self.state.
@@ -477,7 +588,16 @@ class Handoff:
         # Persist the updated selection before leaving this step.
         self.save()
         # Display the current command’s result.
-        print(json.dumps({"status": "REMOTE_VERIFIED", "manifest": self.state["manifest"], "receipt": str(destination / "upload-receipt.json")}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "status": "REMOTE_VERIFIED",
+                    "manifest": self.state["manifest"],
+                    "receipt": str(destination / "upload-receipt.json"),
+                },
+                indent=2,
+            )
+        )
 
     # Create a new consumer copy from the pinned snapshot and verify its index.
     def restore(self, manifest_uri=None, manifest_generation=None):
@@ -489,9 +609,9 @@ class Handoff:
         if manifest_generation is not None:
             # For manifest['generation'], use manifest_generation.
             manifest["generation"] = manifest_generation
-        # Detect the case reported as “Supply the selected new-bucket manifest URI under gs://landmarkersai/rag-indexes/”.
+        # Detect the case reported as “Supply the selected new-bucket manifest URI under gs://landmarkersai/rag-indexes/”.  # noqa: E501
         if not manifest.get("uri", "").startswith(OUTPUT_URI + "/"):
-            # Stop this operation and report Supply the selected new-bucket manifest URI under gs://landmarkersai/rag-indexes/.
+            # Stop this operation and report Supply the selected new-bucket manifest URI under gs://landmarkersai/rag-indexes/.  # noqa: E501
             raise HandoffError("Supply the selected new-bucket manifest URI under gs://landmarkersai/rag-indexes/.")
         consumer = stamp("consumer")  # Every invocation restores independently; no existing consumer is overwritten.
         # For directory, call self.evidence_dir with 'restore'.
@@ -499,7 +619,14 @@ class Handoff:
         # For host, resolve the relative path Path(self.state['work_dir']) / 'consumers' / consumer.
         host = Path(self.state["work_dir"]) / "consumers" / consumer
         # For arguments, group '--manifest-uri', manifest['uri'], '--output-dir', f'/work/consumers/{consumer}'.
-        arguments = ["--manifest-uri", manifest["uri"], "--output-dir", f"/work/consumers/{consumer}", "--project", self.state["project"]]
+        arguments = [
+            "--manifest-uri",
+            manifest["uri"],
+            "--output-dir",
+            f"/work/consumers/{consumer}",
+            "--project",
+            self.state["project"],
+        ]
         # Select this path when manifest.get('generation') is not None.
         if manifest.get("generation") is not None:
             # Detect the case reported as “Manifest generation must be a positive integer”.
@@ -513,50 +640,105 @@ class Handoff:
         # For receipt, read structured evidence from host / 'restore-receipt.json'.
         receipt = read_json(host / "restore-receipt.json")
         # Detect the case reported as “Restoration receipt does not identify the selected new-bucket snapshot”.
-        if receipt.get("status") != "RESTORED" or receipt.get("data_version") != DATA_VERSION or receipt.get("index_build_id") != BUILD_ID or receipt.get("expected_counts") != EXPECTED_COUNTS or receipt.get("snapshot", {}).get("sha256") != EXPECTED_SHA256 or not receipt["snapshot"].get("uri", "").startswith(OUTPUT_URI + "/"):
+        if (
+            receipt.get("status") != "RESTORED"
+            or receipt.get("data_version") != DATA_VERSION
+            or receipt.get("index_build_id") != BUILD_ID
+            or receipt.get("expected_counts") != EXPECTED_COUNTS
+            or receipt.get("snapshot", {}).get("sha256") != EXPECTED_SHA256
+            or not receipt["snapshot"].get("uri", "").startswith(OUTPUT_URI + "/")
+        ):
             # Stop this operation and report Restoration receipt does not identify the selected new-bucket snapshot.
             raise HandoffError("Restoration receipt does not identify the selected new-bucket snapshot.")
         # For result, run the src.rag_index operation in the verified image.
-        result = self.tool("src.rag_index", ["verify", "--index-dir", f"/work/consumers/{consumer}/index", "--query", "window repairs"], directory / "index-verification.log")
+        result = self.tool(
+            "src.rag_index",
+            ["verify", "--index-dir", f"/work/consumers/{consumer}/index", "--query", "window repairs"],
+            directory / "index-verification.log",
+        )
         # For verification, decode the serialized JSON into fields the caller can inspect.
         verification = json.loads(result.stdout)
-        write_json(directory / "index-verification.json", verification)  # Preserve actual observations even if they fail the expected-result comparison.
+        write_json(
+            directory / "index-verification.json", verification
+        )  # Preserve actual observations even if they fail the expected-result comparison.
         # Detect the case reported as “Restored database verification did not confirm the expected counts”.
-        if verification.get("status") != "verified" or verification.get("data_version") != DATA_VERSION or verification.get("counts") != EXPECTED_COUNTS:
+        if (
+            verification.get("status") != "verified"
+            or verification.get("data_version") != DATA_VERSION
+            or verification.get("counts") != EXPECTED_COUNTS
+        ):
             # Stop this operation and report Restored database verification did not confirm the expected counts.
             raise HandoffError("Restored database verification did not confirm the expected counts.")
-        # Detect the case reported as “Restored database query did not reproduce the selected snapshot's saved rule and permit IDs”.
+        # Detect the case reported as “Restored database query did not reproduce the selected snapshot's saved rule and permit IDs”.  # noqa: E501
         if verification.get("query") != "window repairs" or verification.get("retrieved_ids") != EXPECTED_RETRIEVED_IDS:
-            # Stop this operation and report Restored database query did not reproduce the selected snapshot's saved rule and permit IDs.
-            raise HandoffError("Restored database query did not reproduce the selected snapshot's saved rule and permit IDs.")
+            # Stop this operation and report Restored database query did not reproduce the selected snapshot's saved rule and permit IDs.  # noqa: E501
+            raise HandoffError(
+                "Restored database query did not reproduce the selected snapshot's saved rule and permit IDs."
+            )
         # Merge the new values into self.state.
-        self.state.update(consumer_id=consumer, restore_receipt=str(host / "restore-receipt.json"), verification_file=str(directory / "index-verification.json"), manifest=receipt["manifest"], snapshot=receipt["snapshot"], restore_status="VERIFIED")
+        self.state.update(
+            consumer_id=consumer,
+            restore_receipt=str(host / "restore-receipt.json"),
+            verification_file=str(directory / "index-verification.json"),
+            manifest=receipt["manifest"],
+            snapshot=receipt["snapshot"],
+            restore_status="VERIFIED",
+        )
         # For self.state['service_status'], use 'RESTORED_NOT_SERVING'.
         self.state["service_status"] = "RESTORED_NOT_SERVING"
-        self.state.pop("last_check_dir", None)  # An old HTTP success cannot establish that this new consumer is serving.
+        self.state.pop(
+            "last_check_dir", None
+        )  # An old HTTP success cannot establish that this new consumer is serving.
         # Call self.state.pop with 'last_check_image_id'.
         self.state.pop("last_check_image_id", None)
         self.save()  # Select the consumer only after both restoration and a real database query succeed.
         # Display the current command’s result.
-        print(json.dumps({"status": "CONSUMER_VERIFIED", "consumer_id": consumer, "restore_receipt": self.state["restore_receipt"], "manifest": receipt["manifest"]}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "status": "CONSUMER_VERIFIED",
+                    "consumer_id": consumer,
+                    "restore_receipt": self.state["restore_receipt"],
+                    "manifest": receipt["manifest"],
+                },
+                indent=2,
+            )
+        )
 
     # Fingerprint the chosen artifact and service configuration for container comparison.
     def selection_hash(self):
         # For keys, group 'consumer_id', 'manifest', 'image_id', 'project'.
-        keys = ("consumer_id", "manifest", "image_id", "project", "generation_model", "generation_location", "host_port", "work_dir", "cache_dir", "adc_file")
+        keys = (
+            "consumer_id",
+            "manifest",
+            "image_id",
+            "project",
+            "generation_model",
+            "generation_location",
+            "host_port",
+            "work_dir",
+            "cache_dir",
+            "adc_file",
+        )
         # Return the result of json_hash({key: self.state.get(key) for key in keys}).
         return json_hash({key: self.state.get(key) for key in keys})
 
     # Require a verified independent restored consumer before serving it.
     def selected_consumer(self):
         # Detect the case reported as “Run restore to create and verify a consumer index first”.
-        if self.state.get("restore_status") != "VERIFIED" or not Path(self.state.get("restore_receipt", "/missing")).is_file():
+        if (
+            self.state.get("restore_status") != "VERIFIED"
+            or not Path(self.state.get("restore_receipt", "/missing")).is_file()
+        ):
             # Stop this operation and report Run restore to create and verify a consumer index first.
             raise HandoffError("Run restore to create and verify a consumer index first.")
         # For receipt, read structured evidence from self.state['restore_receipt'].
         receipt = read_json(self.state["restore_receipt"])
         # Detect the case reported as “Selected consumer receipt and session identities differ; run restore”.
-        if receipt.get("manifest") != self.state.get("manifest") or receipt.get("snapshot", {}).get("sha256") != EXPECTED_SHA256:
+        if (
+            receipt.get("manifest") != self.state.get("manifest")
+            or receipt.get("snapshot", {}).get("sha256") != EXPECTED_SHA256
+        ):
             # Stop this operation and report Selected consumer receipt and session identities differ; run restore.
             raise HandoffError("Selected consumer receipt and session identities differ; run restore.")
         # Return the result of self.state['consumer_id'].
@@ -570,12 +752,21 @@ class Handoff:
         if network:
             # Detect the case reported as “Network name already belongs to another workflow; it will not be changed”.
             if (network.get("Labels") or {}).get(OWNER_LABEL) != self.state["owner"]:
-                # Stop this operation and report Network name already belongs to another workflow; it will not be changed.
+                # Stop this operation and report Network name already belongs to another workflow; it will not be changed.  # noqa: E501
                 raise HandoffError("Network name already belongs to another workflow; it will not be changed.")
         # Handle the alternate case after the preceding condition.
         else:
             # Run ['docker', 'network', 'create', '--label',… using the handoff command wrapper.
-            run_command(["docker", "network", "create", "--label", f"{OWNER_LABEL}={self.state['owner']}", self.state["network"]])
+            run_command(
+                [
+                    "docker",
+                    "network",
+                    "create",
+                    "--label",
+                    f"{OWNER_LABEL}={self.state['owner']}",
+                    self.state["network"],
+                ]
+            )
 
     # Identify the service container through recorded ownership and optional selection checks.
     def owned_container(self, matching=False):
@@ -589,9 +780,12 @@ class Handoff:
             if labels.get(OWNER_LABEL) != self.state["owner"]:
                 # Stop this operation and report Container name belongs to another workflow; it will not be changed.
                 raise HandoffError("Container name belongs to another workflow; it will not be changed.")
-            # Detect the case reported as “Owned container uses another image/index/configuration; run stop, then start”.
-            if matching and (container.get("Image") != self.state.get("image_id") or labels.get(SELECTION_LABEL) != self.selection_hash()):
-                # Stop this operation and report Owned container uses another image/index/configuration; run stop, then start.
+            # Detect the case reported as “Owned container uses another image/index/configuration; run stop, then start”.  # noqa: E501
+            if matching and (
+                container.get("Image") != self.state.get("image_id")
+                or labels.get(SELECTION_LABEL) != self.selection_hash()
+            ):
+                # Stop this operation and report Owned container uses another image/index/configuration; run stop, then start.  # noqa: E501
                 raise HandoffError("Owned container uses another image/index/configuration; run stop, then start.")
         # Return the result of container.
         return container
@@ -610,21 +804,62 @@ class Handoff:
         if container:
             # Select this path when not container.get('State', {}).get('Running').
             if not container.get("State", {}).get("Running"):
-                run_command(["docker", "start", self.state["container"]])  # Resume only the exact matching owned container.
+                run_command(
+                    ["docker", "start", self.state["container"]]
+                )  # Resume only the exact matching owned container.
         # Handle the alternate case after the preceding condition.
         else:
             # For directory, call self.evidence_dir with 'start'.
             directory = self.evidence_dir("start")
             # For options, use self.docker_options() + ['--env', 'PORT=8001', '--env', 'RAG_REQUIRE_INDEX=1', '--env',….
-            options = self.docker_options() + ["--env", "PORT=8001", "--env", "RAG_REQUIRE_INDEX=1", "--env", f"CHROMA_PERSIST_DIR=/work/consumers/{consumer}/index/chroma"]
-            # Run ['docker', 'run', '-d', '--name', self.state['container'], '--label',… using the handoff command wrapper.
-            run_command(["docker", "run", "-d", "--name", self.state["container"], "--label", f"{OWNER_LABEL}={self.state['owner']}", "--label", f"{SELECTION_LABEL}={self.selection_hash()}", "--network", self.state["network"], "--network-alias", "rag_handoff", "-p", f"127.0.0.1:{self.state['host_port']}:8001"] + options + [image, "uv", "run", "--no-sync", "python", "-m", "src.app"], directory / "start.log")
+            options = self.docker_options() + [
+                "--env",
+                "PORT=8001",
+                "--env",
+                "RAG_REQUIRE_INDEX=1",
+                "--env",
+                f"CHROMA_PERSIST_DIR=/work/consumers/{consumer}/index/chroma",
+            ]
+            # Run ['docker', 'run', '-d', '--name', self.state['container'], '--label',… using the handoff command wrapper.  # noqa: E501
+            run_command(
+                [
+                    "docker",
+                    "run",
+                    "-d",
+                    "--name",
+                    self.state["container"],
+                    "--label",
+                    f"{OWNER_LABEL}={self.state['owner']}",
+                    "--label",
+                    f"{SELECTION_LABEL}={self.selection_hash()}",
+                    "--network",
+                    self.state["network"],
+                    "--network-alias",
+                    "rag_handoff",
+                    "-p",
+                    f"127.0.0.1:{self.state['host_port']}:8001",
+                ]
+                + options
+                + [image, "uv", "run", "--no-sync", "python", "-m", "src.app"],
+                directory / "start.log",
+            )
         # Merge the new values into self.state.
         self.state.update(service_status="START_REQUESTED", serving_mode="standalone")
         # Persist the updated selection before leaving this step.
         self.save()
         # Display the current command’s result.
-        print(json.dumps({"status": "START_REQUESTED", "base_url": self.state["base_url"], "same_network_url": "http://rag_handoff:8001/query", "container": self.state["container"], "next": "Run check; startup alone does not establish readiness."}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "status": "START_REQUESTED",
+                    "base_url": self.state["base_url"],
+                    "same_network_url": "http://rag_handoff:8001/query",
+                    "container": self.state["container"],
+                    "next": "Run check; startup alone does not establish readiness.",
+                },
+                indent=2,
+            )
+        )
 
     # Run the HTTP check against the selected service and record its result.
     def check(self, generate=False):
@@ -634,9 +869,9 @@ class Handoff:
         self.selected_consumer()
         # For container, call self.owned_container to complete this step.
         container = self.owned_container(matching=True)
-        # Detect the case reported as “Start the selected RAG service first; inspect its retained Docker logs if it exited”.
+        # Detect the case reported as “Start the selected RAG service first; inspect its retained Docker logs if it exited”.  # noqa: E501
         if not container or not container.get("State", {}).get("Running"):
-            # Stop this operation and report Start the selected RAG service first; inspect its retained Docker logs if it exited.
+            # Stop this operation and report Start the selected RAG service first; inspect its retained Docker logs if it exited.  # noqa: E501
             raise HandoffError("Start the selected RAG service first; inspect its retained Docker logs if it exited.")
         # For directory, call self.evidence_dir with 'http'.
         directory = self.evidence_dir("http")
@@ -646,7 +881,16 @@ class Handoff:
         self.state.pop("last_check_image_id", None)
         self.save()  # Retain the attempt's location even when the actual HTTP request fails.
         # For command, group sys.executable, str(self.repo /…, '--base-url', self.state['base_url'].
-        command = [sys.executable, str(self.repo / "scripts/check_rag_serving.py"), "--base-url", self.state["base_url"], "--restore-receipt", self.state["restore_receipt"], "--output-dir", str(directory)]
+        command = [
+            sys.executable,
+            str(self.repo / "scripts/check_rag_serving.py"),
+            "--base-url",
+            self.state["base_url"],
+            "--restore-receipt",
+            self.state["restore_receipt"],
+            "--output-dir",
+            str(directory),
+        ]
         # Select this path when generate.
         if generate:
             command.append("--generate")  # The existing checker makes exactly one real Gemini request.
@@ -661,11 +905,17 @@ class Handoff:
         # For record, read structured evidence from directory / 'serving-check.json'.
         record = read_json(directory / "serving-check.json")
         # Merge the new values into self.state.
-        self.state.update(last_check_image_id=self.state["image_id"], service_status=record["status"], serving_mode="standalone")
+        self.state.update(
+            last_check_image_id=self.state["image_id"], service_status=record["status"], serving_mode="standalone"
+        )
         # Persist the updated selection before leaving this step.
         self.save()
         # Display the current command’s result.
-        print(json.dumps({"status": record["status"], "evidence": str(directory), "base_url": self.state["base_url"]}, indent=2))
+        print(
+            json.dumps(
+                {"status": record["status"], "evidence": str(directory), "base_url": self.state["base_url"]}, indent=2
+            )
+        )
 
     # Attach an explicitly named caller container so it can reach RAG over Docker DNS.
     def attach(self, target):
@@ -683,9 +933,13 @@ class Handoff:
             raise HandoffError("The explicitly selected orchestrator container does not exist.")
         # Select this path when self.state['network'] not in container.get('NetworkSettings', {}).get('Networks', {}).
         if self.state["network"] not in container.get("NetworkSettings", {}).get("Networks", {}):
-            run_command(["docker", "network", "connect", self.state["network"], target])  # Attach only the container explicitly named by the operator.
+            run_command(
+                ["docker", "network", "connect", self.state["network"], target]
+            )  # Attach only the container explicitly named by the operator.
         # Display Network attached.
-        print("Network attached. Configure RAG_SERVICE_HOST=rag_handoff and RAG_SERVICE_PORT=8001 in Nick's container definition before recreating it. Network attachment does not change a running container's environment. Reattach after recreation if needed.")
+        print(
+            "Network attached. Configure RAG_SERVICE_HOST=rag_handoff and RAG_SERVICE_PORT=8001 in Nick's container definition before recreating it. Network attachment does not change a running container's environment. Reattach after recreation if needed."  # noqa: E501
+        )
 
     # Capture diagnostics and remove the container owned by this handoff.
     def stop(self):
@@ -708,7 +962,23 @@ class Handoff:
     # Summarize the observed service status alongside the recorded artifact selection.
     def status(self):
         # For keys, group 'project', 'image_id', 'image_code_sha256', 'manifest'.
-        keys = ("project", "image_id", "image_code_sha256", "manifest", "snapshot", "publication_status", "consumer_id", "restore_receipt", "verification_file", "last_check_dir", "service_status", "base_url", "container", "network", "work_dir")
+        keys = (
+            "project",
+            "image_id",
+            "image_code_sha256",
+            "manifest",
+            "snapshot",
+            "publication_status",
+            "consumer_id",
+            "restore_receipt",
+            "verification_file",
+            "last_check_dir",
+            "service_status",
+            "base_url",
+            "container",
+            "network",
+            "work_dir",
+        )
         # For summary, build the key/value mapping from keys.
         summary = {key: self.state.get(key) for key in keys}
         # Attempt the following operation within its explicit error-handling scope.
@@ -717,8 +987,12 @@ class Handoff:
             container = self.owned_container()
             # For summary['container_running'], call bool with container and container.get('State', {}).get('Running').
             summary["container_running"] = bool(container and container.get("State", {}).get("Running"))
-            # For summary['container_matches_selection'], call bool with container and container.get('Image') == self.state.get('image_id') and….
-            summary["container_matches_selection"] = bool(container and container.get("Image") == self.state.get("image_id") and (container.get("Config", {}).get("Labels") or {}).get(SELECTION_LABEL) == self.selection_hash())
+            # For summary['container_matches_selection'], call bool with container and container.get('Image') == self.state.get('image_id') and….  # noqa: E501
+            summary["container_matches_selection"] = bool(
+                container
+                and container.get("Image") == self.state.get("image_id")
+                and (container.get("Config", {}).get("Labels") or {}).get(SELECTION_LABEL) == self.selection_hash()
+            )
         # Handle (HandoffError, OSError) as exc while preserving the documented failure path.
         except (HandoffError, OSError) as exc:
             # For summary['container_inspection'], call str with exc.
@@ -804,7 +1078,9 @@ def main():
             getattr(handoff, args.action)()
     # Handle (HandoffError, OSError, ValueError, KeyError) as exc while preserving the documented failure path.
     except (HandoffError, OSError, ValueError, KeyError) as exc:
-        print(f"STOP: {exc}", file=sys.stderr)  # Keep failure explicit without deleting useful diagnosis or changing other services.
+        print(
+            f"STOP: {exc}", file=sys.stderr
+        )  # Keep failure explicit without deleting useful diagnosis or changing other services.
         # Stop this operation and report SystemExit(1).
         raise SystemExit(1) from exc
 

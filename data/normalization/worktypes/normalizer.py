@@ -21,8 +21,12 @@ def normalize_worktypes(value: str | None) -> NormalizedWorktypes:
         for family in modifiers_config["families"]
     }
     return NormalizedWorktypes(
-        worktypes_raw=value, worktypes_normalized=text, atomic_worktypes=atomic,
-        atomic_worktype_count=len(atomic), phrases=phrases, canonical_categories=categories,
+        worktypes_raw=value,
+        worktypes_normalized=text,
+        atomic_worktypes=atomic,
+        atomic_worktype_count=len(atomic),
+        phrases=phrases,
+        canonical_categories=categories,
         modifiers=summary,
         modifier_conflicts=sorted({family for phrase in phrases for family in phrase.modifier_conflicts}),
         administrative_flags=sorted({flag for phrase in phrases for flag in phrase.administrative_flags}),

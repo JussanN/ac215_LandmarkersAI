@@ -30,7 +30,9 @@ def arguments() -> argparse.Namespace:
 
 
 def run_existing_training(
-    dataset_manifest: Path, model_directory: Path, config_path: Path | None,
+    dataset_manifest: Path,
+    model_directory: Path,
+    config_path: Path | None,
 ) -> Path:
     """Delegate to the current trainer instead of reimplementing model behavior."""
     from modeling.train_pathway_model import DEFAULT_CONFIG, run_all
@@ -68,16 +70,9 @@ def configure_wandb(project_id: str | None = None) -> None:
     from google.cloud import secretmanager
 
     credentials, detected_project = google.auth.default()
-    project = (
-        project_id
-        or os.getenv("GCP_PROJECT")
-        or os.getenv("GOOGLE_CLOUD_PROJECT")
-        or detected_project
-    )
+    project = project_id or os.getenv("GCP_PROJECT") or os.getenv("GOOGLE_CLOUD_PROJECT") or detected_project
     if not project:
-        raise RuntimeError(
-            "Cannot load the W&B API key: no Google Cloud project is configured."
-        )
+        raise RuntimeError("Cannot load the W&B API key: no Google Cloud project is configured.")
 
     secret_id = os.getenv("WANDB_SECRET_ID", WANDB_SECRET_ID)
     secret_name = f"projects/{project}/secrets/{secret_id}/versions/latest"

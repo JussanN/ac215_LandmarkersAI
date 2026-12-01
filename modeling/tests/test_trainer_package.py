@@ -33,9 +33,10 @@ def test_packaged_task_exposes_help():
 def test_dataset_object_uri_normalizes_slashes(monkeypatch):
     task = task_module(monkeypatch)
 
-    assert task.dataset_object_uri(
-        "gs://bucket/datasets/model-training///", "/dataset_manifest.json"
-    ) == "gs://bucket/datasets/model-training/dataset_manifest.json"
+    assert (
+        task.dataset_object_uri("gs://bucket/datasets/model-training///", "/dataset_manifest.json")
+        == "gs://bucket/datasets/model-training/dataset_manifest.json"
+    )
 
 
 def test_packaged_task_delegates_manifest_and_model_directory(monkeypatch, tmp_path: Path):
@@ -45,11 +46,13 @@ def test_packaged_task_delegates_manifest_and_model_directory(monkeypatch, tmp_p
     received = {}
 
     def fake_run(dataset_manifest, output_directory, config_path):
-        received.update({
-            "dataset_manifest": dataset_manifest,
-            "model_directory": output_directory,
-            "config_path": config_path,
-        })
+        received.update(
+            {
+                "dataset_manifest": dataset_manifest,
+                "model_directory": output_directory,
+                "config_path": config_path,
+            }
+        )
         return output_directory
 
     monkeypatch.setattr(task, "run_existing_training", fake_run)
@@ -57,8 +60,11 @@ def test_packaged_task_delegates_manifest_and_model_directory(monkeypatch, tmp_p
         sys,
         "argv",
         [
-            "task.py", "--dataset-manifest", str(manifest),
-            "--model-dir", str(model_directory),
+            "task.py",
+            "--dataset-manifest",
+            str(manifest),
+            "--model-dir",
+            str(model_directory),
         ],
     )
 

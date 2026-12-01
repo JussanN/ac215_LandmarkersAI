@@ -8,7 +8,6 @@ from unittest.mock import Mock, call
 
 import pytest
 
-
 SERVER_PATH = Path(__file__).resolve().parents[3] / "model-deploy" / "model_server.py"
 
 

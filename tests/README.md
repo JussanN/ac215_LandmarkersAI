@@ -84,12 +84,7 @@ The RAG system test uses a disposable ChromaDB index and launches
 its own service subprocess to validate runtime behavior without
 requiring the production index.
 
-## Running Tests
-
-Each backend service maintains its own `uv` environment and dependencies.
-
-The following commands execute the corresponding service's centralized
-test suite, including unit, integration, and system tests.
+## Running Tests Locally (for developers)
 
 ### Prerequisites
 
@@ -289,7 +284,12 @@ coverage cause the CI pipeline to fail.
 
 ### CI Test Results
 
-The GitHub Actions Summary page provides a consolidated report containing:
+The CI pipeline is configured in `.github/workflows/ci.yaml`, which
+defines the GitHub Actions workflow for automated builds, linting,
+formatting, testing, and code coverage validation.
+
+The GitHub Actions **Summary** page provides a consolidated report
+containing:
 
 - Docker build status.
 - Unit and integration test results for each backend service.
@@ -299,11 +299,23 @@ The GitHub Actions Summary page provides a consolidated report containing:
 - Coverage threshold compliance.
 - Overall CI pipeline status.
 
-Detailed test results, error messages, and uncovered line numbers
-are available within the individual GitHub Actions execution logs.
-
 A minimum coverage threshold of 50% is enforced for each backend
 service's configured application code scope.
+
+The Docker image builds, unit tests, integration tests, and system
+tests are consolidated into a single **Build and Test** job to avoid
+intermediate Docker image artifact storage and associated GitHub
+Actions storage quota limitations.
+
+To view detailed test results, navigate to the **Actions** tab in
+the GitHub repository, select a **CI Pipeline** workflow run, and
+click on the **Build and Test** job. Expand the individual steps
+to inspect the unit, integration, and system test results for the
+Property Resolver, RAG Service, and Orchestrator, including
+individual test cases, execution logs, error messages, code coverage
+reports, and uncovered line numbers. Additional test results can
+be inspected under the **Model Deployment Tests** and
+**Application Tests** jobs.
 
 Contributors should run their respective service tests locally before
 pushing changes to GitHub to identify issues early and avoid

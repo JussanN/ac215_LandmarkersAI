@@ -47,8 +47,9 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--train-start", type=iso_date, default=defaults.train_start)
     parser.add_argument("--validation-start", type=iso_date, default=defaults.validation_start)
     parser.add_argument("--test-start", type=iso_date, default=defaults.test_start)
-    parser.add_argument("--test-end", type=iso_date, default=defaults.test_end,
-                        help="Exclusive end date for the test set")
+    parser.add_argument(
+        "--test-end", type=iso_date, default=defaults.test_end, help="Exclusive end date for the test set"
+    )
     return parser.parse_args()
 
 
@@ -90,7 +91,10 @@ def build_model_datasets(
         raise ValueError("Approve the regulation_type mapping before building model data")
 
     docket_counts = pd.read_csv(
-        prepared, usecols=["docket"], dtype=str, keep_default_na=False,
+        prepared,
+        usecols=["docket"],
+        dtype=str,
+        keep_default_na=False,
     )["docket"].value_counts()
     repeated_dockets = set(docket_counts[docket_counts > 1].index)
     rows = {split: [] for split in outputs}

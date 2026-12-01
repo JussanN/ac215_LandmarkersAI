@@ -9,8 +9,8 @@ The active prototype contains these independent components:
 - `data/preparation`: builds shared prepared CSVs and prepares proposal inputs. The Vertex ML workflow processes those prepared files into temporal training splits and publishes a manifest-backed dataset to GCS.
 - `services/property_resolver`: resolves NYC addresses with public GeoSearch.
 - `modeling`: contains the separate environment for model training (Added in Milestone 3:  W&B experiment tracking).
-- `ml_workflow`: contains the Vertex AI Pipeline code for data preparation, preprocessing, and model training. 
-- `model-deploy`: registers the trained model, creates a Vertex AI endpoint, and tests model predictions. 
+- `ml_workflow`: contains the Vertex AI Pipeline code for data preparation, preprocessing, and model training.
+- `model-deploy`: registers the trained model, creates a Vertex AI endpoint, and tests model predictions.
 - `services/rag_service`: retrieval service with its own environment (Added in Milestone 3: ChromaDB/RAG endpoint).
 - `services/orchestrator`: orchestration service that coordinates property resolution, model prediction, RAG retrieval, and final report generation. (Added in Milestone 3: Orchestration through Endpoint/API calls).
 - `services/research_desk`: the primary Milestone 4 user interface and chat application.
@@ -55,7 +55,7 @@ Open the application at:
 ### Run the tests
 
 The repository uses `pytest`, `pytest-cov`, `uv`, Docker, and GitHub Actions.
-Instructions to run all tests locally can be found [here](tests/README.md) 
+Instructions to run all tests locally can be found [here](tests/README.md)
 
 
 Unit and integration tests use mocks where appropriate. System tests validate running service processes and HTTP behavior. The CI configuration enforces a minimum 50% coverage threshold for each configured backend application scope.
@@ -69,4 +69,3 @@ For more detail, see the component documentation:
 ### Evidence
 
 See [Milestone 4 evidence](docs/milestone4_deck.pdf) for User Flow, Solution Architecture, Technical Architecture and API contracts.
-

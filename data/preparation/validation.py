@@ -88,8 +88,8 @@ def _read_csv(path: Path, required: set[str]) -> pd.DataFrame:
 
 def _identifier_summary(frame: pd.DataFrame, columns: tuple[str, ...]) -> tuple[int, int]:
     """Return missing and duplicate counts without assuming source uniqueness."""
-    values = frame.loc[:, columns].fillna("").astype(str).apply(
-        lambda row: tuple(value.strip() for value in row), axis=1
+    values = (
+        frame.loc[:, columns].fillna("").astype(str).apply(lambda row: tuple(value.strip() for value in row), axis=1)
     )
     complete = values.map(lambda value: all(value))
     missing = int((~complete).sum())
@@ -109,13 +109,9 @@ def _validate_normalized_dates(path: Path, frame: pd.DataFrame) -> None:
         parsed = frame[date_column].fillna("").str.strip()
         valid = frame[status_column].eq("VALID")
         if parsed[~valid].ne("").any():
-            raise DataValidationError(
-                f"{path} has {date_column} values without a VALID {status_column}"
-            )
+            raise DataValidationError(f"{path} has {date_column} values without a VALID {status_column}")
         if parsed[valid].eq("").any():
-            raise DataValidationError(
-                f"{path} has VALID {status_column} values without {date_column}"
-            )
+            raise DataValidationError(f"{path} has VALID {status_column} values without {date_column}")
         if valid.any() and pd.to_datetime(parsed[valid], format="%Y-%m-%d", errors="coerce").isna().any():
             raise DataValidationError(f"{path} has invalid normalized {date_column} values")
 
@@ -164,8 +160,7 @@ def validate_shared_data(paths: SharedDataPaths) -> dict[str, dict[str, int]]:
         "rules_pdf": {"bytes": _validate_pdf(paths.rules_pdf)},
     }
     return {
-        name: asdict(summary) if isinstance(summary, DatasetSummary) else summary
-        for name, summary in report.items()
+        name: asdict(summary) if isinstance(summary, DatasetSummary) else summary for name, summary in report.items()
     }
 
 

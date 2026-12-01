@@ -4,13 +4,16 @@
 """Check the exact localhost services and UI routes before a live prediction."""
 # Read identity, mode and archived-case fields from the readiness responses.
 import json
+
 # Write diagnostics and expose the outcome as a shell exit status.
 import sys
+
 # Build a proxy-free loopback client for GET-only readiness probes.
 from urllib.request import build_opener, ProxyHandler
 
 # Build a direct HTTP client that bypasses configured proxies for loopback services.
 opener = build_opener(ProxyHandler({}))
+
 
 # Retrieve one local readiness URL without invoking a prediction.
 def get(url):
@@ -18,6 +21,7 @@ def get(url):
     with opener.open(url, timeout=8) as response:
         # Return raw bytes so each route can use its own validation rule.
         return response.read()
+
 
 # Probe infrastructure, UI assets and the archived case with read-only requests.
 def main():
@@ -32,12 +36,20 @@ def main():
         # Verify the two-door page references its browser test script.
         ("Browser test page", "http://127.0.0.1:18100/assets/door-check.html", lambda raw: b"door-check.js" in raw),
         # Verify the historical case page references its renderer.
-        ("Historical case page", "http://127.0.0.1:18100/precedent-example", lambda raw: b"precedent-example.js" in raw),
+        (
+            "Historical case page",
+            "http://127.0.0.1:18100/precedent-example",
+            lambda raw: b"precedent-example.js" in raw,
+        ),
         # Verify both independently sourced hearings before submitting a live proposal.
-        ("Historical examples", "http://127.0.0.1:18100/api/examples",
-         lambda raw: {"LPC-19-26494", "ARCHIVE-DOOR"}.issubset(
-             card.get("id") for card in json.loads(raw).get("cards", []) if card.get("links"))),
-    # Finish the routes checked before a live analysis.
+        (
+            "Historical examples",
+            "http://127.0.0.1:18100/api/examples",
+            lambda raw: {"LPC-19-26494", "ARCHIVE-DOOR"}.issubset(
+                card.get("id") for card in json.loads(raw).get("cards", []) if card.get("links")
+            ),
+        ),
+        # Finish the routes checked before a live analysis.
     ]
     # Start with a successful overall result and accumulate failures.
     ok = True
@@ -59,6 +71,7 @@ def main():
             ok = False
     # Give the shell a nonzero status if any route failed.
     return 0 if ok else 1
+
 
 # Run the command-line workflow only when invoked as a script.
 if __name__ == "__main__":

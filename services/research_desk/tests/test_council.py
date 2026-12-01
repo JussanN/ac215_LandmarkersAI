@@ -1,53 +1,72 @@
 # Use events, timeouts and scheduling points to exercise overlapping requests.
 import asyncio
+
 # Copy nested fixtures so each test can change its own scenario independently.
 import copy
+
 # Encode and decode the JSON exchanged across the service boundary.
 import json
+
 # Configure the service through the environment for the duration of each test.
 import os
+
 # Provide test discovery, lifecycle hooks and assertions.
 import unittest
+
 # Expose asynchronous fixture clients with the same context-manager protocol as the real client.
 from contextlib import asynccontextmanager
+
 # Locate repository fixtures relative to the installed test or service module.
 from pathlib import Path
+
 # Represent SDK objects using lightweight attributes without contacting a provider.
 from types import SimpleNamespace
+
 # Replace provider calls or configuration temporarily and record how the service uses them.
 from unittest.mock import AsyncMock, patch
 
 # Invoke the production reviewer selection, validation and answer assembly code.
 from services.research_desk import council
 
-
 # Build a saved window proposal so every model role sees the same evidence and classifier output.
 SNAPSHOT = {
     # Give that proposal an ID, address and proposed window work.
-    "analysis_id": "result-a", "address": "17 King Street", "proposed_work": "Replace windows",
+    "analysis_id": "result-a",
+    "address": "17 King Street",
+    "proposed_work": "Replace windows",
     # Store the staff pathway and fractional score and threshold exactly as a gateway would.
-    "pathway": "STAFF", "probability": 0.0066716, "threshold": 0.0310259, "mode_label": "standard",
+    "pathway": "STAFF",
+    "probability": 0.0066716,
+    "threshold": 0.0310259,
+    "mode_label": "standard",
     # Offer one identifiable primary passage that can support a reviewer citation.
-    "sources": [{"id": "R1", "title": "Rule excerpt", "text": "Historic wood brickmolds must be retained or replicated."}],
+    "sources": [
+        {"id": "R1", "title": "Rule excerpt", "text": "Historic wood brickmolds must be retained or replicated."}
+    ],
     # Keep the earlier report available so tests can distinguish generated text from primary evidence.
-    "component_status": {"report": "generated"}, "warnings": [], "report": "An earlier generated conclusion.",
-# Complete the baseline proposal fixture.
+    "component_status": {"report": "generated"},
+    "warnings": [],
+    "report": "An earlier generated conclusion.",
+    # Complete the baseline proposal fixture.
 }
 # Supply two model aliases so council mode can run without real project configuration.
 ENV = {
     # Set the synthetic cloud project and assign model A to initial evidence review.
-    "DESK_PROJECT": "test-project", "DESK_ANALYST_MODEL": "model-A",
+    "DESK_PROJECT": "test-project",
+    "DESK_ANALYST_MODEL": "model-A",
     # Use model B for prediction review and the final chair response.
-    "DESK_REVIEWER_MODEL": "model-B", "DESK_CHAIR_MODEL": "model-B",
-# Complete the isolated configuration used by each test.
+    "DESK_REVIEWER_MODEL": "model-B",
+    "DESK_CHAIR_MODEL": "model-B",
+    # Complete the isolated configuration used by each test.
 }
 # Define an acceptable evidence response that can pass citation validation.
 EXCERPT = {
     # Classify the finding as evidence and tie it to the rule's brickmold condition.
-    "kind": "evidence", "finding": "Check the historic brickmolds against the source.",
+    "kind": "evidence",
+    "finding": "Check the historic brickmolds against the source.",
     # Pair the source ID with the exact stored passage for the quotation check.
     "citations": [{"id": "R1", "quote": "Historic wood brickmolds must be retained or replicated."}],
-# Finish the reusable synthetic model response.
+    # Finish the reusable synthetic model response.
 }
 
 
@@ -80,10 +99,12 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
         # Pair each scripted demo question with an observable piece of its answer.
         for query, expected in [
             # Check that prediction and source requests return the saved percentage and rule title respectively.
-            ("Explain this prediction", "0.667%"), ("Which sources support it?", "Rule excerpt"),
+            ("Explain this prediction", "0.667%"),
+            ("Which sources support it?", "Rule excerpt"),
             # Check that verification and operating-mode questions return relevant input details.
-            ("What information should I verify?", "address"), ("What does the operating mode mean?", "standard"),
-        # Exercise each question and its expected text independently.
+            ("What information should I verify?", "address"),
+            ("What does the operating mode mean?", "standard"),
+            # Exercise each question and its expected text independently.
         ]:
             # Request the scripted demo answer for this question.
             result = await self.ask(query, demo=True)
@@ -92,7 +113,10 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
             # A supported scripted question should carry a completed status.
             self.assertEqual(result["status"], "answered")
             # Confirm that the displayed demo history contains all four council roles in order.
-            self.assertEqual([r["role"] for r in result["rounds"]], [council.ANALYST, council.REVIEWER, council.CRITIC, council.CHAIR])
+            self.assertEqual(
+                [r["role"] for r in result["rounds"]],
+                [council.ANALYST, council.REVIEWER, council.CRITIC, council.CHAIR],
+            )
             # Require the limitation label to disclose that the review is scripted.
             self.assertIn("Scripted", result["limitations"][0])
         # Try an unrelated task, changed proposal and unsupported feature-attribution question.
@@ -141,12 +165,14 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
         # Deliberately exceed the report and conversation limits in the saved proposal.
         self.snapshot.update(
             # Construct a long report while keeping the normalized property and borough available.
-            report="0123456789" * 1000, resolved_address="17 KING STREET", borough="MANHATTAN",
+            report="0123456789" * 1000,
+            resolved_address="17 KING STREET",
+            borough="MANHATTAN",
             # Include a real-looking district name to verify that designation data survives compaction.
             designations=["Charlton-King-Vandam Historic District"],
             # Make four oversized turns so the history limit can drop the oldest and truncate the rest.
             history=[{"question": str(i) * 700, "answer": "a" * 1500} for i in range(4)],
-        # Finish the oversized fixture before applying the actual compactor.
+            # Finish the oversized fixture before applying the actual compactor.
         )
         # Compute the context that the council would send to a model.
         context = council._compact(self.snapshot)
@@ -212,12 +238,15 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
             # Use the actual role, model and peer sequence collected by the stub.
             calls,
             # Require independent initial reviews by models A and B.
-            [(council.ANALYST, "model-A", []), (council.REVIEWER, "model-B", []),
-             # Give the challenger both initial reviews.
-             (council.CRITIC, "model-B", [council.ANALYST, council.REVIEWER]),
-             # Give the chair both initial findings and the challenge before adjudication.
-             (council.CHAIR, "model-B", [council.ANALYST, council.REVIEWER, council.CRITIC])],
-        # Finish checking the expected four-role trace.
+            [
+                (council.ANALYST, "model-A", []),
+                (council.REVIEWER, "model-B", []),
+                # Give the challenger both initial reviews.
+                (council.CRITIC, "model-B", [council.ANALYST, council.REVIEWER]),
+                # Give the chair both initial findings and the challenge before adjudication.
+                (council.CHAIR, "model-B", [council.ANALYST, council.REVIEWER, council.CRITIC]),
+            ],
+            # Finish checking the expected four-role trace.
         )
         # Expect the validated finding in the published answer.
         self.assertEqual(result["answer"], EXCERPT["finding"])
@@ -233,7 +262,9 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
         # Remove the chair setting to show that quick mode can run independently.
         os.environ.pop("DESK_CHAIR_MODEL")
         # Have the synthetic model attempt an unsupported change to the score.
-        fake = AsyncMock(return_value=({"kind": "prediction", "finding": "Override the score to 52%", "citations": []}, None))
+        fake = AsyncMock(
+            return_value=({"kind": "prediction", "finding": "Override the score to 52%", "citations": []}, None)
+        )
         # Install the score-changing response for this one review.
         with patch.object(council, "_generate", fake):
             # Ask quick mode for the saved model score.
@@ -291,12 +322,15 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
             dict(EXCERPT, citations=[]),
             # Supply an invalid citation structure and an unexpected property.
             {"kind": "evidence", "finding": "Invented", "citations": {}, "hidden": True},
-        # Finish the set of malformed results.
+            # Finish the set of malformed results.
         ]
         # Run each invalid output through the normal quick-answer validator.
         for output in invalid:
             # Isolate failures by fixture and have the synthetic generator return that output.
-            with self.subTest(output=output), patch.object(council, "_generate", AsyncMock(return_value=(output, None))):
+            with (
+                self.subTest(output=output),
+                patch.object(council, "_generate", AsyncMock(return_value=(output, None))),
+            ):
                 # Request a quick review so rejection can be checked for a single round.
                 result = await self.ask(mode="quick")
                 # Suppress invalid rounds and citations and disclose that the answer is unavailable.
@@ -346,11 +380,17 @@ class CouncilTests(unittest.IsolatedAsyncioTestCase):
         # Mix a thought-marked part with the deliverable JSON part in one candidate.
         parts = [SimpleNamespace(thought=True, text="internal"), SimpleNamespace(thought=False, text=json.dumps(raw))]
         # Make a synthetic transport with the same nested async method as the SDK.
-        transport = SimpleNamespace(models=SimpleNamespace(generate_content=AsyncMock(return_value=SimpleNamespace(
-            # Place both parts inside the candidate content to exercise response parsing.
-            candidates=[SimpleNamespace(content=SimpleNamespace(parts=parts))],
-        # Finish building the transport returning the mixed candidate.
-        ))))
+        transport = SimpleNamespace(
+            models=SimpleNamespace(
+                generate_content=AsyncMock(
+                    return_value=SimpleNamespace(
+                        # Place both parts inside the candidate content to exercise response parsing.
+                        candidates=[SimpleNamespace(content=SimpleNamespace(parts=parts))],
+                        # Finish building the transport returning the mixed candidate.
+                    )
+                )
+            )
+        )
         # Run the real generation adapter for a chair call.
         actual = await council._generate(transport, "chair-id", council.CHAIR, {}, "why?", [])
         # Accept only the public JSON payload and the absent model version.

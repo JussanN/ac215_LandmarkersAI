@@ -1,12 +1,9 @@
-
-"""System tests for LandmarkersAI Orchestrator Service.
-"""
+"""System tests for LandmarkersAI Orchestrator Service."""
 
 import os
 
 import pytest
 import requests
-
 
 # -------------------------------------------------------------------------
 # Configuration
@@ -22,6 +19,7 @@ ORCHESTRATOR_BASE_URL = os.environ.get(
 # Service availability
 # -------------------------------------------------------------------------
 
+
 @pytest.fixture(scope="module")
 def orchestrator_url():
     """Ensure the Orchestrator container is running before testing."""
@@ -35,10 +33,7 @@ def orchestrator_url():
         assert response.json().get("service") == "orchestrator"
 
     except (requests.RequestException, ValueError) as exc:
-        pytest.fail(
-            f"Orchestrator unavailable at "
-            f"{ORCHESTRATOR_BASE_URL}: {exc}"
-        )
+        pytest.fail(f"Orchestrator unavailable at {ORCHESTRATOR_BASE_URL}: {exc}")
 
     return ORCHESTRATOR_BASE_URL
 
@@ -46,6 +41,7 @@ def orchestrator_url():
 # -------------------------------------------------------------------------
 # Local system tests (GitHub Actions)
 # -------------------------------------------------------------------------
+
 
 class TestSystemOrchestrator:
     """System tests against the running Orchestrator HTTP API."""

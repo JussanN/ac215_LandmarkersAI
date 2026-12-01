@@ -61,8 +61,13 @@ def map_phrase(text: str) -> WorkPhrase:
     physical_categories = categories - {"UNKNOWN"}
     scope_ambiguous = category_conflict or len(physical_categories) > 1 and any(modifiers.values())
     return WorkPhrase(
-        source_phrase=text, canonical_categories=sorted(categories), modifiers=modifiers,
-        modifier_conflicts=conflicts, modifier_scope_ambiguous=scope_ambiguous,
-        administrative_flags=sorted(flags), administrative_only=not categories and bool(flags),
-        unknown_content=unknown, ambiguous=bool(conflicts) or scope_ambiguous,
+        source_phrase=text,
+        canonical_categories=sorted(categories),
+        modifiers=modifiers,
+        modifier_conflicts=conflicts,
+        modifier_scope_ambiguous=scope_ambiguous,
+        administrative_flags=sorted(flags),
+        administrative_only=not categories and bool(flags),
+        unknown_content=unknown,
+        ambiguous=bool(conflicts) or scope_ambiguous,
     )

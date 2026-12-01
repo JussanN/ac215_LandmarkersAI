@@ -23,7 +23,9 @@ def git_trainer_version() -> str:
     """Return the source commit used to build the trainer archive."""
     try:
         commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL,
+            ["git", "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         commit = "unknown"
@@ -181,21 +183,28 @@ def main() -> None:
     if any(
         value is not None
         for value in (
-            args.project, args.region, args.trainer_package_uri, args.dataset_uri,
-            args.model_output_uri, args.trainer_version, args.run_id,
+            args.project,
+            args.region,
+            args.trainer_package_uri,
+            args.dataset_uri,
+            args.model_output_uri,
+            args.trainer_version,
+            args.run_id,
             args.staging_bucket,
             args.config,
         )
     ):
         missing = [
-            name for name, value in {
+            name
+            for name, value in {
                 "project": args.project,
                 "region": args.region,
                 "trainer-package-uri": args.trainer_package_uri,
                 "dataset-uri": args.dataset_uri,
                 "model-output-uri": args.model_output_uri,
                 "staging-bucket": args.staging_bucket,
-            }.items() if not value
+            }.items()
+            if not value
         ]
         if missing:
             parser.error("Missing required arguments: " + ", ".join(missing))

@@ -1,35 +1,76 @@
-"""Serve the selected Chroma index and return explicit retrieval/generation failures."""  # Index construction remains an explicit preparation step.
+"""Serve the selected Chroma index and return explicit retrieval/generation failures."""  # Index construction remains an explicit preparation step.  # noqa: E501
 
 # The service accepts JSON over HTTP and uses the configured collection for lookup.
 from http.server import BaseHTTPRequestHandler, HTTPServer  # Keep the existing small HTTP service.
 import json  # Decode requests and encode responses and manifests.
 import os  # Read the configured port and optional Chroma server mode.
 from pathlib import Path  # Read the selected producer manifest for HTTP serving.
-from src.config import CHROMA_DB_DIR, COLLECTION_NAME, GCP_LOCATION, GCP_PROJECT, GENERATIVE_MODEL, SYSTEM_INSTRUCTION  # Reuse the team's configuration and prompt.
+from src.config import (
+    CHROMA_DB_DIR,
+    COLLECTION_NAME,
+    GCP_LOCATION,
+    GCP_PROJECT,
+    GENERATIVE_MODEL,
+    SYSTEM_INSTRUCTION,
+)  # Reuse the team's configuration and prompt.
 from src.vector_db import get_chroma_collection  # Use one shared connection helper for serving.
 
 
 # Readiness identifies the selected index and cross-checks its metadata before serving evidence.
 def ready_collection():  # Check the live collection against the selected producer manifest.
     collection = get_chroma_collection(require_existing=True)  # Never create or rebuild data while serving a request.
-    http_mode = bool(os.getenv("CHROMA_SERVER_HOST", "").strip())  # Distinguish the database protocol from the application's own HTTP port.
-    state = {"status": "ok", "service": "rag_service", "collection": COLLECTION_NAME, "count": collection.count(), "connection_mode": "http" if http_mode else "embedded"}  # Report an observed record count and the actual selected client mode.
+    http_mode = bool(
+        os.getenv("CHROMA_SERVER_HOST", "").strip()
+    )  # Distinguish the database protocol from the application's own HTTP port.
+    state = {
+        "status": "ok",
+        "service": "rag_service",
+        "collection": COLLECTION_NAME,
+        "count": collection.count(),
+        "connection_mode": "http" if http_mode else "embedded",
+    }  # Report an observed record count and the actual selected client mode.
     # Decide which producer manifest describes the collection the client has opened.
-    manifest_setting = os.getenv("CHROMA_INDEX_MANIFEST", "").strip()  # An HTTP caller receives its selected producer manifest as a small read-only file.
-    if http_mode and os.getenv("CHROMA_REQUIRE_HTTP") == "1" and not manifest_setting:  # Require an explicit artifact selection in the new server workflow.
-        raise RuntimeError("Strict HTTP serving requires CHROMA_INDEX_MANIFEST")  # Avoid presenting an unidentified remote collection as the verified snapshot.
-    manifest_path = Path(manifest_setting) if manifest_setting else (None if http_mode else CHROMA_DB_DIR.parent / "manifest.json")  # Preserve the previous adjacent manifest for embedded mode.
+    manifest_setting = os.getenv(
+        "CHROMA_INDEX_MANIFEST", ""
+    ).strip()  # An HTTP caller receives its selected producer manifest as a small read-only file.
+    if (
+        http_mode and os.getenv("CHROMA_REQUIRE_HTTP") == "1" and not manifest_setting
+    ):  # Require an explicit artifact selection in the new server workflow.
+        raise RuntimeError(
+            "Strict HTTP serving requires CHROMA_INDEX_MANIFEST"
+        )  # Avoid presenting an unidentified remote collection as the verified snapshot.
+    manifest_path = (
+        Path(manifest_setting) if manifest_setting else (None if http_mode else CHROMA_DB_DIR.parent / "manifest.json")
+    )  # Preserve the previous adjacent manifest for embedded mode.
     if manifest_path is not None:  # Validate producer metadata whenever this serving configuration selects it.
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))  # Read only the small producer manifest, not the database files.
-        if manifest.get("status") != "complete" or manifest.get("collection") != COLLECTION_NAME or manifest.get("counts", {}).get("total") != state["count"]:  # Compare the claimed artifact with the observed collection and count.
-            raise RuntimeError("Selected database count or collection does not match its completed index manifest")  # Preserve the established readiness failure contract.
+        manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8")
+        )  # Read only the small producer manifest, not the database files.
+        if (
+            manifest.get("status") != "complete"
+            or manifest.get("collection") != COLLECTION_NAME
+            or manifest.get("counts", {}).get("total") != state["count"]
+        ):  # Compare the claimed artifact with the observed collection and count.
+            raise RuntimeError(
+                "Selected database count or collection does not match its completed index manifest"
+            )  # Preserve the established readiness failure contract.
         # An external Chroma server also needs the embedding model and vector width expected by the query client.
         if http_mode:  # Apply the new HTTP handoff's exact embedding and format expectations.
             embedding = manifest.get("embedding", {})  # Read how the stored document vectors were created.
-            if manifest.get("chroma_version") != "1.5.9" or embedding.get("model") != "all-MiniLM-L6-v2" or embedding.get("dimension") != 384:  # The HTTP query client must match the snapshot's vector space.
-                raise RuntimeError("HTTP manifest must describe Chroma 1.5.9 and all-MiniLM-L6-v2 with 384 dimensions")  # Reject an incompatible snapshot selection before querying.
-        state.update(data_version=manifest["data_version"], index_build_id=manifest["index_build_id"])  # Identify the configured source and build for integration evidence.
-        state["manifest_check"] = "configured_manifest_and_live_count"  # This check alone does not attest every remote database byte.
+            if (
+                manifest.get("chroma_version") != "1.5.9"
+                or embedding.get("model") != "all-MiniLM-L6-v2"
+                or embedding.get("dimension") != 384
+            ):  # The HTTP query client must match the snapshot's vector space.
+                raise RuntimeError(
+                    "HTTP manifest must describe Chroma 1.5.9 and all-MiniLM-L6-v2 with 384 dimensions"
+                )  # Reject an incompatible snapshot selection before querying.
+        state.update(
+            data_version=manifest["data_version"], index_build_id=manifest["index_build_id"]
+        )  # Identify the configured source and build for integration evidence.
+        state["manifest_check"] = (
+            "configured_manifest_and_live_count"  # This check alone does not attest every remote database byte.
+        )
     return collection, state  # Return the collection for the request's retrieval step.
 
 
@@ -41,17 +82,35 @@ def result_matches(result):  # Keep traceable Chroma IDs and source metadata alo
     distances = (result.get("distances") or [[]])[0]  # Retain raw distances without inventing a confidence score.
     matches = []  # Build one explicit record per returned document.
     for position, document in enumerate(documents):  # Preserve the database's similarity ordering.
-        matches.append({"id": identifiers[position] if position < len(identifiers) else None, "document": document, "metadata": metadata[position] if position < len(metadata) else None, "distance": distances[position] if position < len(distances) else None})  # Use null for absent optional result fields.
+        matches.append(
+            {
+                "id": identifiers[position] if position < len(identifiers) else None,
+                "document": document,
+                "metadata": metadata[position] if position < len(metadata) else None,
+                "distance": distances[position] if position < len(distances) else None,
+            }
+        )  # Use null for absent optional result fields.
     return matches  # Allow a downstream Gemini component to use the actual retrieved evidence.
 
 
 # This boundary concentrates the cloud generation call after retrieval has supplied its sources.
 def generate_report(prompt):  # Keep the existing Gemini call in one replaceable boundary for local unit tests.
     from google import genai  # Load the client only when a request actually needs generation.
-    client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION)  # Resolve runtime ADC using the configured project.
-    response = client.models.generate_content(model=GENERATIVE_MODEL, contents=prompt, config=genai.types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.0))  # Preserve the existing model and generation settings.
-    if not isinstance(response.text, str) or not response.text.strip():  # Treat a missing model answer as an unsuccessful request.
-        raise RuntimeError("Gemini returned no report text")  # Prevent a blank report from being presented as a successful result.
+
+    client = genai.Client(
+        vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION
+    )  # Resolve runtime ADC using the configured project.
+    response = client.models.generate_content(
+        model=GENERATIVE_MODEL,
+        contents=prompt,
+        config=genai.types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.0),
+    )  # Preserve the existing model and generation settings.
+    if (
+        not isinstance(response.text, str) or not response.text.strip()
+    ):  # Treat a missing model answer as an unsuccessful request.
+        raise RuntimeError(
+            "Gemini returned no report text"
+        )  # Prevent a blank report from being presented as a successful result.
     return response.text  # Return the actual generated report.
 
 
@@ -74,58 +133,121 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
         try:  # Convert an unusable index into an explicit unavailable response.
             _, state = ready_collection()  # Verify the collection and its local manifest.
         except Exception as exc:  # Keep the underlying diagnosis in the service logs.
-            print(f"[rag_service] Index readiness failed: {exc}", flush=True)  # Make the failure visible to the operator.
+            print(
+                f"[rag_service] Index readiness failed: {exc}", flush=True
+            )  # Make the failure visible to the operator.
             self.send_json(503, {"error": "RAG_INDEX_UNAVAILABLE"})  # Do not report a healthy index after a failure.
             return  # Finish before sending a success response.
         self.send_json(200, state)  # Return the observed count and artifact identity.
 
     # POST has three phases: validate input, retrieve sources, then optionally synthesize a report.
     def do_POST(self):  # Return retrieval-only context or preserve the existing retrieve-and-generate route.
-        if self.path not in ("/query", "/", "/retrieve"):  # Add retrieval-only integration while preserving both earlier generation routes.
+        if self.path not in (
+            "/query",
+            "/",
+            "/retrieve",
+        ):  # Add retrieval-only integration while preserving both earlier generation routes.
             self.send_json(404, {"error": "NOT_FOUND"})  # Reject an unsupported route.
             return  # Finish this request.
         try:  # Validate the request before opening the database or calling Gemini.
             # Validate the expected request shape before spending database or provider resources.
             length = int(self.headers.get("Content-Length", "0"))  # Read the declared body size.
             if not 0 < length <= 1024 * 1024:  # Require a nonempty body within the service's one-MiB request limit.
-                raise ValueError("Expected a nonempty JSON request smaller than one MiB")  # Report an invalid request size.
+                raise ValueError(
+                    "Expected a nonempty JSON request smaller than one MiB"
+                )  # Report an invalid request size.
             payload = json.loads(self.rfile.read(length))  # Decode the request JSON.
             if not isinstance(payload, dict):  # Require the documented JSON object shape.
                 raise ValueError("Expected a JSON object")  # Reject lists and scalar values.
             query = payload.get("query", "")  # Read the user's proposed work or question.
             property_context = payload.get("property_context", {})  # Keep property context optional.
             prediction = payload.get("prediction", {})  # Keep the model prediction optional for a RAG-only smoke test.
-            if not isinstance(query, str) or not query.strip() or not isinstance(property_context, dict) or not isinstance(prediction, dict):  # Validate the fields used below.
-                raise ValueError("Expected a nonempty query and object-valued context and prediction")  # Avoid treating invalid input as a downstream service failure.
-            probability = prediction.get("commission_probability")  # Distinguish an absent prediction from a measured zero probability.
-            if probability is not None and (type(probability) not in (int, float) or not 0 <= probability <= 1):  # Require a valid numeric probability when supplied.
-                raise ValueError("commission_probability must be a number from zero to one")  # Keep the prompt's probability representation meaningful.
+            if (
+                not isinstance(query, str)
+                or not query.strip()
+                or not isinstance(property_context, dict)
+                or not isinstance(prediction, dict)
+            ):  # Validate the fields used below.
+                raise ValueError(
+                    "Expected a nonempty query and object-valued context and prediction"
+                )  # Avoid treating invalid input as a downstream service failure.
+            probability = prediction.get(
+                "commission_probability"
+            )  # Distinguish an absent prediction from a measured zero probability.
+            if probability is not None and (
+                type(probability) not in (int, float) or not 0 <= probability <= 1
+            ):  # Require a valid numeric probability when supplied.
+                raise ValueError(
+                    "commission_probability must be a number from zero to one"
+                )  # Keep the prompt's probability representation meaningful.
         except (ValueError, UnicodeError) as exc:  # Handle malformed JSON, invalid fields, and invalid body sizes.
-            self.send_json(400, {"error": "INVALID_REQUEST", "message": str(exc)})  # Give clients an actionable input error.
+            self.send_json(
+                400, {"error": "INVALID_REQUEST", "message": str(exc)}
+            )  # Give clients an actionable input error.
             return  # Finish before any retrieval or generation call.
 
         # Retrieve rule and permit records independently, retaining the rankings for the same proposal.
         try:  # Retrieval must succeed before the model receives a prompt.
             collection, index_state = ready_collection()  # Open the completed selected index.
-            rule_res = collection.query(query_texts=[query], n_results=2, where={"type": "rule"}, include=["documents", "metadatas", "distances"])  # Preserve the existing two-rule retrieval setting.
-            permit_res = collection.query(query_texts=[query], n_results=2, where={"type": "permit"}, include=["documents", "metadatas", "distances"])  # Preserve the existing two-permit retrieval setting.
+            rule_res = collection.query(
+                query_texts=[query],
+                n_results=2,
+                where={"type": "rule"},
+                include=["documents", "metadatas", "distances"],
+            )  # Preserve the existing two-rule retrieval setting.
+            permit_res = collection.query(
+                query_texts=[query],
+                n_results=2,
+                where={"type": "permit"},
+                include=["documents", "metadatas", "distances"],
+            )  # Preserve the existing two-permit retrieval setting.
             rules = (rule_res.get("documents") or [[]])[0]  # Read the rule documents returned for this query.
             permits = (permit_res.get("documents") or [[]])[0]  # Read the permit documents returned for this query.
             if not rules and not permits:  # Avoid generating a report without any retrieved context.
-                raise RuntimeError("The selected index returned no rule or permit context")  # Surface the missing context as a retrieval failure.
-            retrieved_rules = "\n---\n".join(rules) if rules else "No rules found."  # Preserve the successful response's rule field.
-            retrieved_permits = "\n---\n".join(permits) if permits else "No permits found."  # Preserve the successful response's permit field.
+                raise RuntimeError(
+                    "The selected index returned no rule or permit context"
+                )  # Surface the missing context as a retrieval failure.
+            retrieved_rules = (
+                "\n---\n".join(rules) if rules else "No rules found."
+            )  # Preserve the successful response's rule field.
+            retrieved_permits = (
+                "\n---\n".join(permits) if permits else "No permits found."
+            )  # Preserve the successful response's permit field.
         except Exception as exc:  # Catch database, embedding, and readiness failures at the retrieval boundary.
             print(f"[rag_service] Retrieval failed: {exc}", flush=True)  # Keep the operator's diagnosis in logs.
-            self.send_json(503, {"error": "RAG_RETRIEVAL_FAILED", "retrieval_status": "unavailable", "report_status": "failed", "generation_performed": False})  # Tell the caller the report could not be produced.
+            self.send_json(
+                503,
+                {
+                    "error": "RAG_RETRIEVAL_FAILED",
+                    "retrieval_status": "unavailable",
+                    "report_status": "failed",
+                    "generation_performed": False,
+                },
+            )  # Tell the caller the report could not be produced.
             return  # Ensure Gemini is not called after failed retrieval.
 
         # Build the structured evidence response before deciding whether to request report generation.
-        matches = {"rule": result_matches(rule_res), "permit": result_matches(permit_res)}  # Preserve IDs, documents, source metadata, and distances for both source types.
+        matches = {
+            "rule": result_matches(rule_res),
+            "permit": result_matches(permit_res),
+        }  # Preserve IDs, documents, source metadata, and distances for both source types.
         # Mark retrieval partial when only one of the two evidence types was found.
         retrieval_status = "available" if rules and permits else "partial"
-        if self.path == "/retrieve":  # Nick's separate Gemini component can consume context without invoking generation here.
-            self.send_json(200, {"retrieved_rules": retrieved_rules, "retrieved_permits": retrieved_permits, "matches": matches, "index": index_state, "retrieval_status": retrieval_status, "report_status": "skipped", "generation_performed": False})  # Report retrieval success and explicitly identify its scope.
+        if (
+            self.path == "/retrieve"
+        ):  # Nick's separate Gemini component can consume context without invoking generation here.
+            self.send_json(
+                200,
+                {
+                    "retrieved_rules": retrieved_rules,
+                    "retrieved_permits": retrieved_permits,
+                    "matches": matches,
+                    "index": index_state,
+                    "retrieval_status": retrieval_status,
+                    "report_status": "skipped",
+                    "generation_performed": False,
+                },
+            )  # Report retrieval success and explicitly identify its scope.
             return  # Guarantee that /retrieve never reaches generate_report below.
 
         # Start the query reply with evidence and a skipped-generation status until a report exists.
@@ -148,7 +270,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             "listen_port": self.server.server_address[1],
             # Record the network peer’s source port for request diagnostics.
             "sender_port": self.client_address[1],
-        # Finish assembling the fields shared by skipped and generated reports.
+            # Finish assembling the fields shared by skipped and generated reports.
         }
         # Read the pathway label supplied by the classifier for this proposal.
         pathway = prediction.get("predicted_pathway")
@@ -168,7 +290,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
             or failed
             # Also skip generation when the predictor attached an error message.
             or prediction.get("error")
-        # Enter the evidence-only response branch if any of the preceding conditions holds.
+            # Enter the evidence-only response branch if any of the preceding conditions holds.
         ):
             # Keep retrieval evidence available without asking Gemini to infer a missing prediction.
             # Explain the unavailable prediction while directing the reader to the retrieved records.
@@ -207,7 +329,7 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
         REVIEW PATHWAY PREDICTION:
         - Predicted Review Pathway: {pathway}
         - Commission Hearing Probability: {probability_text}
-        - Operating Mode: {prediction.get('operating_mode')}
+        - Operating Mode: {prediction.get("operating_mode")}
 
         PROPOSED WORK:
         {query}
@@ -240,7 +362,9 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
 def main():  # Start the server only when the module is executed directly.
     _, state = ready_collection()  # Fail at startup if the selected index cannot be used.
     port = int(os.environ.get("PORT", "8001"))  # Preserve the existing internal port setting.
-    print(f"[rag_service] Ready: {json.dumps(state, sort_keys=True)}", flush=True)  # Record the loaded artifact identity for review.
+    print(
+        f"[rag_service] Ready: {json.dumps(state, sort_keys=True)}", flush=True
+    )  # Record the loaded artifact identity for review.
     with HTTPServer(("", port), RagHandler) as server:  # Release the listening socket when the process exits.
         server.serve_forever()  # Process requests using the existing small HTTP server.
 

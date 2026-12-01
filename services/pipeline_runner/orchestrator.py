@@ -9,7 +9,6 @@ import httpx
 from data.preparation.prepare_proposal import prepare_proposal
 from modeling.predictor import PathwayPredictor
 
-
 RAG_URL = os.getenv("RAG_URL", "http://rag:8000")
 
 MODEL_BUNDLE = Path(

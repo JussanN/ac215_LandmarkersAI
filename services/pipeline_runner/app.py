@@ -6,7 +6,6 @@ from .orchestrator import (
     run_landmarkers_ai_workflow,
 )
 
-
 app = FastAPI(title="LandmarkersAI Orchestrator")
 
 

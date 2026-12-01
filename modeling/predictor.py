@@ -18,35 +18,36 @@ class PathwayPredictor:
         """Load and check every part of a saved prediction bundle."""
         self.bundle_directory = Path(bundle_directory)
         required = {
-            "model.cbm", "calibrator.pkl", "model_metadata.json",
-            "feature_schema.json", "thresholds.json",
+            "model.cbm",
+            "calibrator.pkl",
+            "model_metadata.json",
+            "feature_schema.json",
+            "thresholds.json",
         }
-        missing = sorted(
-            name for name in required if not (self.bundle_directory / name).exists()
-        )
+        missing = sorted(name for name in required if not (self.bundle_directory / name).exists())
         if missing:
             raise ValueError(f"Model bundle is incomplete: {missing}")
-        self.metadata = json.loads(
-            (self.bundle_directory / "model_metadata.json").read_text()
-        )
+        self.metadata = json.loads((self.bundle_directory / "model_metadata.json").read_text())
         schema = json.loads((self.bundle_directory / "feature_schema.json").read_text())
         self.transformer = ModelFeatureTransformer.from_dict(schema)
         if self.metadata["feature_schema_version"] != self.transformer.schema_version:
             raise ValueError("Model and feature-schema versions do not match")
-        self.thresholds = json.loads(
-            (self.bundle_directory / "thresholds.json").read_text()
-        )
+        self.thresholds = json.loads((self.bundle_directory / "thresholds.json").read_text())
         self.operating_modes = self.thresholds["operating_modes"]
         required_mode_fields = {
-            "name", "threshold", "validation_period", "commission_recall",
-            "commission_precision", "flag_rate", "definition", "selection_rationale",
+            "name",
+            "threshold",
+            "validation_period",
+            "commission_recall",
+            "commission_precision",
+            "flag_rate",
+            "definition",
+            "selection_rationale",
         }
         for name, values in self.operating_modes.items():
             missing_mode_fields = sorted(required_mode_fields - set(values))
             if missing_mode_fields:
-                raise ValueError(
-                    f"Operating mode {name} is missing metadata: {missing_mode_fields}"
-                )
+                raise ValueError(f"Operating mode {name} is missing metadata: {missing_mode_fields}")
             if values["name"] != name:
                 raise ValueError(f"Operating mode name does not match its key: {name}")
         default_mode = self.thresholds["default_mode"]

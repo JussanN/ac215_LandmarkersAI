@@ -1,6 +1,5 @@
 """Unit tests for RAG vector database configuration and selection logic."""
 
-import pytest
 from src import vector_db
 
 
@@ -11,4 +10,3 @@ class TestVectorDbSelection:
         monkeypatch.delenv("CHROMA_SERVER_HOST", raising=False)
         monkeypatch.delenv("CHROMA_REQUIRE_HTTP", raising=False)
         assert vector_db._http_selection() is None
-

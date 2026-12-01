@@ -1,15 +1,18 @@
 # Describe the local comparison of retrieved permit records and curated historical examples.
 """Render verifiable case evidence alongside a saved analysis. No model calls."""
+
 # Use packaged case fixtures and conservative text matching for provider-free comparisons.
 # Cache the packaged historical example between requests.
 from functools import lru_cache
+
 # Decode the curated case records kept alongside the service.
 import json
+
 # Locate case files relative to this module.
 from pathlib import Path
+
 # Recognize project features and read labeled fields in retrieved permit text.
 import re
-
 
 # Keep the suggested comparison question consistent with its deterministic reply.
 QUESTION = "Which precedents support this proposal?"
@@ -36,7 +39,7 @@ FEATURES = {
     "mortar": r"\b(?:mortar|repointing)\b",
     # Recognize a railing mentioned by name.
     "railings": r"\brailings?\b",
-# Complete the limited vocabulary used to compare work scopes.
+    # Complete the limited vocabulary used to compare work scopes.
 }
 # Define cues that exclude a clause from affirmative feature matching.
 EXCLUDED = re.compile(
@@ -44,7 +47,7 @@ EXCLUDED = re.compile(
     r"\b(?:no|not|never|retain(?:ed|ing)?|retain in place|keep|without|"
     # Recognize additional unchanged or excluded conditions after normalizing apostrophes.
     r"remain(?:s|ing)?|exclud(?:e|ed|ing)|unchanged|except|don't|won't|avoid)\b"
-# Compile the exclusion pattern once for use across clauses.
+    # Compile the exclusion pattern once for use across clauses.
 )
 # Treat common missing-data strings as empty permit fields.
 EMPTY = {"", "null", "none", "unknown", "n/a", "na", "nan", "not available"}
@@ -152,18 +155,24 @@ def _record_card(source, requested, snapshot):
         # Identify the recorded decision only when it appears in this excerpt.
         "outcome": f"Recorded regulation result: {result}." if result else "Outcome missing from this excerpt.",
         # Name architectural features that occur in both descriptions.
-        "overlap": "Feature named in both texts: " + ", ".join(overlap) + "." if overlap else
-                   # Explain when the excerpt offers no explicit feature match.
-                   "No shared feature could be confirmed from the work-type field.",
+        "overlap": (
+            "Feature named in both texts: " + ", ".join(overlap) + "."
+            if overlap
+            # Explain when the excerpt offers no explicit feature match.
+            else "No shared feature could be confirmed from the work-type field."
+        ),
         # Name requested features lacking a confirmed counterpart.
-        "difference": "Requested features without an explicit match: " + ", ".join(missing) + "." if missing else
-                      # Prompt a closer scope check when every requested feature has a keyword match.
-                      "Compare the materials, location on the building, and treatment in the full docket.",
+        "difference": (
+            "Requested features without an explicit match: " + ", ".join(missing) + "."
+            if missing
+            # Prompt a closer scope check when every requested feature has a keyword match.
+            else "Compare the materials, location on the building, and treatment in the full docket."
+        ),
         # State the limit on drawing conclusions about a new proposal from one excerpt.
         "unknown": "The excerpt alone does not establish approval of the specific design in the current proposal.",
         # Offer the permit finder when the reader has a docket to look up.
         "links": [{"label": "Look up the docket in NYC LPC's permit finder", "url": PERMIT_FINDER}] if docket else [],
-    # Finish the card before adding property-location context.
+        # Finish the card before adding property-location context.
     }
     # Derive the location note from the permit and the linked property's designation.
     location = _location_note(_field(record, "Borough"), _field(record, "Historic District / Landmark"), snapshot)
@@ -184,21 +193,21 @@ def _walton_card():
         # Use the actual case docket as the archive card's identifier.
         "id": case["docket"],
         # Pair the street and borough with its docket in the card title.
-        "title": f'{case["address"]}, {case["borough"]} · {case["docket"]}',
+        "title": f"{case['address']}, {case['borough']} · {case['docket']}",
         "category": "Archived hearing",
         # Present the proposed work from the archived record.
         "proposed": case["proposed"],
         # Attribute the action and date explicitly to the official LPC record.
-        "outcome": f'Official LPC action, {case["hearing_date"]}: “{case["official_action"]}”.',
+        "outcome": f"Official LPC action, {case['hearing_date']}: “{case['official_action']}”.",
         # Describe what the archived hearing covered independently of a proposal.
-        "overlap": f'Historic front, secondary and rear windows in the {case["district"]}.',
+        "overlap": f"Historic front, secondary and rear windows in the {case['district']}.",
         # Include the secondary account as a separate source of additional detail.
         "difference": case["secondary_account"],
         # Identify the evidence limits of the official action line.
-        "unknown": "The official action line gives no item-by-item rationale. The secondary account supplies those details.",
+        "unknown": "The official action line gives no item-by-item rationale. The secondary account supplies those details.",  # noqa: E501
         # Pass through the original links so the reader can verify each source.
         "links": case["links"],
-    # Complete the Walton case-card contract.
+        # Complete the Walton case-card contract.
     }
 
 
@@ -208,11 +217,11 @@ def historical_example():
     return {
         # Introduce the February 2020 historical hearing as a past event.
         "summary": "Archived example from the February 11, 2020 hearing. Read what happened to this application. "
-                   # Explain why this archive response does not carry a new probability.
-                   "There is no new prediction or probability for this example.",
+        # Explain why this archive response does not carry a new probability.
+        "There is no new prediction or probability for this example.",
         # Supply Walton in its archived-hearing display mode.
         "cards": [_walton_card()],
-    # Complete the historical-only response.
+        # Complete the historical-only response.
     }
 
 
@@ -233,9 +242,12 @@ def build_comparison(snapshot):
     # Find the explicitly proposed architectural features once.
     requested = _features(work)
     # Create a comparison card per qualifying source from this saved analysis.
-    cards = [_record_card(source, requested, snapshot) for source in snapshot.get("sources", [])
-             # Include only permit records with an identifier and supporting text.
-             if source.get("kind") == "permit" and source.get("id") and source.get("text")]
+    cards = [
+        _record_card(source, requested, snapshot)
+        for source in snapshot.get("sources", [])
+        # Include only permit records with an identifier and supporting text.
+        if source.get("kind") == "permit" and source.get("id") and source.get("text")
+    ]
     # Count the retrieved cards that share an explicit work feature.
     similar = sum(card["category"] == "Shared feature · verify scope" for card in cards)
     # Build a summary from the retrieved permit cards before adding illustrations.
@@ -247,8 +259,9 @@ def build_comparison(snapshot):
         # Identify details that the overlap alone cannot establish.
         "design, material, façade or approval."
         # Give an explicit empty-result message when there are no permit excerpts.
-        if cards else "No permit excerpts came back for this proposal."
-    # Finish the evidence summary for the current proposal.
+        if cards
+        else "No permit excerpts came back for this proposal."
+        # Finish the evidence summary for the current proposal.
     )
     if not cards and snapshot.get("component_status", {}).get("retrieval") == "unavailable":
         summary = "Evidence retrieval was unavailable for this proposal. There are no permit excerpts to compare."
@@ -279,7 +292,7 @@ def comparison_reply(snapshot, question):
         rf"does {walton} support replacing {front} with vinyl",
         # Recognize questions asking whether the Commission approved that same change at Walton.
         rf"did (?:the )?(?:lpc|commission) (?:allow|approve) vinyl for {front} at {walton}",
-    # Complete the set of exact historical-question patterns.
+        # Complete the set of exact historical-question patterns.
     )
     # Route a question here only if a complete supported phrasing matches.
     if any(re.fullmatch(pattern, normalized) for pattern in vinyl_questions):
@@ -293,29 +306,36 @@ def comparison_reply(snapshot, question):
         return {
             # State the archived action and details from the secondary account.
             "answer": "No. Archived hearing at 711 Walton Avenue. " + case["outcome"] + " " + case["difference"] +
-                      # Bound the conclusion to the historic front-window vinyl question.
-                      " That record supplies no support for replacing the historic front windows with vinyl.",
+            # Bound the conclusion to the historic front-window vinyl question.
+            " That record supplies no support for replacing the historic front windows with vinyl.",
             # Mark the reply as deterministic historical comparison rather than a quoted retrieved passage.
-            "status": "answered", "answer_origin": "precedent_comparison", "citations": [],
+            "status": "answered",
+            "answer_origin": "precedent_comparison",
+            "citations": [],
             # Return the case links and an empty set of model rounds.
-            "source_links": case["links"], "rounds": [],
+            "source_links": case["links"],
+            "rounds": [],
             # Carry forward the limits of the official docket's level of detail.
             "limitations": [case["unknown"]],
-        # Complete the historical reply.
+            # Complete the historical reply.
         }
     # Recognize full-question paraphrases asking for similar past cases.
     comparison_question = re.fullmatch(
         # Accept common names for prior permits and historical records.
         r"(?:which|what) (?:past |historical |retrieved )?(?:precedents|permits|records|cases) "
         # Match the comparison intent and optional reference to the user's proposal.
-        r"are (?:similar|comparable)(?: to (?:this|my) proposal)?", normalized
-    # Complete the full-string check.
+        r"are (?:similar|comparable)(?: to (?:this|my) proposal)?",
+        normalized,
+        # Complete the full-string check.
     )
     retrieved_question = re.fullmatch(
         r"(?:which|what) (?:permits|precedents|records|cases) were retrieved"
-        r"(?: for (?:this|my) (?:proposal|analysis))?", normalized
+        r"(?: for (?:this|my) (?:proposal|analysis))?",
+        normalized,
     )
-    if normalized not in {QUESTION.casefold().rstrip("?"), "compare precedents"} and not (comparison_question or retrieved_question):
+    if normalized not in {QUESTION.casefold().rstrip("?"), "compare precedents"} and not (
+        comparison_question or retrieved_question
+    ):
         # Let other questions use the regular chat review path.
         return None
     # Quote the same saved permit records listed on the proposal page.
@@ -331,14 +351,20 @@ def comparison_reply(snapshot, question):
         source = sources.get(card["id"])
         if not source or source.get("kind") != "permit":
             continue
-        answer.append(f'[{card["id"]}] {card["title"]} — {card["category"]}. {card["overlap"]}')
+        answer.append(f"[{card['id']}] {card['title']} — {card['category']}. {card['overlap']}")
         # Keep each citation an exact substring of the same linked permit.
         record = source["text"]
         quote = _field(record, "Work Type") or _field(record, "Docket Number") or record.strip()
         citations.append({"id": card["id"], "quote": quote[:240]})
     # Join the card summaries and report insufficient context for an empty comparison.
-    return {"answer": "\n\n".join(answer), "status": "answered" if citations else "insufficient_context",
-            # Identify the deterministic answer origin and send both forms of supporting evidence.
-            "answer_origin": "precedent_comparison", "citations": citations, "source_links": [],
-            # Return the vocabulary limitation alongside the empty model-review history.
-            "rounds": [], "limitations": ["Work-type matches use a limited vocabulary. Check the underlying case before relying on it."]}
+    return {
+        "answer": "\n\n".join(answer),
+        "status": "answered" if citations else "insufficient_context",
+        # Identify the deterministic answer origin and send both forms of supporting evidence.
+        "answer_origin": "precedent_comparison",
+        "citations": citations,
+        "source_links": [],
+        # Return the vocabulary limitation alongside the empty model-review history.
+        "rounds": [],
+        "limitations": ["Work-type matches use a limited vocabulary. Check the underlying case before relying on it."],
+    }
