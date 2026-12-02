@@ -35,6 +35,14 @@ def handler(server):
     return instance
 
 
+def set_post_body(handler, payload):
+    """Supply a raw or JSON-encoded request to the in-memory handler."""
+    body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    handler.path = "/predict"
+    handler.headers = {"Content-Length": str(len(body))}
+    handler.rfile = io.BytesIO(body)
+
+
 class TestDownloadModel:
     """Tests for downloading a model bundle from GCS."""
 
@@ -200,6 +208,54 @@ class TestHandler:
 
         handler.send_json.assert_called_once_with(404, {"error": "not found"})
         server.PREDICTOR.predict.assert_not_called()
+
+    def test_malformed_json_returns_client_error(self, server, handler):
+        set_post_body(handler, b"{")
+
+        handler.do_POST()
+
+        handler.send_json.assert_called_once_with(400, {"error": "invalid JSON request body"})
+        server.PREDICTOR.predict.assert_not_called()
+
+    @pytest.mark.parametrize(
+        ("payload", "message"),
+        [
+            ([], "request body must be an object"),
+            ({"instances": {}}, "instances must be a list"),
+            ({"instances": [None]}, "each instance must be an object"),
+            ({"instances": [{"model_inputs": []}]}, "model_inputs must be an object"),
+            ({"instances": [], "parameters": []}, "parameters must be an object"),
+            ({"instances": [{"operating_mode": 3}]}, "operating_mode must be a string"),
+        ],
+    )
+    def test_wrong_shaped_request_returns_client_error(self, server, handler, payload, message):
+        set_post_body(handler, payload)
+
+        handler.do_POST()
+
+        handler.send_json.assert_called_once_with(400, {"error": message})
+        server.PREDICTOR.predict.assert_not_called()
+
+    def test_unknown_operating_mode_returns_client_error(self, server, handler):
+        set_post_body(
+            handler, {"instances": [{"model_inputs": {"feature_borough": "QUEENS"}, "operating_mode": "UNKNOWN"}]}
+        )
+        server.PREDICTOR.predict.side_effect = ValueError("Unknown operating mode: UNKNOWN")
+
+        handler.do_POST()
+
+        server.PREDICTOR.predict.assert_called_once_with({"feature_borough": "QUEENS"}, "UNKNOWN")
+        handler.send_json.assert_called_once_with(400, {"error": "unknown operating mode"})
+
+    @pytest.mark.parametrize("failure", [RuntimeError("internal failure"), ValueError("invalid model state")])
+    def test_unexpected_predictor_failure_returns_server_error(self, server, handler, failure):
+        set_post_body(handler, {"instances": [{"feature_borough": "QUEENS"}]})
+        server.PREDICTOR.predict.side_effect = failure
+
+        handler.do_POST()
+
+        server.PREDICTOR.predict.assert_called_once_with({"feature_borough": "QUEENS"}, None)
+        handler.send_json.assert_called_once_with(500, {"error": "prediction failed"})
 
 
 class TestMain:

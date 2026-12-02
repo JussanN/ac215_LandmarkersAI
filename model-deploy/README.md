@@ -101,14 +101,34 @@ gcloud ai endpoints describe "$ENDPOINT_ID" \
 The endpoint should show an available replica and traffic assigned to the
 deployed model.
 
+After deployment, run the automated check from the repository root. It uses
+the authenticated `gcloud` CLI to inspect the existing endpoint and model,
+send `model-deploy/request.json` through Vertex AI, and verify the returned
+prediction. The check does not create or update cloud resources.
+
+```bash
+python3 scripts/check_model_endpoint.py \
+  --project YOUR_PROJECT \
+  --region YOUR_REGION \
+  --endpoint-id "$ENDPOINT_ID" \
+  --output endpoint-check.json
+```
+
+A passing check exits zero and prints JSON with the endpoint, deployed model
+ID and version, serving image URI, model artifact URI, and prediction count.
+The optional `--output` file saves that evidence. A failed check exits nonzero
+and prints the reason to stderr. Run it after each deployment against the
+actual endpoint ID; it is not part of pull request CI because it requires an
+already running Vertex endpoint.
+
 ## Test a prediction
 
-Use the `model-deploy/request.json` which containes the model's input and call the endpoint:
+For a manual prediction, use `model-deploy/request.json` as the request body:
 
 ```bash
 gcloud ai endpoints predict "$ENDPOINT_ID" \
   --project=YOUR_PROJECT \
-  --region=us-central1 \
+  --region=YOUR_REGION \
   --json-request=model-deploy/request.json
 ```
 
