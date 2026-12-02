@@ -29,7 +29,12 @@ class PreparationConfig(BaseModel):
             raise ValueError("Modeling cannot include dates before 1994-01-01")
         if not self.modeling_start < self.validation_start < self.test_start < self.test_end:
             raise ValueError("Modeling split dates must be chronological and disjoint")
-        if not ABSOLUTE_MODELING_FLOOR <= self.normalization_development_start < self.normalization_holdout_start < self.normalization_holdout_end:
+        if (
+            not ABSOLUTE_MODELING_FLOOR
+            <= self.normalization_development_start
+            < self.normalization_holdout_start
+            < self.normalization_holdout_end
+        ):
             raise ValueError("Normalization windows must be chronological and disjoint")
         start, end = self.normalization_holdout_start, self.normalization_holdout_end
         if (start.month, start.day, end.month, end.day) != (1, 1, 1, 1) or end.year != start.year + 1:

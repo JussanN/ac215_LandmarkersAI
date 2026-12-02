@@ -1,25 +1,35 @@
 FROM python:3.12-slim
 
+# Install curl for health checks
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
 COPY services/property_resolver/pyproject.toml services/property_resolver/uv.lock ./
 RUN uv sync --locked --no-install-project
 
+# Install test & lint utilities in container virtualenv
+RUN uv pip install black flake8 pytest pytest-cov httpx requests pandas
+
 COPY data/ ./data/
 
-# Create and copy application source code into the property_resolver package directory
-RUN mkdir -p /app/property_resolver
-COPY services/property_resolver/ /app/property_resolver/
-
-RUN uv sync --locked
+# Copy services tree and create symlink for backward-compatible imports
+COPY services/ ./services/
+RUN ln -s /app/services/property_resolver /app/property_resolver
+COPY tests/ ./tests/
+COPY pytest.ini ./
 
 # Run as a non-root user
 RUN useradd --create-home --uid 10001 appuser \

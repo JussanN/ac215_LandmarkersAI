@@ -155,12 +155,7 @@ def preprocess(
 
     repository_root = get_repository_root()
 
-    prepared_dir = (
-        repository_root
-        / "data"
-        / "datasets"
-        / "prepared"
-    )
+    prepared_dir = repository_root / "data" / "datasets" / "prepared"
 
     # These are the two inputs required by prepare_datasets.py.
     permits_path = prepared_dir / "lpc_permits.csv"
@@ -195,12 +190,7 @@ def preprocess(
     )
 
     # feature_selection.py currently reads from this fixed directory.
-    modeling_dir = (
-        repository_root
-        / "data"
-        / "datasets"
-        / "modeling"
-    )
+    modeling_dir = repository_root / "data" / "datasets" / "modeling"
 
     modeling_dir.mkdir(parents=True, exist_ok=True)
 
@@ -226,18 +216,10 @@ def preprocess(
     )
 
     # Pass feature recommendations between components
-    recommendations_source = (
-        repository_root
-        / "artifacts"
-        / "feature_selection"
-        / "final_feature_recommendations.csv"
-        )
+    recommendations_source = repository_root / "artifacts" / "feature_selection" / "final_feature_recommendations.csv"
 
     if not recommendations_source.is_file():
-        raise FileNotFoundError(
-            f"Missing feature recommendations: "
-            f"{recommendations_source}"
-        )
+        raise FileNotFoundError(f"Missing feature recommendations: " f"{recommendations_source}")
 
     shutil.copy2(
         recommendations_source,
@@ -263,28 +245,18 @@ def train(
     dataset_manifest = dataset_dir / "dataset_manifest.json"
 
     if not dataset_manifest.is_file():
-        raise FileNotFoundError(
-            f"Missing dataset manifest: {dataset_manifest}"
-        )
+        raise FileNotFoundError(f"Missing dataset manifest: {dataset_manifest}")
 
     model_dir.mkdir(parents=True, exist_ok=True)
     evaluation_dir.mkdir(parents=True, exist_ok=True)
 
-    recommendations_source = (
-    dataset_dir / "final_feature_recommendations.csv"
-    )
+    recommendations_source = dataset_dir / "final_feature_recommendations.csv"
 
     if not recommendations_source.is_file():
-        raise FileNotFoundError(
-            "Feature recommendations were not passed "
-            "from preprocessing."
-        )
+        raise FileNotFoundError("Feature recommendations were not passed " "from preprocessing.")
 
     recommendations_destination = (
-        get_repository_root()
-        / "artifacts"
-        / "feature_selection"
-        / "final_feature_recommendations.csv"
+        get_repository_root() / "artifacts" / "feature_selection" / "final_feature_recommendations.csv"
     )
 
     recommendations_destination.parent.mkdir(
@@ -330,11 +302,7 @@ def evaluate(
     ]
 
     summary_path = next(
-        (
-            path
-            for path in possible_summary_paths
-            if path.is_file()
-        ),
+        (path for path in possible_summary_paths if path.is_file()),
         None,
     )
 
@@ -343,21 +311,13 @@ def evaluate(
     else:
         report = {
             "status": "completed",
-            "model_files": sorted(
-                str(path.relative_to(model_dir))
-                for path in model_dir.rglob("*")
-                if path.is_file()
-            ),
+            "model_files": sorted(str(path.relative_to(model_dir)) for path in model_dir.rglob("*") if path.is_file()),
             "evaluation_files": sorted(
-                str(path.relative_to(evaluation_dir))
-                for path in evaluation_dir.rglob("*")
-                if path.is_file()
+                str(path.relative_to(evaluation_dir)) for path in evaluation_dir.rglob("*") if path.is_file()
             ),
         }
 
-    output_path.write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
+    output_path.write_text(json.dumps(report, indent=2) + "\n")
 
     print(f"Evaluation report written to {output_path}")
 

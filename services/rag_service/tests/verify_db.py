@@ -7,7 +7,7 @@ chroma_client = chromadb.PersistentClient(path="./chroma_db")
 try:
     collection = chroma_client.get_collection(name="nyc_landmarks")
     total_count = collection.count()
-    print(f"\n Collection 'nyc_landmarks' loaded successfully!")
+    print("\n Collection 'nyc_landmarks' loaded successfully!")
     print(f"Total items indexed: {total_count}")
 
     # 3. Inspect a sample PDF chunk
@@ -28,10 +28,7 @@ try:
 
     # 5. Perform a quick vector search test
     print("\n Running a test similarity search for 'skylight'...")
-    search_results = collection.query(
-        query_texts=["skylight installation"],
-        n_results=2
-    )
+    search_results = collection.query(query_texts=["skylight installation"], n_results=2)
     print("Found top matching document:")
     print(f"• {search_results['documents'][0][0][:200]}...")
 

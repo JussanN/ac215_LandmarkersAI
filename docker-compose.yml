@@ -1,162 +1,423 @@
-# LandmarkersAI End-to-End Containerized Architecture
-#
-#   Browser/Client  --localhost:8080-->  orchestrator  --http://property_resolver:8000--> property_resolver
-#               (published port)     (gateway/predictor)  --http://rag_service:8001-->       rag_service
-#
-# Only orchestrator publishes a port; property_resolver and rag_service stay internal on app-net.
-# Hostnames and ports are configured via environment variables.
+# Local MS4 live application. The launcher checks the model schema and starts this project.
+# The browser uses Research Desk on port 18100; service-to-service calls use Compose DNS.
+# Share credential and network defaults across the containers used by the MS4 live UI.
+# Set the Compose project name used to group this stack's containers, network and volumes.
+name: landmarkers-ms4
 
+# Define a reusable bind mount for the caller's Google Application Default Credentials.
+x-adc-mount: &adc-mount
+  # Mount an existing host file directly into each service that uses Google.
+  type: bind
+  # Select the launcher's ADC path or fall back to the default gcloud credential file.
+  source: "${LANDMARKERS_ADC_FILE:-${HOME}/.config/gcloud/application_default_credentials.json}"
+  # Expose the mounted file at the common in-container credential path.
+  target: /credentials/adc.json
+  # Give the service read access to the mounted host credential.
+  read_only: true
+  # Configure options specific to this host bind mount.
+  bind:
+    # Fail on a missing source path so a directory cannot be created in place of the credential file.
+    create_host_path: false
+
+# Define a reusable environment for services using both Google and the Compose network.
+x-cloud-environment: &cloud-environment
+  # Point Google client libraries at the mounted ADC file.
+  GOOGLE_APPLICATION_CREDENTIALS: /credentials/adc.json
+  # Identify the project hosting the deployed classifier, artifacts and provider resources.
+  GOOGLE_CLOUD_PROJECT: apcomp-215-508000
+  # Bypass uppercase-configured HTTP proxies for loopback and the three backend service names.
+  NO_PROXY: "localhost,127.0.0.1,orchestrator,property_resolver,rag_service,${NO_PROXY:-}"
+  # Supply the same bypasses to clients that consult lowercase proxy variables.
+  no_proxy: "localhost,127.0.0.1,orchestrator,property_resolver,rag_service,${no_proxy:-}"
+
+# Define the default timing for service health checks and dependency readiness.
+# Create the YAML anchor reused by all four health checks.
+x-health: &health
+  # Run each health probe at ten-second intervals.
+  interval: 10s
+  # Allow five seconds for an individual probe to complete.
+  timeout: 5s
+  # Mark a service unhealthy after twelve consecutive counted failures.
+  retries: 12
+  # Allow twenty seconds for initialization before failed probes count.
+  start_period: 20s
+
+# Define the browser service and the three local backends it depends on.
+# Begin the mapping of application services and optional team data jobs.
 services:
-  orchestrator:
-    container_name: orchestrator
-    build:
-      context: .
-      dockerfile: services/orchestrator/Dockerfile
-    ports:
-      - "127.0.0.1:8080:8080"
+  # Configure the Research Desk, which serves both the proposal page and its linked chat.
+  research-desk:
+    # Build from the Research Desk directory, which contains its Dockerfile and browser assets.
+    build: ./services/research_desk
+    # Run an init process to forward signals and reap child processes.
+    init: true
+    # Use the host UID and GID supplied by the launcher, defaulting to 1000 for each.
+    user: "${LANDMARKERS_UID:-1000}:${LANDMARKERS_GID:-1000}"
+    # Supply the configuration that chooses live analysis and assigns chat roles.
     environment:
-      PROPERTY_RESOLVER_HOST: property_resolver
-      PROPERTY_RESOLVER_PORT: "8000"
-      RAG_SERVICE_HOST: rag_service
-      RAG_SERVICE_PORT: "8001"
-      PYTHONUNBUFFERED: "1"
+      # Inherit the Google credential path, project and proxy exclusions.
+      <<: *cloud-environment
+      # Give the non-root Desk process a temporary home directory.
+      HOME: /tmp
+      # Use live proposal and research services when the UI receives requests.
+      DESK_MODE: live
+      # Send the proposal to the orchestrator's internal service name and port.
+      DESK_ANALYZE_URL: http://orchestrator:8080/analyze
+      # Set the provider location for Desk model calls, defaulting to global.
+      DESK_LOCATION: "${DESK_LOCATION:-global}"
+      # Select the analyst role's configured model or the Flash Lite default.
+      DESK_ANALYST_MODEL: "${DESK_ANALYST_MODEL:-gemini-3.1-flash-lite}"
+      # Select the prediction reviewer's model or the team's default Flash model.
+      DESK_REVIEWER_MODEL: "${DESK_REVIEWER_MODEL:-gemini-3.5-flash}"
+      # Choose the critic independently or fall back to the reviewer's configured model.
+      DESK_CRITIC_MODEL: "${DESK_CRITIC_MODEL:-${DESK_REVIEWER_MODEL:-gemini-3.5-flash}}"
+      # Choose the chair independently or fall back to the reviewer's configured model.
+      DESK_CHAIR_MODEL: "${DESK_CHAIR_MODEL:-${DESK_REVIEWER_MODEL:-gemini-3.5-flash}}"
+      # Default chair reasoning to HIGH when the variable is unset, allowing an explicit empty value.
+      DESK_CHAIR_THINKING_LEVEL: "${DESK_CHAIR_THINKING_LEVEL-HIGH}"
+    # List filesystem mounts used by the browser-facing service.
     volumes:
-      - ./artifacts:/app/artifacts
-      - ./data:/app/data:ro
+      # Attach the shared read-only credential file for provider access.
+      - *adc-mount
+    # Publish the browser entry point to the host.
+    ports:
+      # Forward loopback port 18100 to the Desk's matching container port.
+      - "127.0.0.1:18100:18100"
+    # Express the Desk's startup dependency on the analysis gateway.
     depends_on:
-      - property_resolver
-      - rag_service
-    networks:
-      - app-net
+      # Select the orchestrator as the dependency to monitor.
+      orchestrator:
+        # Wait for the orchestrator's own health probe before starting the Desk.
+        condition: service_healthy
+    # Define the gateway readiness check for this UI container.
+    healthcheck:
+      # Use the stack-wide health timing defaults.
+      <<: *health
+      # Read the local Desk configuration within three seconds to establish that the web service is serving.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18100/api/config', timeout=3).read()"]
+    # Join the common service network so the Desk can resolve the orchestrator by name.
+    networks: [app-net]
 
-  property_resolver:
-    container_name: property_resolver
+  # Configure the gateway that resolves properties, calls the classifier and requests retrieved evidence.
+  # Register the orchestrator under the hostname used by the Desk.
+  orchestrator:
+    # Specify the orchestrator image's build recipe and context.
     build:
+      # Make repository-level model and service code available to the Docker build.
       context: .
-      dockerfile: services/property_resolver/Dockerfile
+      # Select the orchestrator's own Dockerfile from that context.
+      dockerfile: services/orchestrator/Dockerfile
+    # Use an init process for gateway signal handling and child cleanup.
+    init: true
+    # Run the gateway with the chosen host user's numeric identity.
+    user: "${LANDMARKERS_UID:-1000}:${LANDMARKERS_GID:-1000}"
+    # Define destinations and feature-data settings for proposal analysis.
     environment:
-      PORT: "8000"
-      PYTHONUNBUFFERED: "1"
-    networks:
-      - app-net
-    # internal only on app-net; reachable as http://property_resolver:8000
-
-  rag_service:
-    container_name: rag_service
-    build:
-      context: .
-      dockerfile: services/rag_service/Dockerfile
-    env_file:
-      - .env
-    environment:
-      PORT: "8001"
-      GCP_PROJECT: ${GCP_PROJECT}
-      GOOGLE_APPLICATION_CREDENTIALS: /secrets/llm-service-account.json
-      PYTHONUNBUFFERED: "1"
-      CHROMA_PERSIST_DIR: /app/rag_service/chroma_db
+      # Apply the common Google environment and direct service-network routes.
+      <<: *cloud-environment
+      # Use a writable temporary directory as home for the service user.
+      HOME: /tmp
+      # Listen on port 8080 within the service network.
+      PORT: "8080"
+      # Send address lookups to the resolver's /resolve endpoint over Compose DNS.
+      PROPERTY_RESOLVER_URL: http://property_resolver:8000/resolve
+      # Request evidence and a generated report from the local RAG service's /query endpoint.
+      RAG_SERVICE_URL: http://rag_service:8001/query
+      # Use the shared team bucket for the model and feature-data workflows.
+      GCS_MODEL_BUCKET: landmarkersai
+      # Look for prepared property/model data under this GCS prefix.
+      GCS_DATASET_PREFIX: datasets/prepared/
+      # Tell the classifier adapter where to read its verified feature schema.
+      LANDMARKERS_CLASSIFIER_SCHEMA: /run/landmarkers/classifier-schema.json
+    # Declare the credential and schema files mounted into the gateway.
     volumes:
-      - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
-      - ../secrets/llm-service-account.json:/secrets/llm-service-account.json:ro
-    networks:
-      - app-net
-    # internal only on app-net; reachable as http://rag_service:8001
-
-  ui:
-    container_name: ui
-    build:
-      context: ./services/ui
-      dockerfile: Dockerfile
+      # Give the gateway access to the common read-only ADC file.
+      - *adc-mount
+      # Bind the previously verified classifier schema file from the host.
+      - type: bind
+        # Select the schema produced in the launcher's local working-data directory.
+        source: ./var/milestone4/420-verified-schema.json
+        # Present it at the path named by LANDMARKERS_CLASSIFIER_SCHEMA.
+        target: /run/landmarkers/classifier-schema.json
+        # Prevent the running gateway from modifying this schema copy.
+        read_only: true
+        # Configure schema-specific host bind behavior.
+        bind:
+          # Refuse to create a placeholder directory when the verified schema is missing.
+          create_host_path: false
+    # Publish a host endpoint for the orchestrator's API and diagnostics.
     ports:
-      - "127.0.0.1:8081:80"
-    networks:
-      - app-net
+      # Route requests on host loopback 18080 to gateway port 8080.
+      - "127.0.0.1:18080:8080"
+    # Delay gateway startup until both local dependencies pass their probes.
+    depends_on:
+      # Name the service required to resolve proposal addresses.
+      property_resolver:
+        # Require a healthy resolver before launching analysis orchestration.
+        condition: service_healthy
+      # Name the service required to retrieve permit and rule evidence.
+      rag_service:
+        # Require the RAG health check to pass before launching the gateway.
+        condition: service_healthy
+    # Define the gateway's own health feedback for dependent services.
+    healthcheck:
+      # Reuse the shared probe interval, timeout, retries and startup grace period.
+      <<: *health
+      # Request the orchestrator's health endpoint inside its container with a three-second timeout.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).read()"]
+    # Connect the gateway to the same network as the Desk, resolver and RAG service.
+    networks: [app-net]
+
+  # Serve property lookups locally for the orchestrator and host-side checks.
+  # Register the resolver under the name used in PROPERTY_RESOLVER_URL.
+  property_resolver:
+    # Define how Compose builds the resolver image.
+    build:
+      # Supply the repository root as build context for its shared application inputs.
+      context: .
+      # Use the property resolver's service-specific Dockerfile.
+      dockerfile: services/property_resolver/Dockerfile
+    # Set the resolver's listening configuration.
+    environment:
+      # Serve requests on port 8000 inside the network.
+      PORT: "8000"
+    # Expose a loopback destination for manual resolver diagnostics.
+    ports:
+      # Map host loopback port 18000 to service port 8000.
+      - "127.0.0.1:18000:8000"
+    # Define readiness so the orchestrator can wait for the resolver.
+    healthcheck:
+      # Apply the default timing for service health probes.
+      <<: *health
+      # Fetch the local resolver /health route to check that it accepts requests.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"]
+    # Join the network on which the orchestrator resolves property_resolver.
+    networks: [app-net]
+
+  # Restore the selected Chroma snapshot and serve evidence queries from the local RAG container.
+  # Register the RAG service using the hostname in RAG_SERVICE_URL.
+  rag_service:
+    # Configure the RAG image build.
+    build:
+      # Include repository-level datasets and shared code in the build context.
+      context: .
+      # Select the service's Dockerfile responsible for installing the RAG environment.
+      dockerfile: services/rag_service/Dockerfile
+    # Run an init process to supervise the restoration and serving processes.
+    init: true
+    # Invoke the image's shell startup script that restores the index and serves requests.
+    entrypoint: ["/bin/sh", "/app/rag_service/start-cloud-run.sh"]
+    # Configure cloud report generation, the index version and embedded storage.
+    environment:
+      # Reuse the shared Google client settings and proxy exclusions.
+      <<: *cloud-environment
+      # Set the project variable read by the RAG generation code.
+      GCP_PROJECT: apcomp-215-508000
+      # Select the model location using the caller's setting or global.
+      GCP_LOCATION: "${GCP_LOCATION:-global}"
+      # Configure the Gemini model used when /query generates its report.
+      GENERATIVE_MODEL: "${GENERATIVE_MODEL:-gemini-3.1-flash-lite}"
+      # Serve RAG HTTP routes on port 8001.
+      PORT: "8001"
+      # Select this exact index build's manifest in the team GCS bucket.
+      RAG_MANIFEST_URI: gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json
+      # Pin the GCS object generation so the same manifest version is restored.
+      RAG_MANIFEST_GENERATION: "1794127841762576"
+      # Leave the remote Chroma hostname empty to select embedded access.
+      CHROMA_SERVER_HOST: ""
+      # Allow embedded Chroma by disabling the HTTP-backend requirement.
+      CHROMA_REQUIRE_HTTP: "0"
+    # Mount only the resources this service needs at runtime.
+    volumes:
+      # Use the shared credential mount for snapshot and provider access.
+      - *adc-mount
+      # Keep Chroma's downloaded embedding model cache in a reusable named volume.
+      - embedding-cache:/root/.cache/chroma
+    # Publish a local RAG endpoint for readiness and retrieval tests.
+    ports:
+      # Send host loopback 18001 to RAG port 8001 inside the container.
+      - "127.0.0.1:18001:8001"
+    # Define the readiness signal before the orchestrator directs requests here.
+    healthcheck:
+      # Begin with the default timing shared by the other services.
+      <<: *health
+      # Allow two minutes of startup grace for snapshot restoration.
+      start_period: 120s
+      # Fetch /health from the container's own RAG HTTP listener.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3).read()"]
+    # Join the application network to receive queries from the orchestrator.
+    networks: [app-net]
 
   # Optional one-shot job: build the local Chroma index from the RAG sources.
+  # Retain the team's optional one-off index and data-refresh workflows.
+  # Define the shared team's index-building service alongside the serving stack.
   rag-index:
+    # Run the index builder only when its rag-setup profile is selected.
     profiles: ["rag-setup"]
+    # Choose the build recipe for the offline indexing job.
     build:
+      # Supply repository sources and data as its Docker build context.
       context: .
+      # Use the same RAG Dockerfile as the serving service.
       dockerfile: services/rag_service/Dockerfile
+    # Describe the indexer's input and output locations.
     volumes:
+      # Mount the source dataset directory read-only into the RAG workspace.
       - ./services/rag_service/input-datasets:/app/rag_service/input-datasets:ro
+      # Map the generated Chroma index to a checkout directory for later use.
       - ./services/rag_service/chroma_db:/app/rag_service/chroma_db
+    # Run the chunker with the image's installed uv environment.
     command: ["uv", "run", "--no-sync", "python", "-m", "src.chunker"]
 
   # Optional GCS-backed data jobs. They are excluded from normal `docker compose up`.
   # The runner mounts gs://landmarkersai/datasets at /app/data/datasets;
   # its companion host checkout is used only for Git-owned DVC pointer files.
+  # Define the shared team data runner and reusable settings for one-off dataset jobs.
+  # Define the data-runner service and anchor its configuration.
   runner: &data-runner
+    # Opt the runner into the explicit data-refresh profile.
     profiles: ["data-refresh"]
+    # Describe how to build the team's data tooling image.
     build:
+      # Build from the repository root so project data code is in scope.
       context: .
+      # Select the Dockerfile maintained for data ingestion and preparation.
       dockerfile: data/docker/Dockerfile
+    # Define and name the environment reused by ingestion, preparation and DVC jobs.
     environment: &data-runner-environment
+      # Point data jobs at the team's GCS bucket.
       GCS_BUCKET_NAME: landmarkersai
+      # Use the datasets prefix within that bucket.
       GCS_DATA_PREFIX: datasets
+      # Point Google's libraries to the data jobs' read-only credential mount.
       GOOGLE_APPLICATION_CREDENTIALS: /credentials/application_default_credentials.json
+      # Identify the companion repository mount used for Git-managed DVC pointers.
       HOST_REPOSITORY_ROOT: /repository
+      # Enable the disposable DVC cache option for these jobs.
       DVC_DISPOSABLE_CACHE: "1"
+    # Name the mount list reused by the other data-refresh services.
     volumes: &data-runner-volumes
+      # Expose the local checkout at the data container's application directory.
       - .:/app
+      # Expose the checkout at the separate path used for repository files.
       - .:/repository
+      # Bind the caller's gcloud ADC file to the path expected by the shared data environment.
       - ${HOME}/.config/gcloud/application_default_credentials.json:/credentials/application_default_credentials.json:ro
+    # List the host devices required by this FUSE-based workflow.
     devices:
+      # Map the host FUSE device to the same path inside the runner.
       - /dev/fuse:/dev/fuse
+    # Declare additional Linux capabilities for the team's mount workflow.
     cap_add:
+      # Include SYS_ADMIN for the data runner's mount operations.
       - SYS_ADMIN
+    # Enable the team's privileged container setting for that mounting workflow.
     privileged: true
 
   # Narrower one-off jobs are retained for diagnostics; use `runner data-command`
   # for the normal release workflow.
+  # Register the team's focused ingestion command.
   ingestion:
+    # Exclude ingestion from the default app unless data-refresh is selected.
     profiles: ["data-refresh"]
+    # Describe the image build used for ingestion.
     build:
+      # Use repository-root source files for the ingestion build.
       context: .
+      # Build the shared data-tools Dockerfile.
       dockerfile: data/docker/Dockerfile
+    # Reuse the data-runner environment for bucket, credentials and repository paths.
     environment: *data-runner-environment
+    # Reuse the runner's checkout and credential mounts.
     volumes: *data-runner-volumes
+    # Make a host device available to the ingestion job.
     devices:
+      # Supply the FUSE device used when mounting data.
       - /dev/fuse:/dev/fuse
+    # Declare the capability needed by ingestion's mount operations.
     cap_add:
+      # Include SYS_ADMIN for those operations.
       - SYS_ADMIN
+    # Apply the team's privileged setting to the ingestion container.
     privileged: true
+    # Execute the ingestion module as the job's command.
     command: ["python", "-m", "data.ingestion.run_ingestion"]
 
+  # Register the team's focused data-preparation command.
   preparation:
+    # Include preparation only under the explicit data-refresh profile.
     profiles: ["data-refresh"]
+    # Select the preparation image's build settings.
     build:
+      # Build with the repository root as context.
       context: .
+      # Use the shared data-tools Dockerfile for preparation.
       dockerfile: data/docker/Dockerfile
+    # Reuse the bucket, credential and repository environment for preparation.
     environment: *data-runner-environment
+    # Provide the checkout and credentials via the shared runner mounts.
     volumes: *data-runner-volumes
+    # List device access required for the preparation job.
     devices:
+      # Expose the FUSE device to the preparation container.
       - /dev/fuse:/dev/fuse
+    # Declare the capability used to mount its data.
     cap_add:
+      # Grant SYS_ADMIN to support that filesystem workflow.
       - SYS_ADMIN
+    # Apply the team's privileged setting to the preparation container.
     privileged: true
+    # Supply the preparation pipeline as an argument list.
     command:
+      # Run the following text under the image's POSIX shell.
       - /bin/sh
+      # Tell the shell to execute the following argument as a command.
       - -c
+      # Line 1 of 5 below: Fold the following YAML lines into one shell program with no trailing newline.
+      # Line 2 of 5 below: Prepare the permit data before running the next stage on success.
+      # Line 3 of 5 below: Prepare the building dataset after the permit preparation succeeds.
+      # Line 4 of 5 below: Assemble the model dataset after both source preparations succeed.
+      # Line 5 of 5 below: Make the prepared output readable and existing directories traversable for later consumers.
       - >-
         python -m data.preparation.prepare_permits &&
         python -m data.preparation.prepare_buildings &&
         python -m data.preparation.build_model_dataset &&
         chmod -R a+rX /app/data/datasets/prepared
 
+  # Register the data workflow's DVC utility container.
   dvc:
+    # Include this job only in the opt-in data-refresh profile.
     profiles: ["data-refresh"]
+    # Choose its data-tools build configuration.
     build:
+      # Supply all repository files needed by that Docker build.
       context: .
+      # Select the shared data-tools image recipe.
       dockerfile: data/docker/Dockerfile
+    # Reuse the team's bucket and DVC environment.
     environment: *data-runner-environment
+    # Reuse the same working tree and credential file mounts.
     volumes: *data-runner-volumes
+    # List devices available for the DVC storage mount.
     devices:
+      # Map the FUSE device into the DVC job.
       - /dev/fuse:/dev/fuse
+    # Declare the capability required by its filesystem mount workflow.
     cap_add:
+      # Include SYS_ADMIN for that mount.
       - SYS_ADMIN
+    # Apply the existing privileged setting used by the team data jobs.
     privileged: true
+    # Invoke the data command's status operation as this container's default.
     command: ["data-command", "status"]
 
+# Name the network and persistent cache used by the default application.
+# Declare the networks referenced by service definitions.
 networks:
-  app-net:
-    name: app-net
+  # Allocate the named application network for internal DNS and service traffic.
+  app-net: {}
+
+# Declare volumes that survive an ordinary Compose down.
+volumes:
+  # Allocate the embedding cache so the RAG container can reuse downloaded model files.
+  embedding-cache: {}

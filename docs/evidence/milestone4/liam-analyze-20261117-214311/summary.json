@@ -1,0 +1,16 @@
+{
+  "recorded_at_utc": "2026-11-17T21:43:11.499401+00:00",
+  "base_url": "http://127.0.0.1:18080",
+  "evidence_kind": "live_http_capture",
+  "accepted": true,
+  "git_commit": "a7e4ca9600a58f1b8b66d62571a58737fa77fdfc",
+  "tracked_changes_present": true,
+  "health_http_status": 200,
+  "analyze_http_status": 200,
+  "component_status": {
+    "prediction": "available",
+    "retrieval": "available",
+    "report": "generated"
+  },
+  "warnings": []
+}

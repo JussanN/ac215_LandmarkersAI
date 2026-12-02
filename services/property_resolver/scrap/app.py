@@ -25,9 +25,7 @@ def resolve(request: ResolveAddressRequest) -> PropertyResolution | JSONResponse
     try:
         return geosearch.resolve_address(request.address)
     except geosearch.ResolverError as error:
-        result = PropertyResolution(
-            input_address=request.address, status=error.status, message=error.message
-        )
+        result = PropertyResolution(input_address=request.address, status=error.status, message=error.message)
         return JSONResponse(status_code=error.status_code, content=result.model_dump())
     except Exception:
         result = PropertyResolution(

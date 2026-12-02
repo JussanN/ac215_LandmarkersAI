@@ -2,8 +2,9 @@ from pathlib import Path
 from data.preparation.prepare_proposal import prepare_proposal
 from modeling.predictor import PathwayPredictor
 
+
 def test_query(address: str, proposed_work: str):
-    print(f"--- [LandmarkersAI] Pipeline Test ---")
+    print("--- [LandmarkersAI] Pipeline Test ---")
     print(f"Address: {address}")
     print(f"Proposed Work: {proposed_work}\n")
 
@@ -25,13 +26,15 @@ def test_query(address: str, proposed_work: str):
     # 3. Initialize predictor and evaluate
     predictor = PathwayPredictor(model_path)
     result = predictor.predict(proposal["model_inputs"], operating_mode="BALANCED")
-    
+
     print("\n--- Model Prediction Results ---")
     print(result["commission_probability"])
     print(result["predicted_pathway"])
     print(result["operating_mode_definition"])
     print(result["model_version"])
     print(result["model_status"])
+
+
 if __name__ == "__main__":
     sample_address = "350 5th Ave, New York, NY"
     sample_work = "Replace 6 existing windows with double-pane windows, matching historic configuration."

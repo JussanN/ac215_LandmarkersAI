@@ -10,29 +10,27 @@ import pandas as pd
 
 def work_tokens(values: pd.Series) -> list[str]:
     """Get the sorted token vocabulary from training data only."""
-    return sorted({
-        token.strip()
-        for value in values.fillna("")
-        for token in str(value).split(";")
-        if token.strip()
-    })
+    return sorted({token.strip() for value in values.fillna("") for token in str(value).split(";") if token.strip()})
 
 
 def expand_features(
-    frame: pd.DataFrame, config: dict, tokens: list[str] | None = None,
+    frame: pd.DataFrame,
+    config: dict,
+    tokens: list[str] | None = None,
 ) -> tuple[pd.DataFrame, list[str]]:
     """Expand work tokens and retain the prediction-time categorical fields."""
     categorical = config["categorical_features"]
     token_column = config["work_token_column"]
     tokens = work_tokens(frame[token_column]) if tokens is None else tokens
     result = frame[categorical].replace("", "UNKNOWN").fillna("UNKNOWN").copy()
-    token_sets = frame[token_column].fillna("").map(
-        lambda value: {token.strip() for token in str(value).split(";") if token.strip()}
+    token_sets = (
+        frame[token_column]
+        .fillna("")
+        .map(lambda value: {token.strip() for token in str(value).split(";") if token.strip()})
     )
-    token_frame = pd.DataFrame({
-        token: token_sets.map(lambda values, name=token: int(name in values))
-        for token in tokens
-    })
+    token_frame = pd.DataFrame(
+        {token: token_sets.map(lambda values, name=token: int(name in values)) for token in tokens}
+    )
     return pd.concat([result, token_frame], axis=1), tokens
 
 
@@ -122,16 +120,12 @@ class ModelFeatureTransformer:
         work_value = application[self.work_token_column]
         if not isinstance(work_value, str):
             raise ValueError(f"{self.work_token_column} must be a semicolon-delimited string")
-        supplied_tokens = {
-            token.strip() for token in work_value.split(";") if token.strip()
-        }
+        supplied_tokens = {token.strip() for token in work_value.split(";") if token.strip()}
         if not supplied_tokens:
             raise ValueError(f"{self.work_token_column} must contain at least one token")
         unknown = sorted(supplied_tokens - set(self.work_tokens))
         if unknown:
-            raise ValueError(
-                f"Work tokens are incompatible with schema {self.schema_version}: {unknown}"
-            )
+            raise ValueError(f"Work tokens are incompatible with schema {self.schema_version}: {unknown}")
         return self.transform_frame(pd.DataFrame([application]))
 
     def to_dict(self) -> dict:

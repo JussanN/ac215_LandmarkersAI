@@ -16,8 +16,8 @@ def test_package_script_creates_and_uploads_trainer_archive(monkeypatch, tmp_pat
     original_archive = ARCHIVE.read_bytes() if ARCHIVE.exists() else None
     fake_gsutil.write_text(
         "#!/bin/sh\n"
-        "if [ \"$1\" = \"-q\" ] && [ \"$2\" = \"stat\" ]; then exit 1; fi\n"
-        "printf '%s\\n' \"$@\" > \"$GSUTIL_LOG\"\n"
+        'if [ "$1" = "-q" ] && [ "$2" = "stat" ]; then exit 1; fi\n'
+        'printf \'%s\\n\' "$@" > "$GSUTIL_LOG"\n'
     )
     fake_gsutil.chmod(0o755)
     monkeypatch.setenv(
@@ -61,11 +61,7 @@ def test_package_script_creates_and_uploads_trainer_archive(monkeypatch, tmp_pat
 def test_extracted_archive_runs_help_without_repository_checkout(monkeypatch, tmp_path: Path):
     fake_gsutil = tmp_path / "gsutil"
     original_archive = ARCHIVE.read_bytes() if ARCHIVE.exists() else None
-    fake_gsutil.write_text(
-        "#!/bin/sh\n"
-        "if [ \"$1\" = \"-q\" ] && [ \"$2\" = \"stat\" ]; then exit 1; fi\n"
-        "exit 0\n"
-    )
+    fake_gsutil.write_text("#!/bin/sh\n" 'if [ "$1" = "-q" ] && [ "$2" = "stat" ]; then exit 1; fi\n' "exit 0\n")
     fake_gsutil.chmod(0o755)
     monkeypatch.setenv(
         "TRAINER_PACKAGE_URI",
@@ -87,7 +83,7 @@ def test_extracted_archive_runs_help_without_repository_checkout(monkeypatch, tm
             check=True,
         )
         result = subprocess.run(
-            [__import__('sys').executable, "-m", "trainer.task", "--help"],
+            [__import__("sys").executable, "-m", "trainer.task", "--help"],
             cwd=extraction / "package",
             check=False,
             capture_output=True,

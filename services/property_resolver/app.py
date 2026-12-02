@@ -23,10 +23,7 @@ def health() -> dict[str, str]:
 @app.post(
     "/resolve",
     response_model=PropertyResolution,
-    responses={
-        code: {"model": PropertyResolution}
-        for code in (400, 404, 500, 502, 504)
-    },
+    responses={code: {"model": PropertyResolution} for code in (400, 404, 500, 502, 504)},
 )
 def resolve(
     request: ResolveAddressRequest,
@@ -40,9 +37,7 @@ def resolve(
             status=error.status,
             message=error.message,
         )
-        return JSONResponse(
-            status_code=error.status_code, content=result.model_dump()
-        )
+        return JSONResponse(status_code=error.status_code, content=result.model_dump())
     except Exception:
         result = PropertyResolution(
             input_address=request.address,

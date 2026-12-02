@@ -1,14 +1,37 @@
+# Describe the Python project for the RAG indexer and serving process.
+# Begin the package metadata that uv reads.
 [project]
+# Identify the project in dependency tooling as rag-service.
 name = "rag-service"
+# Set the package's project metadata version to 0.1.0.
 version = "0.1.0"
 requires-python = ">=3.12" # Match the existing Docker image and the safe archive-extraction API.
+# Declare the software used to acquire documents, prepare evidence and serve generated responses.
+# Open the list of runtime dependencies selected by the RAG lockfile.
 dependencies = [
     "chromadb==1.5.9",  # Keep the tested database format and default embedding implementation.
     "dvc[gs]==3.67.1",  # Retrieve the selected DVC-tracked CSV/PDF using the team's DVC version.
     "google-cloud-storage==3.17.1",  # Upload finished snapshots using user Application Default Credentials.
+    # Include LangChain's community integrations used by the retrieval toolchain.
     "langchain-community>=0.4.2",
+    # Include the experimental LangChain components selected for document processing.
     "langchain-experimental>=0.4.2",
+    # Install the Google model integration for the RAG generation stack.
     "langchain-google-genai>=4.4.0",
+    # Provide pandas for tabular source preparation and record processing.
     "pandas>=2.3.3",
+    # Provide PDF parsing for rule and guide documents.
     "pypdf>=6.19.0",
+# End the RAG service's common dependency list.
 ]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]

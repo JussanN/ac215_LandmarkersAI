@@ -1,0 +1,26 @@
+[flake8]
+# Match modern Python line length standard
+max-line-length = 120
+
+# E203: whitespace before ':' (black formatting compatibility)
+# W503: line break before binary operator (PEP 8 updated recommendation)
+# E704: multiple statements on one line (def)
+extend-ignore = E203, W503, E704
+
+# Exclude generated, cache, and virtual environment directories
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    build,
+    dist,
+    docs,
+    artifacts,
+    chroma_db,
+    services/rag_service/chroma_db,
+    services/rag_service/.cache
+
+count = True
+show-source = True
+statistics = True

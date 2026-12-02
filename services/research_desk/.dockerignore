@@ -1,0 +1,5 @@
+# Keep the container build independent of local Python environment artifacts.
+# Omit the developer's virtual environment so Docker can install from the lockfile.
+.venv/
+# Omit cached bytecode directories throughout the service build context.
+**/__pycache__/

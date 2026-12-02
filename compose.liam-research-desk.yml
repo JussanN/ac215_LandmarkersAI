@@ -1,0 +1,19 @@
+# Start the saved-demo Research Desk on its own for an offline walkthrough.
+# Give the demo its own Compose project name.
+name: landmarkers-research-desk
+# Begin the list of services in the lightweight demo stack.
+services:
+  # Configure the sole browser-facing service.
+  research-desk:
+    # Define how to build the demo service image.
+    build:
+      # Use the service's own directory and Dockerfile as the build context.
+      context: ./services/research_desk
+    # Publish the demo UI to the local host.
+    ports:
+      # Forward loopback port 18100 to the corresponding port in the image.
+      - "127.0.0.1:18100:18100"
+    # Specify the Desk's application environment.
+    environment:
+      # Select the bundled sample analysis and scripted chat behavior.
+      DESK_MODE: demo

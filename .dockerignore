@@ -1,21 +1,42 @@
+# Limit the repository build context to inputs used by the application images.
+# Omit Git history and local repository configuration.
 .git
+# Omit Python virtual environments at any nesting depth.
 **/.venv
+# Leave interpreter bytecode caches out of images built from this checkout.
 **/__pycache__
+# Leave pytest's local caches out of the Docker build context.
 **/.pytest_cache
+# Exclude CSV tables produced or downloaded under the project's datasets tree.
 data/datasets/**/*.csv
 
 # Local RAG handoff runtime and credentials.
+# Exclude runtime data, local source downloads and the operator's credentials.
+# Exclude locally restored artifacts, logs and other working files under var.
 var/
+# Omit the local persisted Chroma index from this source build.
 services/rag_service/chroma_db/
+# Omit cached files inside the RAG service directory.
 services/rag_service/.cache/
+# Keep the RAG input directory's CSV downloads outside the image context.
 services/rag_service/input-datasets/*.csv
+# Omit locally downloaded PDF source documents.
 services/rag_service/input-datasets/*.pdf
+# Omit ZIP bundles downloaded into the RAG input directory.
 services/rag_service/input-datasets/*.zip
+# Omit compressed tar archives from that directory.
 services/rag_service/input-datasets/*.tar.gz
+# Skip the checkout-local Chroma cache.
 .cache/chroma/
+# Exclude the repository's local secrets directory.
 secrets/
+# Exclude the repository's local credential directory.
 credentials/
+# Omit Google ADC JSON files located anywhere in the context.
 **/application_default_credentials.json
+# Omit the checkout's local environment settings file.
 .env
+# Exclude developer settings for the ML workflow.
 ml-workflow/config.env
+# Exclude developer settings for the model deployment workflow.
 model-deploy/config.env

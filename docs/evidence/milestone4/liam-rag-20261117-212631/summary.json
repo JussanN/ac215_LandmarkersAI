@@ -1,0 +1,25 @@
+{
+  "recorded_at_utc": "2026-11-17T21:26:32.112368+00:00",
+  "evidence_kind": "live_rag_with_saved_m3_prediction",
+  "prediction_source": "docs/evidence/milestone3/orchestrator-17-king/response.json",
+  "base_url": "http://127.0.0.1:18001",
+  "accepted": true,
+  "git_commit": "a7e4ca9600a58f1b8b66d62571a58737fa77fdfc",
+  "tracked_changes_present": true,
+  "http_status": {
+    "health": 200,
+    "retrieve": 200,
+    "query": 200
+  },
+  "index": {
+    "status": "ok",
+    "service": "rag_service",
+    "collection": "nyc_landmarks",
+    "count": 21127,
+    "connection_mode": "embedded",
+    "data_version": "data-2026-10-26_v3",
+    "index_build_id": "rag-20261101-174719-62c46847",
+    "manifest_check": "configured_manifest_and_live_count"
+  },
+  "report_status": "generated"
+}

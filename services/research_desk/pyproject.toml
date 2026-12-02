@@ -1,0 +1,35 @@
+# Declare the Research Desk environment shared by local uv runs and the Docker build.
+# Begin the standard Python project metadata table.
+[project]
+# Assign this service its own uv project name.
+name = "landmarkers-research-desk"
+# Set the version recorded for the prototype in project metadata.
+version = "0.1.0"
+# Describe the proposal-review and linked-chat service represented by the project.
+description = "LandmarkersAI proposal review and prediction-linked research chat"
+# Require a Python interpreter at version 3.12 or newer.
+requires-python = ">=3.12"
+# List the packages installed for both demo and live service modes.
+dependencies = [
+    # Pin the FastAPI framework that exposes the browser and JSON endpoints.
+    "fastapi==0.141.1",
+    # Pin HTTPX for upstream analysis requests and API test clients.
+    "httpx==0.28.1",
+    # Pin Pydantic for the gateway's validated request models.
+    "pydantic==2.13.4",
+    # Pin Uvicorn, which runs the ASGI application.
+    "uvicorn==0.52.1",
+# Finish the common runtime dependency list.
+]
+
+# Give live generation and SDK adapter tests an explicit extra.
+# Begin the table of optional dependency groups.
+[project.optional-dependencies]
+# Add the pinned Google Gen AI SDK when uv selects the live extra.
+live = ["google-genai==2.26.0"]
+
+# Configure uv for a service launched directly from its repository modules.
+# Begin settings specific to the uv environment manager.
+[tool.uv]
+# Treat this project as an application environment that does not build its own Python package.
+package = false

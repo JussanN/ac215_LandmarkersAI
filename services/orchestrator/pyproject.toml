@@ -16,3 +16,14 @@ dependencies = [
     "scipy>=1.13.0",
     "uvicorn>=0.30.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../.."]

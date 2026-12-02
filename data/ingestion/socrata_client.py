@@ -6,7 +6,10 @@ from .config import PAGE_SIZE
 
 
 def fetch_dataset(
-    api_url: str, page_size: int = PAGE_SIZE, *, where: str | None = None,
+    api_url: str,
+    page_size: int = PAGE_SIZE,
+    *,
+    where: str | None = None,
 ) -> list[dict]:
     """Return source records in stable row-ID order without transforming them."""
     if page_size <= 0:
@@ -33,8 +36,7 @@ def fetch_dataset(
                     response.raise_for_status()
                     break
             delay = 2 ** (attempt + 1)
-            print(f"Socrata: retrying offset={offset} in {delay}s "
-                  f"(attempt {attempt + 2}/3)", flush=True)
+            print(f"Socrata: retrying offset={offset} in {delay}s " f"(attempt {attempt + 2}/3)", flush=True)
             time.sleep(delay)
         page = response.json()
         if not isinstance(page, list):
