@@ -19,6 +19,7 @@ from pathlib import Path
 
 # Generate independent session identifiers and signing keys.
 import secrets
+from urllib.parse import urlsplit
 
 # Restrict the API's answer-mode field to a fixed set of strings.
 from typing import Literal
@@ -63,6 +64,14 @@ if MODE not in {"demo", "live"}:
     raise ValueError("DESK_MODE must be demo or live")
 # Select the configured orchestrator, with the local WSL port as default.
 ANALYZE_URL = os.environ.get("DESK_ANALYZE_URL", "http://127.0.0.1:18080/analyze")
+if os.environ.get("LANDMARKERS_DEPLOYMENT") == "kubernetes":
+    if MODE != "live" or not (os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("DESK_PROJECT")):
+        raise ValueError("Kubernetes Research Desk requires live mode and a Google Cloud project")
+    target = urlsplit(os.environ.get("DESK_ANALYZE_URL", ""))
+    host = target.hostname or ""
+    cluster_host = bool(host) and (("." not in host and host != "localhost") or host.endswith(".svc.cluster.local"))
+    if target.scheme != "http" or not cluster_host or target.path != "/analyze":
+        raise ValueError("Kubernetes deployment requires an internal DESK_ANALYZE_URL ending in /analyze")
 # Prefix the per-port browser cookie with the application's name.
 COOKIE = "landmarkers_desk_session"
 # Create a fresh key for this process. Restarting the Desk invalidates its old signatures.
@@ -218,6 +227,16 @@ async def historical_examples():
 async def historical_comparison():
     # Build the response from the historical record bundled with the Desk.
     return precedents.historical_example()
+
+
+@app.get("/livez")
+async def livez():
+    return {"status": "ok", "service": "research-desk"}
+
+
+@app.get("/readyz")
+async def readyz():
+    return {"status": "ok", "service": "research-desk"}
 
 
 # Register the configuration endpoint used during the browser's session handshake.

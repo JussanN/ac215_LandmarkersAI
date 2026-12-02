@@ -226,6 +226,21 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         # Ensure reply headers omits "set-cookie".
         self.assertNotIn("set-cookie", reply.headers)
 
+    async def test_restart_discards_old_result_and_allows_new_analysis(self):
+        previous = await self.saved()
+        with (
+            patch.object(desk, "store", ResultStore()),
+            patch.object(desk, "SESSION_SECRET", b"new-process-signing-key"),
+        ):
+            old = await self.client.get("/api/results/" + previous["analysis_id"])
+            self.assertEqual(old.status_code, 404)
+            self.assertIn("Run the analysis again", old.json()["detail"])
+            self.client.cookies.clear()
+            current = await self.saved()
+            self.assertNotEqual(current["analysis_id"], previous["analysis_id"])
+            available = await self.client.get("/api/results/" + current["analysis_id"])
+            self.assertEqual(available.status_code, 200)
+
     # Check the paths that may create a session, then verify the browser can echo its cookie.
     async def test_only_successful_session_bootstrap_sets_cookie(self):
         # Exercise a normal page and an asset before the session is established.

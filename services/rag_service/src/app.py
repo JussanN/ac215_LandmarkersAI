@@ -71,6 +71,20 @@ def ready_collection():  # Check the live collection against the selected produc
         state["manifest_check"] = (
             "configured_manifest_and_live_count"  # This check alone does not attest every remote database byte.
         )
+    if os.getenv("LANDMARKERS_DEPLOYMENT") == "kubernetes":
+        receipt_path = CHROMA_DB_DIR.parent.parent / "restore-receipt.json"
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if (
+            not manifest_setting
+            or state.get("index_build_id") != os.environ["RAG_EXPECTED_INDEX_BUILD_ID"]
+            or receipt.get("index_build_id") != state["index_build_id"]
+            or receipt.get("manifest") != {
+                "uri": os.environ["RAG_MANIFEST_URI"],
+                "generation": int(os.environ["RAG_MANIFEST_GENERATION"]),
+            }
+            or receipt.get("snapshot", {}).get("sha256") != os.environ["RAG_EXPECTED_SNAPSHOT_SHA256"]
+        ):
+            raise RuntimeError("Restored RAG index does not match the pinned release")
     return collection, state  # Return the collection for the request's retrieval step.
 
 
@@ -127,7 +141,10 @@ class RagHandler(BaseHTTPRequestHandler):  # Preserve the HTTP interface expecte
 
     # Readiness exercises the database connection and manifest checks independently of report generation.
     def do_GET(self):  # Check index readiness without calling Gemini.
-        if self.path not in ("/", "/health"):  # Keep the two existing readiness routes.
+        if self.path == "/livez":
+            self.send_json(200, {"status": "ok", "service": "rag_service"})
+            return
+        if self.path not in ("/", "/health", "/readyz"):  # Keep the existing readiness routes.
             self.send_json(404, {"error": "NOT_FOUND"})  # Report an unknown route.
             return  # Finish this request.
         try:  # Convert an unusable index into an explicit unavailable response.

@@ -197,6 +197,8 @@ services:
   # Restore the selected Chroma snapshot and serve evidence queries from the local RAG container.
   # Register the RAG service using the hostname in RAG_SERVICE_URL.
   rag_service:
+    # Match the local ADC file owner; the published image itself uses fixed UID 10001 in Kubernetes.
+    user: "${LANDMARKERS_UID:-1000}:${LANDMARKERS_GID:-1000}"
     # Configure the RAG image build.
     build:
       # Include repository-level datasets and shared code in the build context.
@@ -231,8 +233,6 @@ services:
     volumes:
       # Use the shared credential mount for snapshot and provider access.
       - *adc-mount
-      # Keep Chroma's downloaded embedding model cache in a reusable named volume.
-      - embedding-cache:/root/.cache/chroma
     # Publish a local RAG endpoint for readiness and retrieval tests.
     ports:
       # Send host loopback 18001 to RAG port 8001 inside the container.
@@ -411,13 +411,8 @@ services:
     # Invoke the data command's status operation as this container's default.
     command: ["data-command", "status"]
 
-# Name the network and persistent cache used by the default application.
+# Name the network used by the default application.
 # Declare the networks referenced by service definitions.
 networks:
   # Allocate the named application network for internal DNS and service traffic.
   app-net: {}
-
-# Declare volumes that survive an ordinary Compose down.
-volumes:
-  # Allocate the embedding cache so the RAG container can reuse downloaded model files.
-  embedding-cache: {}

@@ -24,6 +24,8 @@ data/datasets/modeling/*.tmp
 data/datasets/rag/**/*.pdf
 # Ignore Python bytecode cache directories.
 __pycache__/
+# Ignore Finder metadata generated on macOS.
+.DS_Store
 # Ignore pytest's cached local test state.
 .pytest_cache/
 # Keep development virtual environments out of source control.

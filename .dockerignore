@@ -1,6 +1,16 @@
 # Limit the repository build context to inputs used by the application images.
 # Omit Git history and local repository configuration.
 .git
+.DS_Store
+**/.DS_Store
+**/.env
+**/.env.*
+**/.aws/
+**/.config/gcloud/
+**/credentials/
+**/secrets/
+**/.cache/
+**/chroma_db/
 # Omit Python virtual environments at any nesting depth.
 **/.venv
 # Leave interpreter bytecode caches out of images built from this checkout.
@@ -9,6 +19,10 @@
 **/.pytest_cache
 # Exclude CSV tables produced or downloaded under the project's datasets tree.
 data/datasets/**/*.csv
+data/datasets/**/*.pdf
+data/datasets/**/*.parquet
+data/datasets/**/*.zip
+data/datasets/**/*.tar.gz
 
 # Local RAG handoff runtime and credentials.
 # Exclude runtime data, local source downloads and the operator's credentials.
