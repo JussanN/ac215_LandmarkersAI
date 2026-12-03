@@ -12,7 +12,7 @@ The earlier read-only Cloud Asset Inventory search found the existing `landmarke
 | Public address and Gateway | Reuse a suitable existing address if confirmed; otherwise create what the single public Desk route needs in Stage 4 |
 | DNS and TLS | Optional for the initial public IP route; neither is a Stage 1 blocker |
 | Desk state | Process-local only; restarting its single pod loses results and chat turns. No state bucket or shared signing key is required for this release |
-| Workload Identity | Desk and RAG need Gemini access; orchestrator needs Vertex access; RAG needs pinned GCS snapshot access. Confirm whether the resolver requires any Google Cloud permissions before granting them |
+| Workload Identity | Desk and RAG need Gemini access; orchestrator needs Vertex access and read access to `gs://landmarkersai/datasets/prepared/lpc_buildings.csv`; RAG needs pinned GCS snapshot access. Confirm whether the resolver requires any Google Cloud permissions before granting them |
 | Project permissions | Confirm the operator can inspect/create GKE and Gateway resources, push images, bind Workload Identity, and read the selected Vertex/GCS resources |
 | Budget | Billing was enabled in the earlier check; a current estimate and spending ceiling for the actual cluster and Gateway are still needed before creation |
 

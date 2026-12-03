@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runtime-config
+data:
+  GOOGLE_CLOUD_PROJECT: apcomp-215-508000
+  VERTEX_LOCATION: us-central1
+  ENDPOINT_NAME: projects/apcomp-215-508000/locations/us-central1/endpoints/5100498651566833664
+  GCS_MODEL_BUCKET: landmarkersai
+  GCS_DATASET_PREFIX: datasets/prepared/
+  LANDMARKERS_CLASSIFIER_SCHEMA_SHA256: b3fe90343ba091f52ad73e4e065cf08ed3f5acff840967f757f818f6f10bf1c5
+  RAG_MANIFEST_URI: gs://landmarkersai/rag-indexes/data-2026-10-26_v3/rag-20261101-174719-62c46847/manifest.json
+  RAG_MANIFEST_GENERATION: "1794127841762576"
+  RAG_EXPECTED_INDEX_BUILD_ID: rag-20261101-174719-62c46847
+  RAG_EXPECTED_SNAPSHOT_SHA256: 592d0a60a01fd2cf4ea64f6f0a03eff88bb3dfa038970c44cf78238debbdda56

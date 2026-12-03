@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: landmarkers
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - serviceaccounts.yaml
+  - research-desk.yaml
+  - orchestrator.yaml
+  - property-resolver.yaml
+  - rag-service.yaml

@@ -25,6 +25,8 @@ The initial four pods request 950m CPU, 1,152 MiB memory, and 1,408 MiB ephemera
 
 RAG's restore script creates a temporary directory under `/tmp`, downloads the pinned archive, and expands the index there. Give its fixed non-root UID a writable `/tmp` and model cache. The 1 GiB request and 3 GiB limit are deliberately above the observed 60 MB archive and 93 MB local index; kind and GKE restore checks should confirm the actual high-water use. Allow at least the Compose 120-second RAG startup grace initially, increasing it if restore needs longer. Readiness must wait for the verified index, not merely an open HTTP port.
 
+The December 2 kind rehearsal observed 124 MB under RAG's restored `/tmp/landmarkers-rag.*` directory and 167 MB in its model cache after live retrieval. These are running-pod samples, not restore-time high-water marks. The 1 GiB ephemeral request and 3 GiB limit were adequate for that run; retain headroom for archive extraction and a cold cache.
+
 ## Before creating the GKE cluster
 
 Choose node count, machine type, node disk, and any external load-balancer resources from the rendered manifests and the project's existing network setup. Ensure the pool fits the four pods, two Ready resolver pods during scaling, a deployment surge, and system pods. The older worksheet's $261.72/month subtotal included a Chroma PVC and assumed NAT; it is not a cost estimate for this topology. Obtain a current estimate for the actual cluster and public Gateway, including node disks, traffic, logging, GCS/registry operations, and Vertex/Gemini usage, then agree on a spending ceiling before provisioning.

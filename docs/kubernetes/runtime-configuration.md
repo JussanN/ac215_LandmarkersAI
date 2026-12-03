@@ -1,11 +1,11 @@
 # Stage 2 Kubernetes runtime contract
 
-Set `LANDMARKERS_DEPLOYMENT=kubernetes` in Desk, orchestrator, and RAG. This selects strict configuration and artifact readiness checks; local Compose retains its existing defaults. Stage 3 will supply these values in the Kustomize base and overlays. Use the ignored `var/kubernetes/release-lock.yaml` as the release source of truth, and do not put credentials in a ConfigMap or image.
+Set `LANDMARKERS_DEPLOYMENT=kubernetes` in Desk, orchestrator, and RAG. This selects strict configuration and artifact readiness checks; local Compose retains its existing defaults. The Stage 3 Kustomize base supplies these values and the kind overlay adds local ADC mounts. Use the ignored `var/kubernetes/release-lock.yaml` as the release source of truth, and do not put credentials in a ConfigMap or image.
 
 | Workload | Required Kubernetes configuration | Probe paths |
 | --- | --- | --- |
 | Research Desk | `DESK_MODE=live`, `DESK_ANALYZE_URL=http://orchestrator:8080/analyze`, `GOOGLE_CLOUD_PROJECT`, selected Desk Gemini model/location variables | `/livez`, `/readyz` on 18100 |
-| Orchestrator | `PROPERTY_RESOLVER_URL=http://property-resolver:8000/resolve`, `RAG_SERVICE_URL=http://rag-service:8001/query`, `ENDPOINT_NAME`, `GOOGLE_CLOUD_PROJECT`, `VERTEX_LOCATION`, `LANDMARKERS_CLASSIFIER_SCHEMA`, `LANDMARKERS_CLASSIFIER_SCHEMA_SHA256` | `/livez`, `/readyz` on 8080 |
+| Orchestrator | `PROPERTY_RESOLVER_URL=http://property-resolver:8000/resolve`, `RAG_SERVICE_URL=http://rag-service:8001/query`, `ENDPOINT_NAME`, `GOOGLE_CLOUD_PROJECT`, `VERTEX_LOCATION`, `GCS_MODEL_BUCKET`, `GCS_DATASET_PREFIX`, `LANDMARKERS_CLASSIFIER_SCHEMA`, `LANDMARKERS_CLASSIFIER_SCHEMA_SHA256` | `/livez`, `/readyz` on 8080 |
 | Property resolver | `PORT=8000`; no Google identity unless the implementation acquires a Google dependency | `/livez`, `/readyz` on 8000 |
 | RAG | `GCP_PROJECT`, `GCP_LOCATION`, `GENERATIVE_MODEL`, `RAG_MANIFEST_URI`, `RAG_MANIFEST_GENERATION`, `RAG_EXPECTED_INDEX_BUILD_ID`, `RAG_EXPECTED_SNAPSHOT_SHA256`, `CHROMA_REQUIRE_HTTP=0`, `PORT=8001`; run `/bin/sh /app/rag_service/start-cloud-run.sh` | `/livez`, `/readyz` on 8001; allow at least 120 seconds for restore |
 

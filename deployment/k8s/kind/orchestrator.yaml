@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: landmarkers
+spec:
+  template:
+    spec:
+      containers:
+        - name: orchestrator
+          env:
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /etc/landmarkers/adc.json
+          volumeMounts:
+            - name: google-adc
+              mountPath: /etc/landmarkers
+              readOnly: true
+      volumes:
+        - name: google-adc
+          secret:
+            secretName: google-adc

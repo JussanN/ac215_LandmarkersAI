@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: research-desk
+  namespace: landmarkers
+spec:
+  template:
+    spec:
+      containers:
+        - name: research-desk
+          env:
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /etc/landmarkers/adc.json
+          volumeMounts:
+            - name: google-adc
+              mountPath: /etc/landmarkers
+              readOnly: true
+      volumes:
+        - name: google-adc
+          secret:
+            secretName: google-adc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: research-desk
+  namespace: landmarkers
+spec:
+  type: NodePort
+  ports:
+    - port: 18100
+      targetPort: http
+      nodePort: 30110

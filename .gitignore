@@ -26,6 +26,7 @@ data/datasets/rag/**/*.pdf
 __pycache__/
 # Ignore Finder metadata generated on macOS.
 .DS_Store
+/deployment/k8s/kind-generated/
 # Ignore pytest's cached local test state.
 .pytest_cache/
 # Keep development virtual environments out of source control.

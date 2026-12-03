@@ -79,4 +79,32 @@ Before Stage 4, rerun `python3 scripts/ms4-desk/classifier_schema.py --refresh` 
 | `LANDMARKERS_UID=501 LANDMARKERS_GID=20 docker compose up --no-build --wait -d` | Four services became healthy, including RAG after restore; final Desk/orchestrator images were recreated and healthy | Local Compose; live GCS snapshot restore |
 | `bash scripts/m4-compose.sh check` | Pass on final images: Desk/resolver/orchestrator healthy; RAG build `rag-20261101-174719-62c46847`, 21,127 records; retrieval returned 2 rule and 2 permit matches | Local Compose with restored index; no Gemini/Vertex inference |
 
-Next action: create the Kustomize base and kind overlay, mount the verified schema into orchestrator, and test all four images as Kubernetes pods with the probes in `runtime-configuration.md`. Test RAG and Desk pod replacement and the result-unavailable behavior in kind. The public GKE path, Workload Identity grants, and live proposal/chat still belong to Stage 4.
+The Kustomize and kind work from that next action is recorded under Stage 3 below. The public GKE path, Workload Identity grants, and public live proposal/chat still belong to Stage 4.
+
+## Stage 3 — local Kubernetes package and kind verification (2026-12-02)
+
+**Status: complete.** One local kind cluster ran the four existing images. The checked-in base has four Deployments and Services, one replica each, and only the kind overlay exposes Desk through a NodePort. No GKE resources were created. The local cluster remains available for inspection; `deployment/scripts/delete-kind.sh` removes it when no longer needed.
+
+### Changed files
+
+- `deployment/kind.yaml`, `deployment/k8s/base/`, `deployment/k8s/kind/`, `deployment/scripts/`, and `deployment/README.md`
+- `.gitignore` for the ignored, content-tagged kind overlay; `docs/kubernetes/runtime-configuration.md`, `cloud-environments.md`, `sizing.md`, and this status record
+
+The deploy script compares the base ConfigMap and mounted schema to the ignored release lock, builds the four images, tags them from their image-layer content, loads them into kind, and creates a kind-only ADC Secret. It does not put the credential file in Git or any image. The orchestrator receives the verified schema ConfigMap and the existing prepared-building GCS bucket/prefix settings. RAG uses the existing restore command, UID 10001, and ephemeral pod storage. The generated image-tag overlay and browser/verification state are ignored under `deployment/k8s/kind-generated/` and `var/kubernetes/`.
+
+### Commands and results
+
+| Command / evidence | Result | Type |
+| --- | --- | --- |
+| `python3 deployment/scripts/check-release.py`, `kubectl kustomize deployment/k8s/base`, `kubectl kustomize deployment/k8s/kind` | Release schema and pinned RAG identifiers matched; base/kind manifests rendered as four workloads; only Desk is NodePort in kind | Local files, no cloud call |
+| `deployment/scripts/create-kind.sh` | Created one `kind-landmarkers` cluster; control-plane node Ready on Kubernetes v1.36.4 | Local Docker/kind |
+| `deployment/scripts/deploy-kind.sh` | Four content-tagged images loaded and all four Deployments reached 1/1 Ready. Final tags: Desk `sha-34f753c3fda5`, orchestrator `sha-cf4336451ee0`, resolver `sha-f4879b2aab84`, RAG `sha-84ae3eae9e42` | Local Docker/kind; RAG restored from live GCS |
+| `deployment/scripts/verify-kind.sh` | Rendered manifest gate passed; resolver resolved the sample address; RAG reported embedded build `rag-20261101-174719-62c46847`, 21,127 records, 2 rule and 2 permit matches; Desk page/assets, proposal, saved result, and follow-up chat returned HTTP 200 with prediction available | Live kind path: NYC GeoSearch, GCS, Vertex, Gemini |
+| RAG pod deletion and `rollout status` in `verify-kind.sh` | Replacement pod restored and became Ready; same build/count and retrieval results | Live GCS restore in kind |
+| Desk pod deletion and `rollout status` in `verify-kind.sh` | Old analysis returned HTTP 404; new proposal, saved result, and follow-up chat returned HTTP 200; all four final pods 1/1 Ready with zero restarts | Live kind path: NYC GeoSearch, GCS, Vertex, Gemini |
+| `python3 deployment/scripts/browser-kind.py` | Headless Chrome enabled the live form, submitted the prefilled proposal, rendered its result, and enabled chat; ignored screenshot at `var/kubernetes/kind-browser.png` | Real browser, live kind path; one additional Vertex/RAG request |
+| `kubectl exec deploy/rag-service -- id; du -sh ...` | UID/GID 10001; 124 MB restored directory and 167 MB cache in the running pod | Live running-pod sample, not peak restore usage |
+
+Two local deployment mistakes were fixed during the rehearsal: the deploy script now works with macOS Bash 3.2 and writes its generated overlay beside the checked-in kind overlay; the kind ADC mount now uses `/etc/landmarkers` so it cannot cover the schema mount at `/run/landmarkers`. The first live proposal exposed a missing `GCS_MODEL_BUCKET` setting, which made the orchestrator look for a CSV excluded from the image. The base now supplies the existing `landmarkersai/datasets/prepared/` GCS source. Stage 4 Workload Identity must grant the orchestrator read access to that prepared-building object in addition to Vertex access.
+
+The Stage 2 service suites remain the relevant fixture/mocked regression evidence; this stage changed deployment configuration and exercised the actual four images through Kubernetes. The GKE public Gateway, registry image digests, Workload Identity, final cost estimate, and public live proposal/chat are Stage 4 work. The local kind run used real Google services; the optional `KIND_OFFLINE=1` browser-fixture path is documented but was not used for this evidence.
