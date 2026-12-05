@@ -4,3 +4,11 @@ namespace: landmarkers
 resources:
   - ../base
   - gateway.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: research-desk
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: DESK_PUBLIC_HTTPS, value: "1"}

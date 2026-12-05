@@ -6,7 +6,7 @@ cluster=landmarkers
 context="kind-${cluster}"
 namespace=landmarkers
 command -v kind >/dev/null || { echo 'Install kind before deploying locally.' >&2; exit 1; }
-python3 deployment/scripts/check-release.py
+uv run --project deployment --locked python deployment/scripts/check-release.py
 kubectl --context "$context" cluster-info >/dev/null
 
 # Keep operator credentials outside the source tree and image layers. This Secret exists only in kind.

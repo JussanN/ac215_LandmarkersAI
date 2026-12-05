@@ -2,14 +2,30 @@
 """Check the public application and private routes without printing proposal text."""
 import argparse
 import http.cookiejar
+import ipaddress
 import json
+import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
+from urllib.parse import urlsplit
 from urllib.request import Request, HTTPCookieProcessor, ProxyHandler, build_opener
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCK = __import__('yaml').safe_load((ROOT / 'var/kubernetes/release-lock.yaml').read_text())
+# Use the pinned deployment environment even if a system Python has PyYAML installed.
+if (Path(sys.prefix).resolve() != (ROOT / 'deployment/.venv').resolve()
+        and os.environ.get('LANDMARKERS_DEPLOYMENT_PYTHON') != '1'):
+    env = os.environ.copy()
+    env['LANDMARKERS_DEPLOYMENT_PYTHON'] = '1'
+    os.execvpe('uv', [
+        'uv', 'run', '--project', str(ROOT / 'deployment'), '--locked',
+        'python', str(Path(__file__).resolve()), *sys.argv[1:],
+    ], env)
+
+import yaml
+
+LOCK = yaml.safe_load((ROOT / 'var/kubernetes/release-lock.yaml').read_text())
 CONTEXT = 'gke_apcomp-215-508000_us-central1-a_landmarkers'
 NAMESPACE = 'landmarkers'
 
@@ -26,8 +42,9 @@ with urllib.request.urlopen(req,timeout=120) as r: print(json.dumps(json.load(r)
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('url', help='Gateway URL, e.g. http://1.2.3.4')
+    parser.add_argument('url', help='Gateway URL, e.g. https://landmarkersai.com')
     parser.add_argument('--private-only', action='store_true')
+    parser.add_argument('--connect-ip', help='Use this IP while retaining the URL hostname for HTTPS and routing')
     args = parser.parse_args()
     health = inside('http://rag-service:8001/health')
     assert health['index_build_id'] == LOCK['rag']['index_build_id']
@@ -40,18 +57,32 @@ def main():
     jar = http.cookiejar.CookieJar()
     opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(jar))
     base = args.url.rstrip('/')
+    if args.connect_ip:
+        if urlsplit(base).scheme != 'https':
+            parser.error('--connect-ip requires an HTTPS URL')
+        ipaddress.ip_address(args.connect_ip)
+        hostname = urlsplit(base).hostname
+        original_getaddrinfo = socket.getaddrinfo
+        def resolve_public_host(host, port, *rest, **kwargs):
+            return original_getaddrinfo(args.connect_ip if host == hostname else host, port, *rest, **kwargs)
+        socket.getaddrinfo = resolve_public_host
     def request(path, payload=None):
         data = None if payload is None else json.dumps(payload).encode()
         req = Request(base + path, data=data, headers={} if data is None else {'Content-Type':'application/json'})
-        with opener.open(req, timeout=360) as response:
-            body = response.read()
-            return response.status, json.loads(body) if response.headers.get_content_type() == 'application/json' else body
-    status, page = request('/')
+        try:
+            with opener.open(req, timeout=360) as response:
+                body = response.read()
+                data = json.loads(body) if response.headers.get_content_type() == 'application/json' else body
+                return response.status, data, response.headers
+        except OSError as exc:
+            raise OSError(f'{path}: {exc}') from exc
+    status, page, _ = request('/')
     assert status == 200 and b'Landmarkers' in page
-    status, config = request('/api/config')
+    status, config, headers = request('/api/config')
     assert status == 200 and config['mode'] == 'live'
+    assert 'Secure' in headers.get('Set-Cookie', ''), 'Public session cookie is missing Secure'
     sample = json.loads((ROOT / 'services/research_desk/sample.json').read_text())['request']
-    status, result = request('/api/analyze', {key: sample[key] for key in ('address', 'proposed_work')})
+    status, result, _ = request('/api/analyze', {key: sample[key] for key in ('address', 'proposed_work')})
     assert status == 200 and result['analysis_id']
     assert result.get('component_status', {}).get('prediction') == 'available', result.get('component_status')
     assert result.get('component_status', {}).get('retrieval') == 'available', result.get('component_status')
@@ -59,9 +90,9 @@ def main():
     assert result.get('sources'), 'No citations in the analysis'
     assert not result.get('warnings'), 'Analysis exposed warnings'
     analysis_id = result['analysis_id']
-    status, saved = request('/api/results/' + analysis_id)
+    status, saved, _ = request('/api/results/' + analysis_id)
     assert status == 200 and saved['analysis_id'] == analysis_id
-    status, chat = request('/api/chat', {'analysis_id': analysis_id, 'question': 'Which permits support this proposal?', 'mode': 'quick'})
+    status, chat, _ = request('/api/chat', {'analysis_id': analysis_id, 'question': 'Which permits support this proposal?', 'mode': 'quick'})
     assert status == 200 and chat.get('answer')
     print(f'Public: page, live proposal, saved result, chat all HTTP 200; analysis {analysis_id}; prediction available; retrieval available; report generated; {len(result["sources"])} sources; no warnings')
 

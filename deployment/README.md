@@ -2,7 +2,7 @@
 
 This package runs the four existing application images in one kind cluster. Research Desk is the only externally reachable Service, at `http://127.0.0.1:18110/`. The three backends use ClusterIP Services. RAG restores its pinned GCS snapshot into pod-local storage on every start; Desk keeps results and chat turns in one process.
 
-Requirements: Docker, `kind`, `kubectl`, Python 3 with PyYAML, and a readable local Google Application Default Credentials file with access to the pinned snapshot and live provider resources. The deployment script puts the ADC file in a Secret **only in the local kind cluster**. The file and Secret are not committed or included in an image. `LANDMARKERS_ADC_FILE` can select a nondefault ADC path.
+Requirements: Docker, `kind`, `kubectl`, `uv`, and a readable local Google Application Default Credentials file with access to the pinned snapshot and live provider resources. Deployment checks run in the pinned Python environment from `deployment/pyproject.toml`; `uv` installs it on first use. The deployment script puts the ADC file in a Secret **only in the local kind cluster**. The file and Secret are not committed or included in an image. `LANDMARKERS_ADC_FILE` can select a nondefault ADC path.
 
 ```bash
 deployment/scripts/create-kind.sh
@@ -22,20 +22,32 @@ The schema ConfigMap and ADC Secret are created outside the checked-in Kustomize
 
 ## Public GKE deployment
 
-Stage 4 ran in the single zonal Standard cluster `landmarkers` in project `apcomp-215-508000`, zone `us-central1-a`, context `gke_apcomp-215-508000_us-central1-a_landmarkers`, namespace `landmarkers`. It used two fixed `e2-standard-2` nodes, the existing Artifact Registry repository and bucket, Workload Identity Federation, and one global external HTTP Gateway. Only Research Desk was routed publicly; all four Kubernetes Services were ClusterIP. **The public deployment was taken down on December 2, 2026 ET. The former URL `http://34.49.52.74/` is offline and may change on redeploy.**
+Stage 4 ran in the single zonal Standard cluster `landmarkers` in project `apcomp-215-508000`, zone `us-central1-a`, context `gke_apcomp-215-508000_us-central1-a_landmarkers`, namespace `landmarkers`. It used two fixed `e2-standard-2` nodes, the existing Artifact Registry repository and bucket, Workload Identity Federation, and one global external Gateway. Only Research Desk was routed publicly; all four Kubernetes Services were ClusterIP. **The public deployment was taken down on December 2, 2026 ET. The former URL `http://34.49.52.74/` is offline.** The next deployment is prepared for `https://landmarkersai.com/` and requires its DNS records before use.
 
-Requirements: `gcloud`, `gke-gcloud-auth-plugin`, `kubectl`, Docker, Python 3 with PyYAML, and access to the selected project. Confirm the selected release lock and schema before a redeploy. The scripts use fixed project, zone, cluster, namespace, and address names to prevent accidental deployment to another environment.
+Requirements: `gcloud`, `gke-gcloud-auth-plugin`, `kubectl`, Docker, `uv`, and access to the selected project. Confirm the selected release lock and schema before a redeploy. The scripts use fixed project, zone, cluster, namespace, and address names to prevent accidental deployment to another environment.
+
+The domain is registered with Cloudflare. In Cloudflare DNS, add a **DNS-only CNAME** with Name `_acme-challenge` and Target `5e16a64f-983f-47b6-bfea-1aa28aeaf03b.10.authorize.certificatemanager.goog`. Keep this record so Google can renew the certificate. The Google-managed certificate `landmarkersai-com` and certificate map `landmarkersai-com-map` are already created in the project. Wait for the certificate to report `ACTIVE` before creating the cluster:
 
 ```bash
+gcloud certificate-manager certificates describe landmarkersai-com --location=global --project=apcomp-215-508000 --format='value(managed.state)'
+```
+
+The cluster remains offline until explicitly recreated. After the certificate is active, the redeploy sequence is:
+
+```bash
+bash deployment/scripts/push-gke-images.sh     # build, push, pin four immutable digests
 bash deployment/scripts/create-gke.sh          # existing cluster/address are reused
 bash deployment/scripts/setup-gke-identity.sh  # Desk/RAG/orchestrator IAM; no resolver cloud grant
-bash deployment/scripts/push-gke-images.sh     # build, push, pin four immutable digests
 bash deployment/scripts/deploy-gke.sh          # apply schema, Kustomize, and wait for readiness
 ip=$(gcloud compute addresses describe landmarkers-gke-ip --global --project apcomp-215-508000 --format='value(address)')
-python3 deployment/scripts/verify-gke.py "http://$ip"
+echo "Add a DNS-only Cloudflare A record: @ -> $ip"
+# Pause here: add the A record in Cloudflare and wait for DNS to resolve to $ip.
+uv run --project deployment --locked python deployment/scripts/verify-gke.py https://landmarkersai.com
 bash deployment/scripts/scale-gke.sh           # 1 -> 2 -> 1 resolver demonstration
 ```
 
-The generated digest overlay is ignored at `deployment/k8s/gke-generated/`; the digest list is in ignored `var/kubernetes/gke-image-digests.txt` and copied to the Stage 4 status record. Rerunning `push-gke-images.sh` creates a new image set. On the original workstation, the ignored generated overlay can be reused to redeploy the same digests without rebuilding; on another workstation, run the push script first. To roll back a Deployment with a prior revision, run `kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers rollout undo deployment/<service>`; for a full release rollback, restore the prior four digests in the generated overlay and rerun `deploy-gke.sh`. Keep the verified schema and RAG release lock aligned with the selected images. To stop cluster costs after the showcase, delete the GKE cluster and global address with `gcloud` after preserving evidence; the scripts do not delete them automatically.
+To take the app offline while keeping the cluster for a later deploy, run `bash deployment/scripts/undeploy-gke.sh`. It removes the HTTPRoute and Gateway first, waits for the public forwarding rule to disappear, and then deletes the dedicated `landmarkers` namespace and its workloads. The cluster and reserved IP continue to incur charges. To remove those as well, run `bash deployment/scripts/undeploy-gke.sh --delete-cluster`. Both forms are safe to rerun when the cluster is absent. The script targets the fixed project, zone, and context above; it does not delete the existing registry, images, or bucket.
 
-Known limitations: the public URL is HTTP without a DNS name or TLS; Desk stores results and chat in one pod and loses them on restart; RAG restores its pinned GCS snapshot on pod start and has no persistent volume. The resolver needs NYC GeoSearch network access. The cluster is zonal with two fixed nodes, not a highly available regional deployment. Gemini, Vertex, traffic, and image storage charges are additional to the fixed cluster estimate; monitor the approved $220/month infrastructure ceiling.
+The generated digest overlay is ignored at `deployment/k8s/gke-generated/`; the digest list is in ignored `var/kubernetes/gke-image-digests.txt` and copied to the Stage 4 status record. Run `push-gke-images.sh` before the first HTTPS redeploy so the Desk image includes the secure-cookie setting. A later normal redeploy can reuse the generated digests without rebuilding. To roll back a Deployment with a prior revision, run `kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers rollout undo deployment/<service>`; for a full release rollback, restore the prior four digests in the generated overlay and rerun `deploy-gke.sh`. Keep the verified schema and RAG release lock aligned with the selected images.
+
+Known limitations: the app has no end-user login or rate limit; Desk stores results and chat in one pod and loses them on restart; RAG restores its pinned GCS snapshot on pod start and has no persistent volume. The resolver needs NYC GeoSearch network access. The cluster is zonal with two fixed nodes, not a highly available regional deployment. Gemini, Vertex, traffic, and image storage charges are additional to the fixed cluster estimate; monitor the approved $220/month infrastructure ceiling.

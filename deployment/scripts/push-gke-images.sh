@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-python3 deployment/scripts/check-release.py
+uv run --project deployment --locked python deployment/scripts/check-release.py
 project=apcomp-215-508000
 registry="us-central1-docker.pkg.dev/$project/landmarkersai"
 tag="stage4-$(date -u +%Y%m%dT%H%M%SZ)"

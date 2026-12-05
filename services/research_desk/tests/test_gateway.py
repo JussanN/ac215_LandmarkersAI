@@ -47,6 +47,14 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         # Decode the successfully saved analysis for subsequent result and chat checks.
         return response.json()
 
+    async def test_tls_terminated_gateway_uses_secure_session_cookie(self):
+        # GKE forwards HTTP to the pod after terminating HTTPS at the public Gateway.
+        with patch.object(desk, "PUBLIC_HTTPS", True):
+            response = await self.client.get("/api/config")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f"{desk.COOKIE}_443=", response.headers["set-cookie"])
+        self.assertIn("Secure", response.headers["set-cookie"])
+
     # Check that the saved sample keeps its score precision and both kinds of evidence.
     async def test_sample_source_precision_and_warning_semantics(self):
         # Inspect configuration and the cookie returned when the browser first contacts the Desk.

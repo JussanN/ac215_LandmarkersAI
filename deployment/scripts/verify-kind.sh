@@ -6,9 +6,9 @@ context=kind-landmarkers
 namespace=landmarkers
 k() { kubectl --context "$context" -n "$namespace" "$@"; }
 
-python3 deployment/scripts/check-release.py
+uv run --project deployment --locked python deployment/scripts/check-release.py
 kubectl --context "$context" kustomize deployment/k8s/kind-generated >/private/tmp/landmarkers-kind-verified.yaml
-python3 - <<'PY'
+uv run --project deployment --locked python - <<'PY'
 import yaml
 docs=list(yaml.safe_load_all(open('/private/tmp/landmarkers-kind-verified.yaml')))
 deployments={d['metadata']['name']: d for d in docs if d['kind']=='Deployment'}
