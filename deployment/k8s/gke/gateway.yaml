@@ -3,15 +3,15 @@ kind: Gateway
 metadata:
   name: landmarkers
   annotations:
-    networking.gke.io/certmap: landmarkersai-com-map
+    networking.gke.io/certmap: RELEASE_INJECTED
 spec:
   gatewayClassName: gke-l7-global-external-managed
   addresses:
     - type: NamedAddress
-      value: landmarkers-gke-ip
+      value: RELEASE_INJECTED
   listeners:
     - name: https
-      hostname: landmarkersai.com
+      hostname: RELEASE_INJECTED
       protocol: HTTPS
       port: 443
 ---
@@ -21,7 +21,7 @@ metadata:
   name: landmarkers
 spec:
   hostnames:
-    - landmarkersai.com
+    - RELEASE_INJECTED
   parentRefs:
     - name: landmarkers
       sectionName: https

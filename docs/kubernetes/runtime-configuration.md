@@ -1,6 +1,6 @@
 # Stage 2 Kubernetes runtime contract
 
-Set `LANDMARKERS_DEPLOYMENT=kubernetes` in Desk, orchestrator, and RAG. This selects strict configuration and artifact readiness checks; local Compose retains its existing defaults. The Stage 3 Kustomize base supplies these values and the kind overlay adds local ADC mounts. Use the ignored `var/kubernetes/release-lock.yaml` as the release source of truth, and do not put credentials in a ConfigMap or image.
+Set `LANDMARKERS_DEPLOYMENT=kubernetes` in Desk, orchestrator, and RAG. This selects strict configuration and artifact readiness checks; local Compose retains its existing defaults. The Stage 3 Kustomize base supplies these values and the kind overlay adds local ADC mounts. The reviewed release source is `deployment/releases/production/release-lock.yaml` with its adjacent SHA-256 and classifier schema. The generated GKE bundle pins four image digests to those inputs. Do not put credentials in a ConfigMap or image.
 
 | Workload | Required Kubernetes configuration | Probe paths |
 | --- | --- | --- |

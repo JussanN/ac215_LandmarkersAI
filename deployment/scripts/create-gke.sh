@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-project=apcomp-215-508000
-zone=us-central1-a
-cluster=landmarkers
-address=landmarkers-gke-ip
-number=$(gcloud projects describe "$project" --format='value(projectNumber)')
+source "$(dirname "${BASH_SOURCE[0]}")/gke-target.sh"
+project=$gke_project
+zone=$gke_zone
+cluster=$gke_cluster
+address=$gke_address
+# The global address is owned by setup-gke-base.sh and must preexist.
+gcloud compute addresses describe "$address" --global --project "$project" >/dev/null
 
 # One zonal Standard cluster, two fixed nodes, existing default VPC/subnet and registry.
 if ! gcloud container clusters describe "$cluster" --zone "$zone" --project "$project" >/dev/null 2>&1; then
@@ -18,13 +20,5 @@ if ! gcloud container clusters describe "$cluster" --zone "$zone" --project "$pr
     --scopes https://www.googleapis.com/auth/cloud-platform \
     --labels app=landmarkers
 fi
-if ! gcloud compute addresses describe "$address" --global --project "$project" >/dev/null 2>&1; then
-  gcloud compute addresses create "$address" --global --ip-version IPV4 --project "$project"
-fi
-# Nodes pull immutable images; workload access to Google APIs remains scoped to the pod identities.
-gcloud artifacts repositories add-iam-policy-binding landmarkersai \
-  --location us-central1 --project "$project" \
-  --member="serviceAccount:${number}-compute@developer.gserviceaccount.com" \
-  --role=roles/artifactregistry.reader >/dev/null
 gcloud container clusters get-credentials "$cluster" --zone "$zone" --project "$project"
 kubectl wait --for=condition=Established crd/gateways.gateway.networking.k8s.io --timeout=300s

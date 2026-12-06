@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-project=apcomp-215-508000
-zone=us-central1-a
-cluster=landmarkers
-namespace=landmarkers
-address=landmarkers-gke-ip
-context="gke_${project}_${zone}_${cluster}"
+source "$(dirname "${BASH_SOURCE[0]}")/gke-target.sh"
+project=$gke_project
+zone=$gke_zone
+cluster=$gke_cluster
+namespace=$gke_namespace
+address=$gke_address
+context=$gke_context
 
 delete_cluster=false
 case "${1:-}" in
@@ -67,17 +68,8 @@ else
   echo "GKE cluster $cluster is already absent in $zone."
 fi
 
-if [[ "$delete_cluster" == true ]]; then
-  if [[ -n "$address_ip" ]]; then
-    gcloud compute addresses delete "$address" --global --project "$project" --quiet
-    echo "Reserved public IP $address deleted."
-  fi
+if [[ -n "$address_ip" ]]; then
+  echo "Reserved public IP $address ($address_ip) retained for the next cluster."
 else
-  if [[ "$cluster_exists" == true ]]; then
-    echo "Cluster and reserved IP remain; they may still incur charges."
-  elif [[ -n "$address_ip" ]]; then
-    echo "Reserved IP $address remains and may still incur charges."
-  else
-    echo "No cluster or reserved IP remains."
-  fi
+  echo "Reserved public IP $address is missing; restore the base resource before reopening."
 fi

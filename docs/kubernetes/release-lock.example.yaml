@@ -1,4 +1,4 @@
-# Safe example of the release tuple. Copy to ignored var/kubernetes/release-lock.yaml.
+# Historical example only. Reviewed serving inputs are in deployment/releases/production/.
 # Do not put credentials in either file. A null means verification is still required.
 environment: gke
 project: example-project

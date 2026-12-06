@@ -17,7 +17,7 @@ kubectl --context "$context" -n "$namespace" create secret generic google-adc \
   --from-file="adc.json=$adc" --dry-run=client -o yaml |
   kubectl --context "$context" -n "$namespace" apply -f -
 kubectl --context "$context" -n "$namespace" create configmap classifier-schema \
-  --from-file="classifier-schema.json=var/milestone4/420-verified-schema.json" --dry-run=client -o yaml |
+  --from-file="classifier-schema.json=deployment/releases/production/classifier-schema.json" --dry-run=client -o yaml |
   kubectl --context "$context" -n "$namespace" apply -f -
 
 if [[ ${SKIP_BUILD:-0} != 1 ]]; then
@@ -65,8 +65,14 @@ patches:
         value: demo
 YAML
 fi
-kubectl --context "$context" kustomize "$generated" >"/private/tmp/landmarkers-kind-rendered.yaml"
-kubectl --context "$context" apply -f "/private/tmp/landmarkers-kind-rendered.yaml"
+raw=$(mktemp)
+rendered=$(mktemp)
+trap 'rm -f "$raw" "$rendered"' EXIT
+kubectl --context "$context" kustomize "$generated" >"$raw"
+render_opts=()
+if [[ ${KIND_OFFLINE:-0} == 1 ]]; then render_opts+=(--kind-offline); fi
+uv run --project deployment --locked python deployment/scripts/render-locked.py "$raw" "$rendered" "${render_opts[@]}"
+kubectl --context "$context" apply -f "$rendered"
 for service in property-resolver rag-service orchestrator research-desk; do
   kubectl --context "$context" -n "$namespace" rollout status "deployment/$service" --timeout=600s
 done

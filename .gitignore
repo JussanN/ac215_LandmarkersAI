@@ -86,3 +86,6 @@ model-deploy/config.env
 **/application_default_credentials.json
 # Explicitly ignore the repository-root .env file.
 /.env
+
+# Short-lived Google GitHub Actions workload identity credential configurations.
+gha-creds-*.json

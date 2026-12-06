@@ -25,7 +25,7 @@ spec:
             - name: GCP_PROJECT
               valueFrom: {configMapKeyRef: {name: runtime-config, key: GOOGLE_CLOUD_PROJECT}}
             - {name: GCP_LOCATION, value: global}
-            - {name: GENERATIVE_MODEL, value: gemini-3.1-flash-lite}
+            - {name: GENERATIVE_MODEL, value: RELEASE_INJECTED}
             - {name: CHROMA_REQUIRE_HTTP, value: "0"}
             - {name: PORT, value: "8001"}
             - name: RAG_MANIFEST_URI

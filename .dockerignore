@@ -54,3 +54,7 @@ credentials/
 ml-workflow/config.env
 # Exclude developer settings for the model deployment workflow.
 model-deploy/config.env
+
+# GitHub Workload Identity Federation credential configuration.
+gha-creds-*.json
+**/gha-creds-*.json

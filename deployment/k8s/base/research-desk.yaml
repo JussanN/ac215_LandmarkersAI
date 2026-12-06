@@ -21,16 +21,16 @@ spec:
           ports: [{name: http, containerPort: 18100}]
           env:
             - {name: LANDMARKERS_DEPLOYMENT, value: kubernetes}
-            - {name: DESK_MODE, value: live}
+            - {name: DESK_MODE, value: RELEASE_INJECTED}
             - {name: DESK_ANALYZE_URL, value: "http://orchestrator:8080/analyze"}
             - name: GOOGLE_CLOUD_PROJECT
               valueFrom: {configMapKeyRef: {name: runtime-config, key: GOOGLE_CLOUD_PROJECT}}
             - {name: DESK_LOCATION, value: global}
-            - {name: DESK_ANALYST_MODEL, value: gemini-3.1-flash-lite}
-            - {name: DESK_REVIEWER_MODEL, value: gemini-3.5-flash}
-            - {name: DESK_CRITIC_MODEL, value: gemini-3.5-flash}
-            - {name: DESK_CHAIR_MODEL, value: gemini-3.5-flash}
-            - {name: DESK_CHAIR_THINKING_LEVEL, value: HIGH}
+            - {name: DESK_ANALYST_MODEL, value: RELEASE_INJECTED}
+            - {name: DESK_REVIEWER_MODEL, value: RELEASE_INJECTED}
+            - {name: DESK_CRITIC_MODEL, value: RELEASE_INJECTED}
+            - {name: DESK_CHAIR_MODEL, value: RELEASE_INJECTED}
+            - {name: DESK_CHAIR_THINKING_LEVEL, value: RELEASE_INJECTED}
           resources:
             requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 128Mi}
             limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 512Mi}

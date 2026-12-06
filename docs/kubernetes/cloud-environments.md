@@ -16,4 +16,4 @@ The earlier read-only Cloud Asset Inventory search found the existing `landmarke
 | Project permissions | Confirm the operator can inspect/create GKE and Gateway resources, push images, bind Workload Identity, and read the selected Vertex/GCS resources |
 | Budget | Billing was enabled in the earlier check; a current estimate and spending ceiling for the actual cluster and Gateway are still needed before creation |
 
-Before Stage 4, compare the ignored `var/kubernetes/release-lock.yaml` with the selected serving Vertex model/schema and RAG manifest/snapshot. Reconfirm cluster, address, registry, network, quotas, and IAM through direct service queries. Reuse existing resources where suitable, and create no cloud resources during Stage 1–3.
+Before Stage 4, compare the reviewed `deployment/releases/production/release-lock.yaml` and schema with the selected serving Vertex model and RAG manifest/snapshot. Reconfirm cluster, address, registry, network, quotas, and IAM through direct service queries. Reuse existing resources where suitable, and create no cloud resources during Stage 1–3.

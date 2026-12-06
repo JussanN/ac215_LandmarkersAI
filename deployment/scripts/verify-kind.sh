@@ -7,10 +7,19 @@ namespace=landmarkers
 k() { kubectl --context "$context" -n "$namespace" "$@"; }
 
 uv run --project deployment --locked python deployment/scripts/check-release.py
-kubectl --context "$context" kustomize deployment/k8s/kind-generated >/private/tmp/landmarkers-kind-verified.yaml
-uv run --project deployment --locked python - <<'PY'
+raw=$(mktemp)
+rendered=$(mktemp)
+trap 'rm -f "$raw" "$rendered"' EXIT
+kubectl --context "$context" kustomize deployment/k8s/kind-generated >"$raw"
+render_opts=()
+if [[ ${KIND_OFFLINE:-0} == 1 ]] || rg -q 'value: demo' deployment/k8s/kind-generated/kustomization.yaml; then
+  render_opts+=(--kind-offline)
+fi
+uv run --project deployment --locked python deployment/scripts/render-locked.py "$raw" "$rendered" "${render_opts[@]}"
+uv run --project deployment --locked python - "$rendered" <<'PY'
+import sys
 import yaml
-docs=list(yaml.safe_load_all(open('/private/tmp/landmarkers-kind-verified.yaml')))
+docs=list(yaml.safe_load_all(open(sys.argv[1])))
 deployments={d['metadata']['name']: d for d in docs if d['kind']=='Deployment'}
 services={d['metadata']['name']: d for d in docs if d['kind']=='Service'}
 assert set(deployments)==set(services)=={'research-desk','orchestrator','property-resolver','rag-service'}

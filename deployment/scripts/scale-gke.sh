@@ -2,10 +2,11 @@
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-project=apcomp-215-508000
-context="gke_${project}_us-central1-a_landmarkers"
-namespace=landmarkers
-url=https://landmarkersai.com
+source deployment/scripts/gke-target.sh
+project=$gke_project
+context=$gke_context
+namespace=$gke_namespace
+url="https://$gke_hostname"
 mkdir -p var/kubernetes
 evidence="var/kubernetes/gke-scale-$(date -u +%Y%m%dT%H%M%SZ).txt"
 k() { kubectl --context "$context" -n "$namespace" "$@"; }

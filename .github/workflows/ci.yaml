@@ -17,26 +17,31 @@ on:
       - main
       - develop
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      verified_sha:
+        description: Commit SHA that passed every CI job
+        value: ${{ jobs['test-summary'].outputs.verified_sha }}
 
 permissions:
   contents: read
 
 
 jobs:
-  # Job 1: Lint
+  # Job 1: Read-only lint and format validation
   lint-and-format:
     name: Lint and Format Check
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout code
         id: checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -46,129 +51,25 @@ jobs:
       - name: Install linting tools
         run: python -m pip install pre-commit
 
-      - name: Identify changed files
-        id: changed_files
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE_SHA: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
-        run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            git fetch origin "$BASE_REF"
-            git diff --name-only --diff-filter=d -z \
-              "origin/$BASE_REF...HEAD" > /tmp/changed-files
-
-          elif [ -n "$BEFORE_SHA" ] && \
-               [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && \
-               git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-
-            git diff --name-only --diff-filter=d -z \
-              "$BEFORE_SHA" "$HEAD_SHA" > /tmp/changed-files
-
-          else
-            git ls-files -z > /tmp/changed-files
-          fi
-
-          # Check all files if linting configuration changes.
-          if tr '\0' '\n' < /tmp/changed-files | \
-            grep -Eq '(^|/)(\.pre-commit-config\.yaml|\.flake8|pyproject\.toml|ruff\.toml|\.ruff\.toml|setup\.cfg|tox\.ini)$'; then
-            echo "Linting configuration changed. Checking all files."
-            git ls-files -z > /tmp/changed-files
-          fi
-
-          echo "Files selected for linting:"
-          tr '\0' '\n' < /tmp/changed-files
-
-      - name: Detect new Python linting violations
-        id: detect_python
-        continue-on-error: true
-        run: |
-          if [ -s /tmp/changed-files ]; then
-            xargs -0 -r pre-commit run flake8 \
-              --files < /tmp/changed-files
-          else
-            echo "No changed files to lint."
-          fi
-
-      - name: Automatically fix Python linting and formatting
-        id: auto_fix
-        continue-on-error: true
-        run: |
-          if [ -s /tmp/changed-files ]; then
-            xargs -0 -r pre-commit run \
-              --show-diff-on-failure \
-              --files < /tmp/changed-files
-          else
-            echo "No changed files to fix."
-          fi
+      - name: Validate Python linting and formatting
+        run: pre-commit run --all-files --show-diff-on-failure
 
       - name: Set up Node.js
         id: setup_node
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: Detect frontend ESLint violations
-        id: detect_eslint
-        if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
-        continue-on-error: true
-        run: |
-          npx --yes eslint@8 services/ui/app.js \
-            --config services/ui/.eslintrc.json
-
-      - name: Automatically fix frontend ESLint
-        id: eslint_fix
-        if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
-        continue-on-error: true
-        run: |
-          npx --yes eslint@8 services/ui/app.js \
-            --config services/ui/.eslintrc.json \
-            --fix
-
-      - name: Commit and push automatic fixes
-        id: commit_fixes
-        if: >-
-          ${{
-            !cancelled() &&
-            github.event_name == 'push' &&
-            github.ref_type == 'branch' &&
-            steps.changed_files.outcome == 'success'
-          }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if ! git diff --quiet; then
-            echo "Automatic fixes detected:"
-            git diff --stat
-            git diff
-
-            git add -u
-            git commit -m "style: automatically fix linting and formatting"
-            git push origin "HEAD:${GITHUB_REF}"
-          else
-            echo "No automatic fixes needed."
-          fi
-
-      - name: Validate Python linting and formatting
-        id: validate_python
-        if: ${{ !cancelled() && steps.changed_files.outcome == 'success' }}
-        run: |
-          pre-commit run --all-files --show-diff-on-failure
-
       - name: Validate frontend ESLint
-        id: validate_eslint
         if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
         run: |
           npx --yes eslint@8 services/ui/app.js \
             --config services/ui/.eslintrc.json
 
-      - name: Verify no additional fixes remain
-        id: validate_clean
+      - name: Show any formatter changes and fail
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
-        run: |
-          git diff --exit-code
+        run: git diff --exit-code
 
 
   # Job 2: Cross-service application contracts and Compose wiring
@@ -178,6 +79,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -207,13 +114,44 @@ jobs:
           | Cross-service contracts and Compose wiring | ${{ steps.application_tests.outcome == 'success' && '✅ Passed' || steps.application_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.application_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           EOF
 
-  # Job 3: Build Docker images and run automated tests
-  build-and-test:
-    name: Build and Test
+  # Research Desk is the public GKE service, so its tests are part of the app release gate.
+  research-desk-tests:
+    name: Research Desk Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Run offline Research Desk tests with live SDK installed
+        run: uv run --project services/research_desk --locked --extra live --with pytest python -m pytest services/research_desk/tests -q
+
+  # Build the four production app images and run backend tests without cloud credentials.
+  build-and-test:
+    name: App Images and Backend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -221,10 +159,10 @@ jobs:
       - name: Build Docker images
         id: build_images
         run: |
+          docker build -f services/research_desk/Dockerfile -t landmarkers-research-desk:${{ github.sha }} services/research_desk
           docker build -f services/property_resolver/Dockerfile -t landmarkers-api:${{ github.sha }} .
           docker build -f services/rag_service/Dockerfile -t landmarkers-rag:${{ github.sha }} .
           docker build -f services/orchestrator/Dockerfile -t landmarkers-orchestrator:${{ github.sha }} .
-          docker build -f model-deploy/Dockerfile -t landmarkers-model-deploy:${{ github.sha }} .
 
       # Unit and integration tests with coverage
       - name: Property Resolver unit and integration tests
@@ -315,38 +253,6 @@ jobs:
           fi
           exit "$TEST_EXIT_CODE"
 
-      - name: Model Deployment unit and integration tests
-        id: model_deploy_tests
-        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
-        run: |
-          set +e
-          set -o pipefail
-
-          docker run --rm \
-            -v "$PWD/tests/model-deploy:/app/tests/model-deploy:ro" \
-            -v "$PWD/model-deploy/deploy_model.py:/app/model-deploy/deploy_model.py:ro" \
-            -v "$PWD/model-deploy/run_deploy.sh:/app/model-deploy/run_deploy.sh:ro" \
-            -v "$PWD/scripts:/app/scripts:ro" \
-            landmarkers-model-deploy:${{ github.sha }} \
-            uv run --project modeling --locked python -m pytest \
-              tests/model-deploy/unit tests/model-deploy/integration -q \
-              --cov=model-deploy \
-              --cov-report=term-missing \
-              --cov-fail-under=50 \
-            2>&1 | tee /tmp/model-deploy-coverage.txt
-
-          TEST_EXIT_CODE=${PIPESTATUS[0]}
-          COVERAGE=$(grep -oP 'Total coverage: \K[0-9.]+' /tmp/model-deploy-coverage.txt | tail -1)
-          echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
-          if [ -z "$COVERAGE" ]; then
-            echo "coverage_status=—" >> "$GITHUB_OUTPUT"
-          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
-            echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
-          else
-            echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
-          fi
-          exit "$TEST_EXIT_CODE"
-
       # System tests
       - name: Run RAG system tests
         id: rag_system_tests
@@ -356,13 +262,6 @@ jobs:
             -v "$PWD/tests:/app/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
             python -m pytest tests/rag_service/system/ -v --tb=short
-
-      - name: Run Model Deployment container system test
-        id: model_deploy_system_tests
-        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
-        env:
-          MODEL_DEPLOY_IMAGE: landmarkers-model-deploy:${{ github.sha }}
-        run: python3 -m unittest discover -s tests/model-deploy/system -p 'test_*.py' -v
 
       - name: Start Property Resolver container
         id: start_property_resolver
@@ -477,7 +376,6 @@ jobs:
           | Property Resolver | ${{ steps.property_resolver_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.property_resolver_system_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | RAG | ${{ steps.rag_tests.outcome == 'success' && '✅ Passed' || steps.rag_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.rag_system_tests.outcome == 'success' && '✅ Passed' || steps.rag_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | Orchestrator | ${{ steps.orchestrator_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.orchestrator_system_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | Model Deployment | ${{ steps.model_deploy_tests.outcome == 'success' && '✅ Passed' || steps.model_deploy_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.model_deploy_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.model_deploy_system_tests.outcome == 'success' && '✅ Passed' || steps.model_deploy_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.model_deploy_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
 
           **Docker Build:** ${{ steps.build_images.outcome == 'success' && '✅ Passed' || steps.build_images.outcome == 'skipped' && '⏭️ Skipped' || steps.build_images.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
 
@@ -490,33 +388,67 @@ jobs:
           | Property Resolver | ${{ steps.property_resolver_tests.outputs.coverage && steps.property_resolver_tests.outputs.coverage != 'N/A' && format('{0}%', steps.property_resolver_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.property_resolver_tests.outputs.coverage_status || '—' }} |
           | RAG | ${{ steps.rag_tests.outputs.coverage && steps.rag_tests.outputs.coverage != 'N/A' && format('{0}%', steps.rag_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.rag_tests.outputs.coverage_status || '—' }} |
           | Orchestrator | ${{ steps.orchestrator_tests.outputs.coverage && steps.orchestrator_tests.outputs.coverage != 'N/A' && format('{0}%', steps.orchestrator_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.orchestrator_tests.outputs.coverage_status || '—' }} |
-          | Model Deployment | ${{ steps.model_deploy_tests.outputs.coverage && steps.model_deploy_tests.outputs.coverage != 'N/A' && format('{0}%', steps.model_deploy_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.model_deploy_tests.outputs.coverage_status || '—' }} |
 
           **Minimum Coverage:** 50% per service
 
           EOF
 
-  # Job 4: Test Summary
+  # Review the source lock/schema and exercise bundle generation without cloud credentials.
+  release-inputs:
+    name: Offline Release Inputs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Validate reviewed inputs and bundle behavior
+        run: |
+          uv run --project deployment --locked python deployment/scripts/check-release.py
+          uv run --project deployment --locked python -m unittest discover -s tests/deployment -p 'test_*.py' -v
+
+  # The verified SHA is the app release gate; model checks run separately.
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [lint-and-format, application-tests, build-and-test]
+    needs: [lint-and-format, application-tests, research-desk-tests, build-and-test, release-inputs]
     if: always()
+    outputs:
+      verified_sha: ${{ steps.report_sha.outputs.sha }}
     steps:
       - name: Check test results
         env:
           LINT_RESULT: ${{ needs.lint-and-format.result }}
           APPLICATION_RESULT: ${{ needs.application-tests.result }}
+          DESK_RESULT: ${{ needs.research-desk-tests.result }}
           BUILD_TEST_RESULT: ${{ needs.build-and-test.result }}
+          RELEASE_INPUTS_RESULT: ${{ needs.release-inputs.result }}
         run: |
           echo "Lint and Format: $LINT_RESULT"
           echo "Application Tests: $APPLICATION_RESULT"
-          echo "Build and Test: $BUILD_TEST_RESULT"
+          echo "Research Desk Tests: $DESK_RESULT"
+          echo "App Images and Backend Tests: $BUILD_TEST_RESULT"
+          echo "Offline Release Inputs: $RELEASE_INPUTS_RESULT"
 
           STATUS="success"
           if [ "$LINT_RESULT" != "success" ] || \
              [ "$APPLICATION_RESULT" != "success" ] || \
-             [ "$BUILD_TEST_RESULT" != "success" ]; then
+             [ "$DESK_RESULT" != "success" ] || \
+             [ "$BUILD_TEST_RESULT" != "success" ] || \
+             [ "$RELEASE_INPUTS_RESULT" != "success" ]; then
             STATUS="failure"
           fi
 
@@ -527,7 +459,9 @@ jobs:
           | :--- | :---: |
           | **Lint and Format** | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || needs.lint-and-format.result == 'skipped' && '⏭️ Skipped' || needs.lint-and-format.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | **Application Tests** | ${{ needs.application-tests.result == 'success' && '✅ Passed' || needs.application-tests.result == 'skipped' && '⏭️ Skipped' || needs.application-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | **Docker Build and Automated Tests** | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | **Research Desk Tests** | ${{ needs.research-desk-tests.result == 'success' && '✅ Passed' || needs.research-desk-tests.result == 'skipped' && '⏭️ Skipped' || needs.research-desk-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | **App Images and Backend Tests** | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | **Offline Release Inputs** | ${{ needs.release-inputs.result == 'success' && '✅ Passed' || needs.release-inputs.result == 'skipped' && '⏭️ Skipped' || needs.release-inputs.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
 
           **Overall Status:** $([ "$STATUS" = "success" ] && echo "✅ All Checks Passed" || echo "❌ Some Checks Failed")
           EOF
@@ -538,3 +472,8 @@ jobs:
           else
             echo "✅ All checks passed successfully!"
           fi
+
+      - name: Report verified SHA
+        id: report_sha
+        if: ${{ success() }}
+        run: echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
