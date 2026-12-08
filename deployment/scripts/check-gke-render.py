@@ -21,24 +21,36 @@ def check(path):
     gateway, route = by_kind["Gateway"][0], by_kind["HTTPRoute"][0]
     assert gateway["metadata"]["annotations"]["networking.gke.io/certmap"] == target["certificate_map"]
     assert gateway["spec"]["addresses"] == [{"type": "NamedAddress", "value": target["address"]}]
-    assert gateway["spec"]["listeners"] == [{"name": "https", "hostname": target["hostname"], "protocol": "HTTPS", "port": 443}]
+    assert gateway["spec"]["listeners"] == [
+        {"name": "https", "hostname": target["hostname"], "protocol": "HTTPS", "port": 443}
+    ]
     assert route["spec"]["hostnames"] == [target["hostname"]]
     assert route["spec"]["parentRefs"] == [{"name": target["cluster"], "sectionName": "https"}]
     assert len(route["spec"]["rules"]) == 1
     assert route["spec"]["rules"][0]["backendRefs"] == [{"name": "research-desk", "port": 18100}]
     config = next(doc["data"] for doc in by_kind["ConfigMap"] if doc["metadata"]["name"] == "runtime-config")
     expected_config = {
-        "GOOGLE_CLOUD_PROJECT": lock["project"], "VERTEX_LOCATION": lock["region"],
-        "ENDPOINT_NAME": vertex["endpoint"], "GCS_MODEL_BUCKET": target["bucket"],
+        "GOOGLE_CLOUD_PROJECT": lock["project"],
+        "VERTEX_LOCATION": lock["region"],
+        "ENDPOINT_NAME": vertex["endpoint"],
+        "GCS_MODEL_BUCKET": target["bucket"],
         "LANDMARKERS_CLASSIFIER_SCHEMA_SHA256": vertex["schema_sha256"],
-        "RAG_MANIFEST_URI": rag["manifest_uri"], "RAG_MANIFEST_GENERATION": rag["manifest_generation"],
+        "RAG_MANIFEST_URI": rag["manifest_uri"],
+        "RAG_MANIFEST_GENERATION": rag["manifest_generation"],
         "RAG_EXPECTED_INDEX_BUILD_ID": rag["index_build_id"],
         "RAG_EXPECTED_SNAPSHOT_SHA256": rag["snapshot_sha256"],
     }
     for key, value in expected_config.items():
         assert config.get(key) == str(value), key
     expected_env = {
-        "research-desk": {"DESK_MODE": app["desk_mode"], "DESK_ANALYST_MODEL": app["desk_analyst_model"], "DESK_REVIEWER_MODEL": app["desk_reviewer_model"], "DESK_CRITIC_MODEL": app["desk_critic_model"], "DESK_CHAIR_MODEL": app["desk_chair_model"], "DESK_CHAIR_THINKING_LEVEL": app["desk_chair_thinking_level"]},
+        "research-desk": {
+            "DESK_MODE": app["desk_mode"],
+            "DESK_ANALYST_MODEL": app["desk_analyst_model"],
+            "DESK_REVIEWER_MODEL": app["desk_reviewer_model"],
+            "DESK_CRITIC_MODEL": app["desk_critic_model"],
+            "DESK_CHAIR_MODEL": app["desk_chair_model"],
+            "DESK_CHAIR_THINKING_LEVEL": app["desk_chair_thinking_level"],
+        },
         "rag-service": {"GENERATIVE_MODEL": app["rag_generation_model"]},
     }
     for name, deployment in deployments.items():
@@ -56,6 +68,7 @@ def check(path):
         if name == "research-desk":
             assert env.get("DESK_PUBLIC_HTTPS") == "1"
     print("GKE manifest checked against reviewed target and release pins")
+
 
 if __name__ == "__main__":
     try:

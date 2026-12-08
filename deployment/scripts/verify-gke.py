@@ -35,9 +35,8 @@ if (
         env,
     )
 
-from release_inputs import BUNDLE_PATH, load_bundle
+from release_inputs import BUNDLE_PATH, load_bundle, load_reviewed  # noqa: E402
 
-from release_inputs import load_reviewed
 LOCK, _, _ = load_reviewed()
 TARGET = LOCK["target"]
 CONTEXT = f"gke_{LOCK['project']}_{TARGET['zone']}_{TARGET['cluster']}"

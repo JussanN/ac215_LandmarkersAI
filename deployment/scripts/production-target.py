@@ -6,17 +6,17 @@ import sys
 from release_inputs import load_reviewed
 
 FIELDS = {
-    "project": lambda l: l["project"],
-    "region": lambda l: l["region"],
-    "zone": lambda l: l["target"]["zone"],
-    "cluster": lambda l: l["target"]["cluster"],
-    "namespace": lambda l: l["target"]["namespace"],
-    "address": lambda l: l["target"]["address"],
-    "registry": lambda l: l["target"]["registry"],
-    "bucket": lambda l: l["target"]["bucket"],
-    "certificate": lambda l: l["target"]["certificate"],
-    "certificate_map": lambda l: l["target"]["certificate_map"],
-    "hostname": lambda l: l["target"]["hostname"],
+    "project": lambda lock: lock["project"],
+    "region": lambda lock: lock["region"],
+    "zone": lambda lock: lock["target"]["zone"],
+    "cluster": lambda lock: lock["target"]["cluster"],
+    "namespace": lambda lock: lock["target"]["namespace"],
+    "address": lambda lock: lock["target"]["address"],
+    "registry": lambda lock: lock["target"]["registry"],
+    "bucket": lambda lock: lock["target"]["bucket"],
+    "certificate": lambda lock: lock["target"]["certificate"],
+    "certificate_map": lambda lock: lock["target"]["certificate_map"],
+    "hostname": lambda lock: lock["target"]["hostname"],
 }
 
 if __name__ == "__main__":

@@ -118,7 +118,9 @@ class GkeLifecycleTests(unittest.TestCase):
             log = bin_dir / "calls.log"
             commands = {
                 "uv": """#!/usr/bin/env bash
-printf '%s\\n' 'gke_project=apcomp-215-508000' 'gke_zone=us-central1-a' 'gke_cluster=landmarkers' 'gke_namespace=landmarkers' 'gke_address=landmarkers-gke-ip'
+printf '%s\\n' 'gke_project=apcomp-215-508000' 'gke_zone=us-central1-a'
+printf '%s\\n' 'gke_cluster=landmarkers' 'gke_namespace=landmarkers'
+printf '%s\\n' 'gke_address=landmarkers-gke-ip'
 """,
                 "gcloud": """#!/usr/bin/env bash
 printf 'gcloud %s\\n' "$*" >> "$MOCK_LOG"
@@ -160,7 +162,10 @@ fi
             commands = {
                 "uv": """#!/usr/bin/env bash
 if [[ "$*" == *production-target.py* ]]; then
-  printf '%s\\n' 'gke_project=apcomp-215-508000' 'gke_zone=us-central1-a' 'gke_cluster=landmarkers' 'gke_namespace=landmarkers' 'gke_address=landmarkers-gke-ip' 'gke_hostname=landmarkersai.com' 'gke_certificate=landmarkersai-com' 'gke_certificate_map=landmarkersai-com-map'
+  printf '%s\\n' 'gke_project=apcomp-215-508000' 'gke_zone=us-central1-a'
+  printf '%s\\n' 'gke_cluster=landmarkers' 'gke_namespace=landmarkers'
+  printf '%s\\n' 'gke_address=landmarkers-gke-ip' 'gke_hostname=landmarkersai.com'
+  printf '%s\\n' 'gke_certificate=landmarkersai-com' 'gke_certificate_map=landmarkersai-com-map'
 fi
 """,
                 "gcloud": """#!/usr/bin/env bash

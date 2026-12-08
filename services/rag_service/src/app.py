@@ -78,7 +78,8 @@ def ready_collection():  # Check the live collection against the selected produc
             not manifest_setting
             or state.get("index_build_id") != os.environ["RAG_EXPECTED_INDEX_BUILD_ID"]
             or receipt.get("index_build_id") != state["index_build_id"]
-            or receipt.get("manifest") != {
+            or receipt.get("manifest")
+            != {
                 "uri": os.environ["RAG_MANIFEST_URI"],
                 "generation": int(os.environ["RAG_MANIFEST_GENERATION"]),
             }

@@ -43,16 +43,36 @@ headers = {} if body is None else {'Content-Type': 'application/json'}
 with build_opener(ProxyHandler({})).open(Request(sys.argv[1], data=body, headers=headers), timeout=120) as response:
     result = json.load(response)
     if sys.argv[1].endswith('/health'):
-        print(json.dumps({'http': response.status, 'build': result.get('index_build_id'), 'count': result.get('count'), 'mode': result.get('connection_mode')}))
+        print(json.dumps({
+            'http': response.status,
+            'build': result.get('index_build_id'),
+            'count': result.get('count'),
+            'mode': result.get('connection_mode'),
+        }))
     elif sys.argv[1].endswith('/retrieve'):
         matches = result.get('matches', {})
-        print(json.dumps({'http': response.status, 'rules': len(matches.get('rule', [])), 'permits': len(matches.get('permit', [])), 'generated': result.get('generation_performed')}))
+        print(json.dumps({
+            'http': response.status,
+            'rules': len(matches.get('rule', [])),
+            'permits': len(matches.get('permit', [])),
+            'generated': result.get('generation_performed'),
+        }))
     else:
         print(json.dumps({'http': response.status, 'status': result.get('status')}))
 """
     args = [
-        "kubectl", "--context", "kind-landmarkers", "-n", "landmarkers", "exec",
-        "deploy/orchestrator", "--", "python", "-c", code, url,
+        "kubectl",
+        "--context",
+        "kind-landmarkers",
+        "-n",
+        "landmarkers",
+        "exec",
+        "deploy/orchestrator",
+        "--",
+        "python",
+        "-c",
+        code,
+        url,
         "-" if payload is None else json.dumps(payload),
     ]
     result = subprocess.run(args, text=True, capture_output=True, timeout=150, check=True)
@@ -62,12 +82,17 @@ with build_opener(ProxyHandler({})).open(Request(sys.argv[1], data=body, headers
 def private_checks():
     health = internal("http://rag-service:8001/health")
     assert health == {"http": 200, "build": BUILD, "count": COUNT, "mode": "embedded"}, health
-    retrieval = internal("http://rag-service:8001/retrieve", {"query": "Replace the historic main entrance door on the front facade."})
+    retrieval = internal(
+        "http://rag-service:8001/retrieve", {"query": "Replace the historic main entrance door on the front facade."}
+    )
     assert retrieval["http"] == 200 and retrieval["rules"] > 0 and retrieval["permits"] > 0
     assert retrieval["generated"] is False
     resolver = internal("http://property-resolver:8000/resolve", {"address": "17 King Street, New York, NY"})
     assert resolver == {"http": 200, "status": "resolved"}, resolver
-    print(f"Private services: resolver resolved; RAG {health['build']} with {health['count']} records; retrieval {retrieval['rules']} rules and {retrieval['permits']} permits")
+    print(
+        f"Private services: resolver resolved; RAG {health['build']} with {health['count']} records; "
+        f"retrieval {retrieval['rules']} rules and {retrieval['permits']} permits"
+    )
 
 
 def proposal(http):
@@ -78,9 +103,16 @@ def proposal(http):
     analysis_id = result["analysis_id"]
     saved_status, saved = request(http, "/api/results/" + analysis_id)
     assert saved_status == 200 and saved["analysis_id"] == analysis_id
-    chat_status, chat = request(http, "/api/chat", {"analysis_id": analysis_id, "question": "Which permits support this proposal?", "mode": "quick"})
+    chat_status, chat = request(
+        http,
+        "/api/chat",
+        {"analysis_id": analysis_id, "question": "Which permits support this proposal?", "mode": "quick"},
+    )
     assert chat_status == 200 and chat.get("answer")
-    print(f"Proposal, saved result, and follow-up chat: HTTP 200; analysis {analysis_id}; prediction {result.get('component_status', {}).get('prediction')}")
+    print(
+        f"Proposal, saved result, and follow-up chat: HTTP 200; analysis {analysis_id}; "
+        f"prediction {result.get('component_status', {}).get('prediction')}"
+    )
     return analysis_id
 
 

@@ -35,7 +35,11 @@ def load_reviewed(lock_path=LOCK_PATH):
         raise ValueError("The release lock differs from its reviewed SHA-256")
     lock = yaml.safe_load(raw)
     _fields(lock, ("environment", "project", "region", "target", "vertex", "rag", "application"), "release lock")
-    _fields(lock["target"], ("zone", "cluster", "namespace", "address", "registry", "bucket", "certificate", "certificate_map", "hostname"), "production target")
+    _fields(
+        lock["target"],
+        ("zone", "cluster", "namespace", "address", "registry", "bucket", "certificate", "certificate_map", "hostname"),
+        "production target",
+    )
     _fields(
         lock["vertex"],
         (

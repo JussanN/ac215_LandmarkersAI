@@ -22,10 +22,20 @@ def browser_check():
         raise RuntimeError("Chrome is unavailable; use verify-kind.sh for the HTTP smoke test")
     with tempfile.TemporaryDirectory(prefix="landmarkers-kind-chrome-") as profile:
         process = subprocess.Popen(
-            [str(CHROME), "--headless=new", "--no-first-run", "--no-default-browser-check",
-             "--disable-gpu", "--no-proxy-server", "--remote-allow-origins=*",
-             "--remote-debugging-port=0", f"--user-data-dir={profile}", BASE],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            [
+                str(CHROME),
+                "--headless=new",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-gpu",
+                "--no-proxy-server",
+                "--remote-allow-origins=*",
+                "--remote-debugging-port=0",
+                f"--user-data-dir={profile}",
+                BASE,
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
         try:
             port_file = Path(profile) / "DevToolsActivePort"
@@ -61,7 +71,9 @@ def browser_check():
                     return result.get("result", {}).get("value")
 
                 deadline = time.monotonic() + 30
-                while not evaluate("document.querySelector('#analyze') && !document.querySelector('#analyze').disabled"):
+                while not evaluate(
+                    "document.querySelector('#analyze') && !document.querySelector('#analyze').disabled"
+                ):
                     if time.monotonic() > deadline:
                         state = evaluate("document.querySelector('#environment')?.textContent")
                         raise RuntimeError(f"Browser form did not become ready: {state}")

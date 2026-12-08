@@ -79,8 +79,12 @@ def internal_service_url(value: str, route: str) -> bool:
 
 if KUBERNETES:
     for setting in (
-        "PROPERTY_RESOLVER_URL", "RAG_SERVICE_URL", "ENDPOINT_NAME",
-        "GOOGLE_CLOUD_PROJECT", "VERTEX_LOCATION", "LANDMARKERS_CLASSIFIER_SCHEMA",
+        "PROPERTY_RESOLVER_URL",
+        "RAG_SERVICE_URL",
+        "ENDPOINT_NAME",
+        "GOOGLE_CLOUD_PROJECT",
+        "VERTEX_LOCATION",
+        "LANDMARKERS_CLASSIFIER_SCHEMA",
         "LANDMARKERS_CLASSIFIER_SCHEMA_SHA256",
     ):
         required_kubernetes_setting(setting)
@@ -89,7 +93,9 @@ if KUBERNETES:
             raise ValueError(f"{setting} must be an internal HTTP {route} URL")
     project = os.environ["GOOGLE_CLOUD_PROJECT"]
     location = os.environ["VERTEX_LOCATION"]
-    if not re.fullmatch(rf"projects/{re.escape(project)}/locations/{re.escape(location)}/endpoints/\d+", os.environ["ENDPOINT_NAME"]):
+    if not re.fullmatch(
+        rf"projects/{re.escape(project)}/locations/{re.escape(location)}/endpoints/\d+", os.environ["ENDPOINT_NAME"]
+    ):
         raise ValueError("ENDPOINT_NAME must match the configured Vertex project and location")
 
 
@@ -102,10 +108,15 @@ def verified_schema() -> dict:
     if hashlib.sha256(content).hexdigest() != expected:
         raise ValueError("Mounted classifier schema does not match the release digest")
     schema = json.loads(content)
-    if not isinstance(schema, dict) or schema.get("schema_version") != "1.0.0" or schema.get("work_token_column") != "feature_work_tokens":
+    if (
+        not isinstance(schema, dict)
+        or schema.get("schema_version") != "1.0.0"
+        or schema.get("work_token_column") != "feature_work_tokens"
+    ):
         raise ValueError("Mounted classifier schema is incompatible with the adapter")
     ModelFeatureTransformer.from_dict(schema)
     return schema
+
 
 # Select the address service at startup so Compose can point it at the resolver container.
 PROPERTY_RESOLVER_URL = os.environ.get(

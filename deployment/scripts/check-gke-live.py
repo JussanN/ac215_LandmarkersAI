@@ -5,8 +5,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from release_inputs import load_reviewed
+from release_inputs import load_reviewed  # noqa: E402
 
 
 LOCK, _, _ = load_reviewed()
