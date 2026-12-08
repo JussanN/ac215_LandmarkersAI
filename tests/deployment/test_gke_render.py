@@ -14,12 +14,37 @@ SCRIPTS = ROOT / "deployment/scripts"
 class RenderGuardTests(unittest.TestCase):
     def test_target_and_serving_mismatches_fail(self):
         with tempfile.TemporaryDirectory() as directory:
+            # Canonicalize macOS /var -> /private/var before Kustomize resolves paths.
+            temporary = Path(directory).resolve()
+            lock = yaml.safe_load((ROOT / "deployment/releases/production/release-lock.yaml").read_text())
+            registry = f"{lock['region']}-docker.pkg.dev/{lock['project']}/{lock['target']['registry']}"
+            bundle = temporary / "release-bundle.json"
+            overlay = temporary / "gke-generated/kustomization.yaml"
+            create = [sys.executable, str(SCRIPTS / "release-bundle.py"), "create", "--output", str(bundle)]
+            for number, service in enumerate(("research-desk", "orchestrator", "property-resolver", "rag-service"), 1):
+                create.extend(["--image", f"{service}={registry}/{service}@sha256:{number:064x}"])
+            subprocess.run(create, cwd=ROOT, check=True, capture_output=True, text=True)
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "release-bundle.py"),
+                    "render",
+                    "--bundle",
+                    str(bundle),
+                    "--overlay",
+                    str(overlay),
+                    "--digest-list",
+                    str(temporary / "digests.txt"),
+                ],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
             raw = Path(directory) / "raw.yaml"
             rendered = Path(directory) / "rendered.yaml"
             with raw.open("w") as handle:
-                subprocess.run(
-                    ["kubectl", "kustomize", "deployment/k8s/gke-generated"], cwd=ROOT, stdout=handle, check=True
-                )
+                subprocess.run(["kubectl", "kustomize", str(overlay.parent)], cwd=ROOT, stdout=handle, check=True)
             subprocess.run([sys.executable, str(SCRIPTS / "render-locked.py"), str(raw), str(rendered)], check=True)
             docs = list(yaml.safe_load_all(rendered.read_text()))
 
