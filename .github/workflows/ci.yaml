@@ -200,6 +200,7 @@ jobs:
           set -o pipefail
 
           docker run --rm \
+            -e COVERAGE_FILE=/tmp/rag-home/.coverage \
             -v "$PWD/tests:/app/rag_service/tests:ro" \
             -v "$PWD/services/rag_service/tests:/app/rag_service/services/rag_service/tests:ro" \
             landmarkers-rag:${{ github.sha }} \
