@@ -57,12 +57,12 @@ if [[ "$cluster_exists" == true ]]; then
     done
   fi
 
-  kubectl --context "$context" delete namespace "$namespace" --ignore-not-found=true --wait=true
-  echo "Application namespace and public Gateway removed from $context."
-
   if [[ "$delete_cluster" == true ]]; then
+    kubectl --context "$context" delete namespace "$namespace" --ignore-not-found=true --wait=true
     gcloud container clusters delete "$cluster" --zone "$zone" --project "$project" --quiet
-    echo "GKE cluster $cluster deleted."
+    echo "Application namespace and GKE cluster $cluster deleted."
+  else
+    echo "Public Gateway removed; GKE cluster, namespace, and workloads were left unchanged in $context."
   fi
 else
   echo "GKE cluster $cluster is already absent in $zone."

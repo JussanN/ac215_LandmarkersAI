@@ -14,7 +14,7 @@ def replace(actual, expected, label):
     return str(expected)
 
 
-def render(source, output, kind_offline=False):
+def render(source, output, kind_offline=False, public_only=False):
     lock, _, _ = load_reviewed()
     target, vertex, rag, app = lock["target"], lock["vertex"], lock["rag"], lock["application"]
     config = {
@@ -58,9 +58,15 @@ def render(source, output, kind_offline=False):
         elif kind == "HTTPRoute":
             doc["spec"]["hostnames"][0] = replace(doc["spec"]["hostnames"][0], target["hostname"], "route hostname")
             seen.add("route")
-    required = {"config", "research-desk", "orchestrator", "property-resolver", "rag-service"}
-    if any(doc and doc["kind"] == "Gateway" for doc in docs):
-        required |= {"gateway", "route"}
+    if public_only:
+        kinds = [doc["kind"] for doc in docs if doc]
+        if kinds.count("Gateway") != 1 or kinds.count("HTTPRoute") != 1 or set(kinds) - {"Gateway", "HTTPRoute", "HealthCheckPolicy", "GCPBackendPolicy"}:
+            raise ValueError("Public render requires one Gateway and HTTPRoute with only public policy resources")
+        required = {"gateway", "route"}
+    else:
+        required = {"config", "research-desk", "orchestrator", "property-resolver", "rag-service"}
+        if any(doc and doc["kind"] == "Gateway" for doc in docs):
+            required |= {"gateway", "route"}
     if not required <= seen:
         raise ValueError(f"Missing resources: {required - seen}")
     Path(output).write_text(yaml.safe_dump_all(docs, sort_keys=False))
@@ -71,7 +77,8 @@ if __name__ == "__main__":
         parser.add_argument("source")
         parser.add_argument("output")
         parser.add_argument("--kind-offline", action="store_true")
+        parser.add_argument("--public-only", action="store_true")
         args = parser.parse_args()
-        render(args.source, args.output, args.kind_offline)
+        render(args.source, args.output, args.kind_offline, args.public_only)
     except (OSError, KeyError, ValueError) as exc:
         sys.exit(f"Release render failed: {exc}")

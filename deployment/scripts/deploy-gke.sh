@@ -9,6 +9,7 @@ gke_app_rendered=$(mktemp)
 uv run --project deployment --locked python deployment/scripts/select-gke-app.py "$gke_rendered" "$gke_app_rendered"
 check_gke_base
 check_gke_certificate
+bash deployment/scripts/check-gke-dns.sh
 connect_existing_gke_cluster
 uv run --project deployment --locked python deployment/scripts/check-gke-live.py
 apply_gke_schema

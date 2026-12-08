@@ -4,7 +4,7 @@ FROM gcr.io/google.com/cloudsdktool/google-cloud-cli:593.0.0-stable
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    google-cloud-cli-gke-gcloud-auth-plugin=593.0.0-0 python3 python3-pip curl ca-certificates \
+    google-cloud-cli-gke-gcloud-auth-plugin=593.0.0-0 python3 python3-pip curl dnsutils ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m pip install --break-system-packages --no-cache-dir uv==0.13.9 \
     && arch=$(dpkg --print-architecture) \

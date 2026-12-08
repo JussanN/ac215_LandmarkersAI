@@ -11,5 +11,6 @@ if credential.get('type') != 'external_account' or 'private_key' in credential:
     raise SystemExit('Expected a keyless external_account credential configuration')
 PY
 gcloud auth print-access-token >/dev/null
-gcloud projects describe "$gke_project" --format='value(projectId)' | grep -Fx "$gke_project" >/dev/null
+gcloud artifacts repositories describe "$gke_registry" --project "$gke_project" \
+  --location "$gke_region" >/dev/null
 echo 'Keyless Google OIDC authentication works inside the deployment toolchain.'

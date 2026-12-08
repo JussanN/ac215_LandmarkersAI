@@ -1,0 +1,63 @@
+# Kubernetes permissions for the GitHub OIDC deploy identity. Keep separate from
+# application manifests: app CD must not grant itself more access.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: landmarkers-github-deploy
+  namespace: landmarkers
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, serviceaccounts]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, httproutes]
+    verbs: [get]
+  - apiGroups: [networking.gke.io]
+    resources: [healthcheckpolicies, gcpbackendpolicies]
+    verbs: [get, list, watch, create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: landmarkers-github-deploy
+  namespace: landmarkers
+subjects:
+  - kind: User
+    name: landmarkers-github-cd@apcomp-215-508000.iam.gserviceaccount.com
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: landmarkers-github-deploy
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: landmarkers-github-deploy-namespace-read
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [landmarkers]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: landmarkers-github-deploy-namespace-read
+subjects:
+  - kind: User
+    name: landmarkers-github-cd@apcomp-215-508000.iam.gserviceaccount.com
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: landmarkers-github-deploy-namespace-read
+  apiGroup: rbac.authorization.k8s.io

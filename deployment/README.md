@@ -22,42 +22,63 @@ The schema ConfigMap and ADC Secret are created outside the checked-in Kustomize
 
 ## Public GKE deployment
 
-Stage 4 ran in the single zonal Standard cluster `landmarkers` in project `apcomp-215-508000`, zone `us-central1-a`, context `gke_apcomp-215-508000_us-central1-a_landmarkers`, namespace `landmarkers`. It used two fixed `e2-standard-2` nodes, the existing Artifact Registry repository and bucket, Workload Identity Federation, and one global external Gateway. Only Research Desk was routed publicly; all four Kubernetes Services were ClusterIP. **The public deployment was taken down on December 2, 2026 ET. The former URL `http://34.49.52.74/` is offline.** The next deployment is prepared for `https://landmarkersai.com/` and requires its DNS records before use.
+The production target is the zonal Standard cluster `landmarkers` in project `apcomp-215-508000`, zone `us-central1-a`, context `gke_apcomp-215-508000_us-central1-a_landmarkers`, namespace `landmarkers`. The cluster uses two fixed `e2-standard-2` nodes. The public application URL is `https://landmarkersai.com/`; only Research Desk is routed through the GKE Gateway. The former Stage 4 HTTP IP is historical and must not be used for production checks. The reserved global address `landmarkers-gke-ip`, certificate, certificate map, Artifact Registry repository, bucket, model, and RAG snapshot are long-lived resources.
 
-Requirements: `gcloud`, `gke-gcloud-auth-plugin`, `kubectl`, Docker, `uv`, and access to the selected project. The credential-free lock, lock SHA-256, and classifier schema are reviewed in `deployment/releases/production/`. `check-release.py` verifies the hashes and selected Vertex/RAG pins before cloud commands. Update the lock and its SHA-256 when a serving selection changes. The target and serving pins are injected into rendered manifests from this reviewed lock; source manifests contain placeholders. The scripts read project, zone, cluster, namespace, address, registry, certificate, and hostname from the same lock.
+Requirements: `gcloud`, `gke-gcloud-auth-plugin`, `kubectl`, `curl`, `dig`, Docker, `uv`, and access to the selected project. The credential-free lock, lock SHA-256, and classifier schema are reviewed in `deployment/releases/production/`. `check-release.py` verifies the hashes and selected Vertex/RAG pins. Update the lock and its SHA-256 when a serving selection changes. The scripts read the production project, zone, cluster, namespace, address, registry, certificate, and hostname from this lock; rendered manifests receive its serving pins.
 
-The domain is registered with Cloudflare. In Cloudflare DNS, add a **DNS-only CNAME** with Name `_acme-challenge` and Target `5e16a64f-983f-47b6-bfea-1aa28aeaf03b.10.authorize.certificatemanager.goog`. Keep this record so Google can renew the certificate. The Google-managed certificate `landmarkersai-com` and certificate map `landmarkersai-com-map` are already created in the project. Wait for the certificate to report `ACTIVE` before creating the cluster:
+Cloudflare owns the DNS-only `@` A record and `_acme-challenge` CNAME. Keep the A record pointed at the current value of `landmarkers-gke-ip` and the CNAME pointed at `5e16a64f-983f-47b6-bfea-1aa28aeaf03b.10.authorize.certificatemanager.goog` for certificate renewal. The application update checks both public records against the reserved address and expected ACME target. It also requires the Google-managed certificate `landmarkersai-com` to be `ACTIVE` and the certificate map `landmarkersai-com-map` to exist. The deployment scripts do not edit DNS.
 
-```bash
-gcloud certificate-manager certificates describe landmarkersai-com --location=global --project=apcomp-215-508000 --format='value(managed.state)'
-```
+### Update an already public application
 
-The cluster remains offline until explicitly recreated. After the certificate is active, the redeploy sequence is:
+Publish the four images to immutable digests and create a complete release bundle, then apply that bundle to the existing public application:
 
 ```bash
-bash deployment/scripts/push-gke-images.sh     # build, push, pin four immutable digests
-bash deployment/scripts/setup-gke-base.sh       # one-time base setup; preserves existing named address
-bash deployment/scripts/setup-gke-node-access.sh # one-time node registry IAM bootstrap
-bash deployment/scripts/setup-gke-identity.sh    # one-time workload IAM bootstrap
-bash deployment/scripts/create-gke.sh            # disposable cluster; requires named address
-bash deployment/scripts/reopen-gke.sh --confirm-reopen landmarkersai.com  # manually restore public site
-ip=$(gcloud compute addresses describe landmarkers-gke-ip --global --project apcomp-215-508000 --format='value(address)')
-echo "Add a DNS-only Cloudflare A record: @ -> $ip"
-# Pause here: add the A record in Cloudflare and wait for DNS to resolve to $ip.
+bash deployment/scripts/push-gke-images.sh
+bash deployment/scripts/deploy-gke.sh
 uv run --project deployment --locked python deployment/scripts/verify-gke.py https://landmarkersai.com
-bash deployment/scripts/scale-gke.sh           # 1 -> 2 -> 1 resolver demonstration
 ```
 
-To take the app offline while keeping the cluster for a later deploy, run `bash deployment/scripts/undeploy-gke.sh`. It removes the HTTPRoute and Gateway first, waits for the public forwarding rule to disappear, and then deletes the dedicated `landmarkers` namespace and its workloads. The cluster and reserved IP continue to incur charges. For cost-saving shutdown, run `bash deployment/scripts/undeploy-gke.sh --delete-cluster`. This removes the Gateway, namespace, and cluster while retaining the named global address. Cloudflare DNS stays unchanged and the next cluster reuses that address. The unused reserved IP may still incur charges. Both forms are safe to rerun when the cluster is absent. The script targets the fixed project, zone, and context above; it does not delete the existing registry, images, or bucket.
+`deploy-gke.sh` validates the bundle and rendered manifests, checks the reserved address, certificate, DNS, existing cluster, namespace, Gateway, and HTTPRoute, then applies only workload resources and the classifier schema. It waits for all four Deployments. It refuses an absent public route before applying workloads; it cannot create or reopen the public entry point.
 
-For an update while the site is already online, run `bash deployment/scripts/deploy-gke.sh`. It requires the existing cluster, active namespace, Gateway, and HTTPRoute, and applies only workload resources and the classifier schema. It cannot create the public entry point. After an intentional undeploy, the normal command exits before applying anything. An operator must first run `bash deployment/scripts/reopen-gke.sh --confirm-reopen landmarkersai.com` in the existing cluster; cluster creation remains a separate bootstrap action. The reopen command applies the namespace and public Gateway/route and waits for them to become ready. Neither command is invoked by PR or push workflows.
+### Take the public site offline or reopen it
 
-`push-gke-images.sh` writes a complete ignored bundle at `var/kubernetes/release-bundle.json` only after all four image digests are available. It records the source SHA, reviewed lock/schema hashes, serving pins, and four immutable image references. `release-bundle.py render` derives the ignored `deployment/k8s/gke-generated/` overlay and `var/kubernetes/gke-image-digests.txt` from the bundle. Both deployment commands validate the bundle and rendered manifest before their first cloud call. A clean checkout retrieves the lock and schema from Git; the future publish job must supply four digests and retain the bundle as a release artifact. To reuse a local digest list after a new commit, run `uv run --project deployment --locked python deployment/scripts/release-bundle.py create --digest-list var/kubernetes/gke-image-digests.txt`, then use the normal update or explicit reopen command as appropriate. For a full release rollback, restore the prior bundle and set `LANDMARKERS_RELEASE_BUNDLE` to its path; it must match the checked-out source SHA and reviewed inputs. For a single Deployment, `kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers rollout undo deployment/<service>` remains available.
+```bash
+bash deployment/scripts/undeploy-gke.sh
+bash deployment/scripts/reopen-gke.sh --confirm-reopen landmarkersai.com
+```
+
+The default undeploy deletes the HTTPRoute and Gateway, waits for their public forwarding rule to disappear, and leaves the cluster, namespace, and workloads running. Routine reopen requires the explicit hostname confirmation; it waits for the existing workloads, restores the Gateway, route, and public policies, then waits for Gateway programming and an HTTPS 200 response. It does not need a release bundle when the namespace still exists. It does not publish images, recreate the cluster, or change DNS. The cluster and workloads continue to incur charges while the public site is offline.
+
+If an older undeploy removed the namespace, `reopen-gke.sh` restores it and its workloads from a saved release bundle or digest list. It fails if neither is available; it never selects new image tags on its own.
+
+### Delete or recreate the cluster
+
+```bash
+bash deployment/scripts/undeploy-gke.sh --delete-cluster
+```
+
+This removes the Gateway, namespace, and cluster while retaining `landmarkers-gke-ip`, DNS, certificate, registry, images, and bucket. An unused reserved IP may still incur charges. To restore a deleted cluster, run the bootstrap scripts, supply a valid release bundle (or run `push-gke-images.sh` to create one), then use the explicit reopen command:
+
+```bash
+bash deployment/scripts/setup-gke-base.sh
+bash deployment/scripts/setup-gke-node-access.sh
+bash deployment/scripts/setup-gke-identity.sh
+bash deployment/scripts/create-gke.sh
+bash deployment/scripts/reopen-gke.sh --confirm-reopen landmarkersai.com
+```
+
+`setup-gke-base.sh` preserves an existing named address; do not create a replacement IP or duplicate Cloudflare records. Reopening after cluster deletion restores the namespace and workloads from the release bundle.
+
+### Release bundles and recovery
+
+`push-gke-images.sh` writes `var/kubernetes/release-bundle.json` only after all four digests are available. The bundle records the source SHA, reviewed lock and schema hashes, serving pins, and immutable image references. `release-bundle.py render` derives the ignored `deployment/k8s/gke-generated/` overlay and `var/kubernetes/gke-image-digests.txt` from it. The app update and deleted-namespace recovery validate the bundle before applying workloads. A prior bundle can be restored with `LANDMARKERS_RELEASE_BUNDLE`, provided the checkout matches that bundle's source SHA and reviewed inputs. A single Deployment can also use `kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers rollout undo deployment/<service>`; this does not restore the matching schema or all four images.
 
 Known limitations: the app has no end-user login or rate limit; Desk stores results and chat in one pod and loses them on restart; RAG restores its pinned GCS snapshot on pod start and has no persistent volume. The resolver needs NYC GeoSearch network access. The cluster is zonal with two fixed nodes, not a highly available regional deployment. Gemini, Vertex, traffic, and image storage charges are additional to the fixed cluster estimate; monitor the approved $220/month infrastructure ceiling.
 
 ## Pinned deployment CLI and GitHub OIDC
 
-`deployment/toolchain.Dockerfile` pins the Google Cloud CLI and Docker CLI images plus `uv`. Build it with `docker build -f deployment/toolchain.Dockerfile -t landmarkers-deployment-toolchain:593.0.0 .`, then run `bash deployment/scripts/in-toolchain.sh deployment/scripts/deploy-gke.sh` for an already-open site. The same wrapper accepts `push-gke-images.sh` and the operator scripts. The wrapper mounts the checkout, Docker socket, and kubeconfig. Docker must be running. The Dockerfile has not been built in this checkout because the local Docker daemon is unavailable.
+`deployment/toolchain.Dockerfile` pins the Google Cloud CLI and Docker CLI images, `kubectl`, `kind`, and `uv`; it also installs `curl` and `dig`. Build it with `docker build -f deployment/toolchain.Dockerfile -t landmarkers-deployment-toolchain:593.0.0 .`. Run the same deployment command inside it with `bash deployment/scripts/in-toolchain.sh bash deployment/scripts/deploy-gke.sh` when the public site is already open and a matching release bundle is present. The wrapper mounts the checkout, Docker socket, and kubeconfig. Docker must be running.
 
-For GitHub Actions, use `google-github-actions/auth` with `workload_identity_provider`, `service_account`, `create_credentials_file: true`, and `export_environment_variables: true` after checkout, with `id-token: write`. Run `in-toolchain.sh` in a later step of the same job. The wrapper maps the generated `external_account` credential configuration from the workspace into `/workspace`, exports both `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE`, and forwards GitHub's OIDC token request variables. No service-account private key is needed. Dispatch the read-only `deployment-toolchain-oidc.yaml` workflow after configuring `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` repository variables. It checks the config type, token exchange, and project read access inside the image without printing a token; a live run has not yet been performed. [Google's CLI docs](https://docs.cloud.google.com/sdk/docs/authenticate) and [the GitHub auth action](https://github.com/google-github-actions/auth) document this configuration.
+For GitHub Actions, use `google-github-actions/auth` with `workload_identity_provider`, `service_account`, `create_credentials_file: true`, and `export_environment_variables: true` after checkout, with `id-token: write`. Run `in-toolchain.sh` in a later step of the same job. The wrapper maps the generated `external_account` credential configuration from the workspace into `/workspace`, exports both `GOOGLE_APPLICATION_CREDENTIALS` and `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE`, and forwards GitHub's OIDC token request variables. No service-account private key is needed. The read-only `deployment-toolchain-oidc.yaml` workflow checks the config type, token exchange, and registry read access inside the image without printing a token. It uses the `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` repository variables. [Google's CLI docs](https://docs.cloud.google.com/sdk/docs/authenticate) and [the GitHub auth action](https://github.com/google-github-actions/auth) document this configuration.
+
+Run `bash deployment/scripts/setup-github-oidc.sh` once as a project and GKE administrator to create or verify the dedicated GitHub pool, provider, deploy service account, registry grant, read-only project grants, and namespace-scoped Kubernetes RBAC. This bootstrap is separate from app CD. The script prints the exact nonsecret values for GitHub Actions repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`. It restricts trust to `JussanN/ac215_LandmarkersAI` on `main` and the OIDC smoke or deploy workflow. After setting the variables and merging these files to `main`, dispatch the smoke workflow there. The deploy service account has no user-managed JSON key.
