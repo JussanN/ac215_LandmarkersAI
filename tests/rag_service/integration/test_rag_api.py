@@ -35,3 +35,11 @@ class TestRagServiceAPI:
         assert status == 200
         assert data["status"] == "ok"
         assert data["service"] == "rag_service"
+
+    def test_liveness_survives_unavailable_index_but_readiness_fails(self):
+        with patch.object(app, "ready_collection", side_effect=RuntimeError("missing index")):
+            live_status, _ = self._execute_request("GET", "/livez")
+            ready_status, ready_body = self._execute_request("GET", "/readyz")
+        assert live_status == 200
+        assert ready_status == 503
+        assert ready_body == {"error": "RAG_INDEX_UNAVAILABLE"}

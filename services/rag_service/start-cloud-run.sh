@@ -5,6 +5,10 @@ set -eu
 : "${GCP_PROJECT:?Set the project for GCS and Gemini}"
 : "${RAG_MANIFEST_URI:?Set the published GCS manifest URI}"
 : "${RAG_MANIFEST_GENERATION:?Set the exact published manifest generation}"
+if [ "${LANDMARKERS_DEPLOYMENT:-}" = kubernetes ]; then
+    : "${RAG_EXPECTED_INDEX_BUILD_ID:?Set the pinned index build ID}"
+    : "${RAG_EXPECTED_SNAPSHOT_SHA256:?Set the pinned snapshot checksum}"
+fi
 
 if [ -n "${CHROMA_SERVER_HOST:-}" ] || [ "${CHROMA_REQUIRE_HTTP:-0}" = 1 ]; then
     printf '%s\n' "Cloud Run RAG startup requires embedded Chroma." >&2

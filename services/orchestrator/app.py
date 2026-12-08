@@ -3,6 +3,8 @@ from __future__ import annotations
 
 # Decode the verified classifier schema before projecting work tokens.
 import json
+import hashlib
+import re
 
 # Read configured resolver, RAG and Vertex destinations at runtime.
 import os
@@ -58,6 +60,63 @@ if TYPE_CHECKING:
 
 # Create the FastAPI application that serves health checks and proposal analyses.
 app = FastAPI(title="LandmarkersAI Orchestrator", version="0.1.0")
+KUBERNETES = os.environ.get("LANDMARKERS_DEPLOYMENT") == "kubernetes"
+
+
+def required_kubernetes_setting(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"Kubernetes deployment requires {name}")
+    return value
+
+
+def internal_service_url(value: str, route: str) -> bool:
+    target = urlsplit(value)
+    host = target.hostname or ""
+    cluster_host = bool(host) and (("." not in host and host != "localhost") or host.endswith(".svc.cluster.local"))
+    return target.scheme == "http" and cluster_host and target.path == route
+
+
+if KUBERNETES:
+    for setting in (
+        "PROPERTY_RESOLVER_URL",
+        "RAG_SERVICE_URL",
+        "ENDPOINT_NAME",
+        "GOOGLE_CLOUD_PROJECT",
+        "VERTEX_LOCATION",
+        "LANDMARKERS_CLASSIFIER_SCHEMA",
+        "LANDMARKERS_CLASSIFIER_SCHEMA_SHA256",
+    ):
+        required_kubernetes_setting(setting)
+    for setting, route in (("PROPERTY_RESOLVER_URL", "/resolve"), ("RAG_SERVICE_URL", "/query")):
+        if not internal_service_url(os.environ[setting], route):
+            raise ValueError(f"{setting} must be an internal HTTP {route} URL")
+    project = os.environ["GOOGLE_CLOUD_PROJECT"]
+    location = os.environ["VERTEX_LOCATION"]
+    if not re.fullmatch(
+        rf"projects/{re.escape(project)}/locations/{re.escape(location)}/endpoints/\d+", os.environ["ENDPOINT_NAME"]
+    ):
+        raise ValueError("ENDPOINT_NAME must match the configured Vertex project and location")
+
+
+def verified_schema() -> dict:
+    path = required_kubernetes_setting("LANDMARKERS_CLASSIFIER_SCHEMA")
+    expected = required_kubernetes_setting("LANDMARKERS_CLASSIFIER_SCHEMA_SHA256")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("LANDMARKERS_CLASSIFIER_SCHEMA_SHA256 must be a SHA-256 digest")
+    content = Path(path).read_bytes()
+    if hashlib.sha256(content).hexdigest() != expected:
+        raise ValueError("Mounted classifier schema does not match the release digest")
+    schema = json.loads(content)
+    if (
+        not isinstance(schema, dict)
+        or schema.get("schema_version") != "1.0.0"
+        or schema.get("work_token_column") != "feature_work_tokens"
+    ):
+        raise ValueError("Mounted classifier schema is incompatible with the adapter")
+    ModelFeatureTransformer.from_dict(schema)
+    return schema
+
 
 # Select the address service at startup so Compose can point it at the resolver container.
 PROPERTY_RESOLVER_URL = os.environ.get(
@@ -108,7 +167,10 @@ def get_vertex_endpoint() -> aiplatform.Endpoint:
         from google.cloud import aiplatform
 
         # Initialize the SDK with the training team's project and serving region.
-        aiplatform.init(project="apcomp-215-508000", location="us-central1")
+        aiplatform.init(
+            project=os.environ.get("GOOGLE_CLOUD_PROJECT", "apcomp-215-508000"),
+            location=os.environ.get("VERTEX_LOCATION", "us-central1"),
+        )
         # Bind the SDK endpoint object to the selected model resource.
         _endpoint = aiplatform.Endpoint(ENDPOINT_NAME)
     # Hand the reusable client to the prediction stage.
@@ -121,6 +183,21 @@ def get_vertex_endpoint() -> aiplatform.Endpoint:
 def health():
     # Identify the responding service without starting a model or retrieval job.
     return {"status": "ok", "service": "orchestrator"}
+
+
+@app.get("/livez")
+def livez():
+    return health()
+
+
+@app.get("/readyz")
+def readyz():
+    if KUBERNETES:
+        try:
+            verified_schema()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(503, f"Classifier schema is unavailable: {exc}") from exc
+    return health()
 
 
 # Validate the JSON shape sent by Research Desk to the shared orchestrator.

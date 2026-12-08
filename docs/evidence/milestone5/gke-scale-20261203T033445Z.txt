@@ -1,0 +1,36 @@
+Initial one Ready resolver pod
+2026-12-03T03:34:45Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   1/1     1            1           17m
+NAME                                READY   STATUS    RESTARTS   AGE   IP          NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-b575d7bdc-qqg2t   1/1     Running   0          17m   10.40.1.6   gke-landmarkers-default-pool-75342b43-2b94   <none>           <none>
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers scale deployment/property-resolver --replicas=2
+deployment.apps/property-resolver scaled
+Waiting for deployment "property-resolver" rollout to finish: 1 of 2 updated replicas are available...
+deployment "property-resolver" successfully rolled out
+pod/property-resolver-b575d7bdc-bbrw4 condition met
+pod/property-resolver-b575d7bdc-qqg2t condition met
+2026-12-03T03:35:10Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   2/2     2            2           18m
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-b575d7bdc-bbrw4   1/1     Running   0          25s   10.40.0.16   gke-landmarkers-default-pool-75342b43-d0kd   <none>           <none>
+property-resolver-b575d7bdc-qqg2t   1/1     Running   0          18m   10.40.1.6    gke-landmarkers-default-pool-75342b43-2b94   <none>           <none>
+Private: RAG build rag-20261101-174719-62c46847 count 21127; resolver resolved
+Resolver request and public Desk route passed at two replicas
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers scale deployment/property-resolver --replicas=1
+deployment.apps/property-resolver scaled
+deployment "property-resolver" successfully rolled out
+2026-12-03T03:35:15Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   1/1     1            1           18m
+NAME                                READY   STATUS        RESTARTS   AGE   IP           NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-b575d7bdc-bbrw4   1/1     Terminating   0          29s   10.40.0.16   gke-landmarkers-default-pool-75342b43-d0kd   <none>           <none>
+property-resolver-b575d7bdc-qqg2t   1/1     Running       0          18m   10.40.1.6    gke-landmarkers-default-pool-75342b43-2b94   <none>           <none>
+Private: RAG build rag-20261101-174719-62c46847 count 21127; resolver resolved
+Resolver request and public Desk route passed at one replica
+Settled after scale-down: 2026-12-03T03:38:16Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   1/1     1            1           21m
+NAME                                READY   STATUS    RESTARTS   AGE   IP          NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-b575d7bdc-qqg2t   1/1     Running   0          21m   10.40.1.6   gke-landmarkers-default-pool-75342b43-2b94   <none>           <none>

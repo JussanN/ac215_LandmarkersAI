@@ -27,6 +27,12 @@ COPY tests/rag_service/ /app/rag_service/tests/rag_service/
 # Finish the same locked project setup used by the serving image.
 RUN uv sync --locked
 # Give the configured non-root indexing UID a writable temporary home outside the application files.
-RUN mkdir -p /tmp/rag-home/.cache/chroma && chmod 1777 /tmp/rag-home /tmp/rag-home/.cache
+RUN useradd --uid 10001 --create-home --home-dir /tmp/rag-home raguser \
+    && mkdir -p /tmp/rag-home/.cache/chroma \
+    && chown -R raguser:raguser /tmp/rag-home \
+    && chmod 1777 /tmp/rag-home /tmp/rag-home/.cache /tmp/rag-home/.cache/chroma
+ENV HOME=/tmp/rag-home \
+    XDG_CACHE_HOME=/tmp/rag-home/.cache
+USER 10001:10001
 # Keep normal application startup; Compose overrides this only for the one-shot rag-index service.
 CMD ["uv", "run", "--no-sync", "python", "-m", "src.app"]

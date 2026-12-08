@@ -13,8 +13,11 @@ repos:
         name: Trim trailing whitespace
       - id: end-of-file-fixer
         name: Fix end of files
+        # The production schema is byte-pinned by release-lock.yaml.
+        exclude: ^deployment/releases/production/classifier-schema\.json$
       - id: check-yaml
         name: Check YAML syntax
+        args: ['--allow-multiple-documents']
         exclude: ^(ml-workflow/.*\.yaml|artifacts/.*)$
       - id: check-added-large-files
         name: Check for large files

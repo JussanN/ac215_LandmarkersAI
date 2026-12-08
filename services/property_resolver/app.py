@@ -20,6 +20,16 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/livez")
+def livez() -> dict[str, str]:
+    return health()
+
+
+@app.get("/readyz")
+def readyz() -> dict[str, str]:
+    return health()
+
+
 @app.post(
     "/resolve",
     response_model=PropertyResolution,

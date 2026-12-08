@@ -1,0 +1,60 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: landmarkers
+  annotations:
+    networking.gke.io/certmap: RELEASE_INJECTED
+spec:
+  gatewayClassName: gke-l7-global-external-managed
+  addresses:
+    - type: NamedAddress
+      value: RELEASE_INJECTED
+  listeners:
+    - name: https
+      hostname: RELEASE_INJECTED
+      protocol: HTTPS
+      port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: landmarkers
+spec:
+  hostnames:
+    - RELEASE_INJECTED
+  parentRefs:
+    - name: landmarkers
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: research-desk
+          port: 18100
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: research-desk
+spec:
+  default:
+    checkIntervalSec: 5
+    timeoutSec: 3
+    config:
+      type: HTTP
+      httpHealthCheck:
+        requestPath: /readyz
+  targetRef:
+    group: ""
+    kind: Service
+    name: research-desk
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: research-desk
+spec:
+  default:
+    timeoutSec: 300
+  targetRef:
+    group: ""
+    kind: Service
+    name: research-desk

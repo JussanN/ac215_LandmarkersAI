@@ -19,6 +19,7 @@ from pathlib import Path
 
 # Generate independent session identifiers and signing keys.
 import secrets
+from urllib.parse import urlsplit
 
 # Restrict the API's answer-mode field to a fixed set of strings.
 from typing import Literal
@@ -63,8 +64,18 @@ if MODE not in {"demo", "live"}:
     raise ValueError("DESK_MODE must be demo or live")
 # Select the configured orchestrator, with the local WSL port as default.
 ANALYZE_URL = os.environ.get("DESK_ANALYZE_URL", "http://127.0.0.1:18080/analyze")
+if os.environ.get("LANDMARKERS_DEPLOYMENT") == "kubernetes":
+    if MODE != "live" or not (os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("DESK_PROJECT")):
+        raise ValueError("Kubernetes Research Desk requires live mode and a Google Cloud project")
+    target = urlsplit(os.environ.get("DESK_ANALYZE_URL", ""))
+    host = target.hostname or ""
+    cluster_host = bool(host) and (("." not in host and host != "localhost") or host.endswith(".svc.cluster.local"))
+    if target.scheme != "http" or not cluster_host or target.path != "/analyze":
+        raise ValueError("Kubernetes deployment requires an internal DESK_ANALYZE_URL ending in /analyze")
 # Prefix the per-port browser cookie with the application's name.
 COOKIE = "landmarkers_desk_session"
+# The GKE Gateway terminates TLS before forwarding HTTP to this pod.
+PUBLIC_HTTPS = os.environ.get("DESK_PUBLIC_HTTPS") == "1"
 # Create a fresh key for this process. Restarting the Desk invalidates its old signatures.
 SESSION_SECRET = secrets.token_bytes(32)
 # Keep recent analyses and chat turns in this Desk process.
@@ -129,7 +140,7 @@ async def session_cookie(request: Request, call_next):
     # Authenticate the session attached to this specific Desk port.
     # Browsers share host cookies across ports. Each local Desk owns its own result store.
     # Use the externally visible port, including conventional defaults for HTTP and HTTPS.
-    port = request.url.port or (443 if request.url.scheme == "https" else 80)
+    port = request.url.port or (443 if request.url.scheme == "https" or PUBLIC_HTTPS else 80)
     # Give the live and demo instances different cookie names on the same host.
     cookie_name = f"{COOKIE}_{port}"
     # Read this port's cookie or use an empty token for a first visit.
@@ -175,7 +186,7 @@ async def session_cookie(request: Request, call_next):
             httponly=True,
             samesite="strict",
             # Set the Secure flag for HTTPS and make the cookie available throughout the Desk.
-            secure=request.url.scheme == "https",
+            secure=request.url.scheme == "https" or PUBLIC_HTTPS,
             path="/",
         )
     # Return the handler response with these session and cache controls.
@@ -218,6 +229,16 @@ async def historical_examples():
 async def historical_comparison():
     # Build the response from the historical record bundled with the Desk.
     return precedents.historical_example()
+
+
+@app.get("/livez")
+async def livez():
+    return {"status": "ok", "service": "research-desk"}
+
+
+@app.get("/readyz")
+async def readyz():
+    return {"status": "ok", "service": "research-desk"}
 
 
 # Register the configuration endpoint used during the browser's session handshake.

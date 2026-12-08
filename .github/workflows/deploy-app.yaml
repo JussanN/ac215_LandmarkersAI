@@ -1,0 +1,42 @@
+# Step 1 of app CD: manual entry point and source verification only.
+# Publishing and deployment are added in later steps.
+name: Deploy app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: App CI for release commit
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yaml
+
+  release-source:
+    name: Verify release source
+    needs: ci
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require current main commit and successful CI
+        env:
+          CI_RESULT: ${{ needs.ci.result }}
+          VERIFIED_SHA: ${{ needs.ci.outputs.verified_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo '::error::Run Deploy app from main only.'
+            exit 1
+          fi
+          if [[ "$CI_RESULT" != success || -z "$VERIFIED_SHA" || "$VERIFIED_SHA" != "$GITHUB_SHA" ]]; then
+            echo '::error::App CI did not verify this release commit.'
+            exit 1
+          fi
+          current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current_main" != "$GITHUB_SHA" ]]; then
+            echo '::error::main advanced after this workflow started; dispatch the new commit.'
+            exit 1
+          fi
+          echo "Release source verified: $GITHUB_SHA"
