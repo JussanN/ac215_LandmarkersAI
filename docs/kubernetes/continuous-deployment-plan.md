@@ -1,6 +1,6 @@
 # Continuous deployment implementation plan for LandmarkersAI
 
-**Status: CD is not implemented.** The repository has manual GKE deployment scripts, reusable application CI, and release-bundle tooling. Those are inputs for CD; they do not form a GitHub-to-production deployment pipeline. This plan describes the work to build that pipeline. It does not authorize opening the public site or changing cloud resources.
+**Status: manual publishing and deployment are implemented locally; GitHub approval setup and the first release are pending.** The workflow runs application CI, publishes a release bundle, and can update the existing public application after a protected production approval. It does not authorize opening the public site.
 
 ## What we are building
 
@@ -12,12 +12,12 @@ The first version is manual. Ordinary pushes and pull requests run CI but do not
 
 | Already in the repository | Still needed for CD |
 | --- | --- |
-| [App CI](../../.github/workflows/ci.yaml) can be called by another workflow and reports a `verified_sha` after its jobs pass. [Model CI](../../.github/workflows/model-ci.yaml) is separate. A manual [Deploy app entry point](../../.github/workflows/deploy-app.yaml) now calls App CI and checks the release SHA, but has no publish or deploy job. | Prove that entry point on GitHub, then add publishing and deployment in later tasks. |
-| [Image publisher](../../deployment/scripts/push-gke-images.sh) builds/pushes four images and writes a [release bundle](../../deployment/scripts/release-bundle.py) containing their digests. | A GitHub publish job that runs it and retains the bundle as a workflow artifact. |
-| [Normal GKE deploy](../../deployment/scripts/deploy-gke.sh) applies workloads from a matching bundle only when the public application already exists. [Reopen](../../deployment/scripts/reopen-gke.sh) and [cluster bootstrap](../../deployment/scripts/create-gke.sh) are separate operator commands. | A GitHub deploy job that downloads the **same** bundle, runs the normal deploy command, and verifies the result. |
-| A pinned [deployment toolchain](../../deployment/toolchain.Dockerfile) and a read-only [OIDC smoke workflow](../../.github/workflows/deployment-toolchain-oidc.yaml) exist. The dedicated Google OIDC provider, deploy service account, and scoped IAM/Kubernetes grants are created by [setup-github-oidc.sh](../../deployment/scripts/setup-github-oidc.sh). | Set the two GitHub repository variables and run the OIDC smoke workflow from `main`. The protected `production` environment belongs to task 4. |
+| [App CI](../../.github/workflows/ci.yaml) reports a `verified_sha` after its jobs pass. [Model CI](../../.github/workflows/model-ci.yaml) is separate. The manual [Deploy app workflow](../../.github/workflows/deploy-app.yaml) calls App CI and checks the release SHA. | Prove the publish-only path on GitHub before attempting deployment. |
+| [Image publisher](../../deployment/scripts/push-gke-images.sh) builds/pushes four images and writes a [release bundle](../../deployment/scripts/release-bundle.py) containing their digests. A GitHub publish job now runs it in the pinned toolchain and retains the bundle for 90 days. | Run the publish job on `main` and review the downloaded bundle. |
+| [Normal GKE deploy](../../deployment/scripts/deploy-gke.sh) applies workloads from a matching bundle only when the public application already exists. The GitHub deploy job downloads the **same** bundle, runs that command, and verifies the result. [Reopen](../../deployment/scripts/reopen-gke.sh) and [cluster bootstrap](../../deployment/scripts/create-gke.sh) are separate operator commands. | Configure required reviewers on GitHub's `production` environment, then prove a release when the operator chooses to reopen the site. |
+| A pinned [deployment toolchain](../../deployment/toolchain.Dockerfile) and a read-only [OIDC smoke workflow](../../.github/workflows/deployment-toolchain-oidc.yaml) exist. The dedicated Google OIDC provider, deploy service account, and scoped IAM/Kubernetes grants are created by [setup-github-oidc.sh](../../deployment/scripts/setup-github-oidc.sh). The [OIDC smoke run](https://github.com/JussanN/ac215_LandmarkersAI/actions/runs/48095764913) succeeded on `main`. | The protected `production` environment belongs to task 4. |
 
-The earlier all-in-one draft workflow was removed. The current `deploy-app.yaml` is only the entry point for task 1; it cannot publish images or deploy anything.
+The earlier all-in-one draft workflow was removed. The current `deploy-app.yaml` can publish images and a bundle with the deploy input off, or deploy that same bundle after GitHub environment approval and preflight checks.
 
 ## Implementation tasks, in order
 
@@ -25,7 +25,7 @@ The earlier all-in-one draft workflow was removed. The current `deploy-app.yaml`
 
 Add `.github/workflows/deploy-app.yaml` with **manual dispatch only**. Permit runs only from `main`. Its first job calls `.github/workflows/ci.yaml`; later jobs depend on that job and compare its `verified_sha` to the commit checked out for publishing and deployment. Reject a run if `main` has moved to a newer commit.
 
-**Implemented locally:** the workflow has no Google credentials and no publish or deploy command. It skips CI for a non-`main` dispatch and fails the source-verification job; on `main`, it requires successful App CI, a matching `verified_sha`, and that `main` has not advanced. The GitHub run is still pending. This establishes the trigger and the rule that only CI-approved source can become a release.
+**Implemented:** the workflow skips CI for a non-`main` dispatch and fails source verification; on `main`, it requires successful App CI, a matching `verified_sha`, and that `main` has not advanced. The publish job rechecks the source before pushing images. This establishes the trigger and the rule that only CI-approved source can become a release.
 
 ### 2. Give GitHub keyless Google Cloud access
 
@@ -33,13 +33,15 @@ Create a dedicated GitHub Workload Identity Federation provider restricted to th
 
 Configure repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`. Run the existing `deployment-toolchain-oidc.yaml` smoke workflow from `main` to confirm that the pinned toolchain can exchange a GitHub OIDC token for Google credentials. Do not add a JSON service-account key.
 
-**Google Cloud side implemented:** `bash deployment/scripts/setup-github-oidc.sh` created pool `landmarkers-github`, provider `github-main`, and `landmarkers-github-cd@apcomp-215-508000.iam.gserviceaccount.com`. The provider accepts only this repository's `main` ref and the OIDC smoke or deploy workflow. Artifact Registry writer is scoped to the existing `landmarkersai` repository; project roles are read-only; Kubernetes write access is scoped to the `landmarkers` namespace. Read-back confirmed the provider restrictions and grants, and no user-managed service-account key exists. **GitHub side pending:** set the two repository variables to the values printed by the script, merge the workflow changes into `main`, and dispatch the smoke workflow. The OIDC exchange cannot be claimed complete before that run succeeds.
+**Complete:** `bash deployment/scripts/setup-github-oidc.sh` created pool `landmarkers-github`, provider `github-main`, and `landmarkers-github-cd@apcomp-215-508000.iam.gserviceaccount.com`. The provider accepts only this repository's `main` ref and the OIDC smoke or deploy workflow. Artifact Registry writer is scoped to the existing `landmarkersai` repository; project roles are read-only; Kubernetes write access is scoped to the `landmarkers` namespace. Read-back confirmed the provider restrictions and grants, and no user-managed service-account key exists. The repository variables are set, and the [keyless smoke workflow succeeded](https://github.com/JussanN/ac215_LandmarkersAI/actions/runs/48095764913).
 
 ### 3. Add publishing, with no Kubernetes changes
 
 Add a publish job after CI. It authenticates with OIDC, runs `deployment/scripts/push-gke-images.sh` inside the pinned toolchain, and uploads `var/kubernetes/release-bundle.json` as an artifact named for the source SHA. The bundle must contain exactly the four immutable image digests, the source SHA, and the reviewed model, RAG, and schema selection. The deploy job must never rebuild images.
 
 Make this job runnable **without** the deploy job so the first image publication can be proved while the public site remains closed. Decide and set artifact retention long enough to support rollback. The script's timestamp tags and four full rebuilds are acceptable for the first release; Cheese-style content hashes are a later optimization.
+
+**Implemented locally:** the publish job waits for App CI and source verification, rechecks `main`, authenticates with OIDC, runs the existing publisher inside the pinned toolchain, verifies the bundle, and uploads `release-bundle-<source SHA>` with 90-day retention. It shares the non-cancelling `gcp-deploy` concurrency group with deployment. Its first GitHub run and bundle review are pending. Leave `deploy_to_production` off to run while the public site remains closed.
 
 ### 4. Add the protected deploy job
 
@@ -49,9 +51,11 @@ Before applying anything, verify the bundle's source SHA and reviewed lock/schem
 
 Run only `deployment/scripts/deploy-gke.sh` for the rollout. Then run `verify-gke.py` against `https://landmarkersai.com/` using the downloaded bundle. Record the source SHA, four digests, model/RAG/schema pins, hostname, and result in the workflow summary. Do not put proposal or chat response text in logs.
 
+**Implemented locally:** `deploy_to_production` defaults to false. When selected, the deploy job waits for CI and publishing, targets the `production` environment, requires that environment to have reviewers configured, rechecks the approved SHA against current `main`, downloads this run's SHA-named bundle, and validates it before authenticating. It runs only `deploy-gke.sh` for the rollout, then `verify-gke.py` with the downloaded bundle. The verifier checks all four live Deployment digests and private/public application behavior. The job records the release pins and outcome in its summary, including failures after bundle validation. Both cloud-changing jobs use `gcp-deploy` with `cancel-in-progress: false`. **GitHub setup still required:** create the `production` environment with required reviewers before selecting the deploy input. The first protected run is pending.
+
 ### 5. Run the first release deliberately
 
-First prove the publish-only path and review the downloaded bundle. When the operator chooses to expose the site, use the separate `reopen-gke.sh --confirm-reopen landmarkersai.com` command; CD must not call it. Then start the manual `Deploy app` workflow on `main` and approve its `production` job. Confirm the workflow's SHA and digests match the deployed workloads and the HTTPS verification passes.
+First prove the publish-only path with `deploy_to_production` off and review the downloaded bundle. When the operator chooses to expose the site, use the separate `reopen-gke.sh --confirm-reopen landmarkersai.com` command; CD must not call it. Then start the manual `Deploy app` workflow on `main` with `deploy_to_production` on and approve its `production` job. Confirm the workflow's SHA and digests match the deployed workloads and the HTTPS verification passes.
 
 Rehearse a full-bundle rollback before adding any commit-triggered deployment. A rollback uses the prior bundle **and its matching source checkout and schema/config**; a single Kubernetes `rollout undo` does not restore the whole release.
 

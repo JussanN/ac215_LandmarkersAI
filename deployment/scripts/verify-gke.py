@@ -60,6 +60,14 @@ with urllib.request.urlopen(req,timeout=120) as r: print(json.dumps(json.load(r)
     return json.loads(output)
 
 
+def verify_release_images(images):
+    for service, expected_image in images.items():
+        deployment = json.loads(kubectl("get", "deployment", service, "-o", "json"))
+        actual_images = [container["image"] for container in deployment["spec"]["template"]["spec"]["containers"]]
+        assert actual_images == [expected_image], f"{service} does not use the release image"
+    print("All four Deployments use the release bundle's immutable image digests")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("url", help="Gateway URL, e.g. https://landmarkersai.com")
@@ -67,9 +75,11 @@ def main():
     parser.add_argument("--connect-ip", help="Use this IP while retaining the URL hostname for HTTPS and routing")
     parser.add_argument("--bundle", default=BUNDLE_PATH, help="Validated release bundle")
     args = parser.parse_args()
-    lock = load_bundle(args.bundle)["selection"]
+    bundle = load_bundle(args.bundle)
+    lock = bundle["selection"]
     if urlsplit(args.url).scheme != "https" or urlsplit(args.url).hostname != TARGET["hostname"]:
         parser.error("Public URL does not match reviewed hostname")
+    verify_release_images(bundle["images"])
     health = inside("http://rag-service:8001/health")
     assert health["index_build_id"] == lock["rag"]["index_build_id"]
     assert health["count"] == lock["rag"]["expected_counts"]["total"]

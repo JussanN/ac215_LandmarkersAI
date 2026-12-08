@@ -1,9 +1,13 @@
-# Step 1 of app CD: manual entry point and source verification only.
-# Publishing and deployment are added in later steps.
+# Manual app release: publish immutable images, then optionally deploy after approval.
 name: Deploy app
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy_to_production:
+        description: Deploy the published release to production after approval
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,3 +44,191 @@ jobs:
             exit 1
           fi
           echo "Release source verified: $GITHUB_SHA"
+
+  publish:
+    name: Publish app images and release bundle
+    needs: [ci, release-source]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: gcp-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Checkout verified source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Recheck release source before publishing
+        env:
+          VERIFIED_SHA: ${{ needs.ci.outputs.verified_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$VERIFIED_SHA" = "$GITHUB_SHA"
+          current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current_main" != "$GITHUB_SHA" ]]; then
+            echo '::error::main advanced before publishing; dispatch the new commit.'
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Build pinned deployment toolchain
+        run: docker build -f deployment/toolchain.Dockerfile -t landmarkers-deployment-toolchain:593.0.0 .
+
+      - name: Publish four images and create release bundle
+        run: bash deployment/scripts/in-toolchain.sh bash deployment/scripts/push-gke-images.sh
+
+      - name: Verify release bundle
+        run: bash deployment/scripts/in-toolchain.sh uv run --project deployment --locked python deployment/scripts/release-bundle.py verify
+
+      - name: Retain release bundle for rollback
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: var/kubernetes/release-bundle.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Summarize publication
+        run: |
+          {
+            echo "Published four app images from \`$GITHUB_SHA\`."
+            echo "Release artifact: \`release-bundle-$GITHUB_SHA\` (90 days)."
+            echo 'No Kubernetes resources were changed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy approved release to GKE
+    needs: [ci, release-source, publish]
+    if: inputs.deploy_to_production
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://landmarkersai.com/
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    concurrency:
+      group: gcp-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Require production reviewers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq 'any(.protection_rules[]?; .type == "required_reviewers" and ((.reviewers // []) | length > 0))')
+          if [[ "$reviewers" != true ]]; then
+            echo '::error::Configure required reviewers on the production environment before deploying.'
+            exit 1
+          fi
+
+      - name: Checkout verified source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Recheck release source after approval
+        env:
+          VERIFIED_SHA: ${{ needs.ci.outputs.verified_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$VERIFIED_SHA" = "$GITHUB_SHA"
+          current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current_main" != "$GITHUB_SHA" ]]; then
+            echo '::error::main advanced before deployment; dispatch the new commit.'
+            exit 1
+          fi
+
+      - name: Download this run's release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: release-bundle-${{ github.sha }}
+          path: var/kubernetes
+
+      - name: Build pinned deployment toolchain
+        run: docker build -f deployment/toolchain.Dockerfile -t landmarkers-deployment-toolchain:593.0.0 .
+
+      - name: Verify downloaded release bundle
+        id: bundle
+        run: bash deployment/scripts/in-toolchain.sh uv run --project deployment --locked python deployment/scripts/release-bundle.py verify
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Require current main immediately before rollout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current_main" != "$GITHUB_SHA" ]]; then
+            echo '::error::main advanced before rollout; dispatch the new commit.'
+            exit 1
+          fi
+
+      - name: Preflight and deploy existing GKE app
+        id: rollout
+        run: bash deployment/scripts/in-toolchain.sh bash deployment/scripts/deploy-gke.sh
+
+      - name: Verify HTTPS release
+        id: verify
+        run: >-
+          bash deployment/scripts/in-toolchain.sh
+          uv run --project deployment --locked python deployment/scripts/verify-gke.py
+          https://landmarkersai.com/ --bundle var/kubernetes/release-bundle.json
+
+      - name: Record release and result
+        if: always() && steps.bundle.outcome == 'success'
+        env:
+          ROLLOUT_RESULT: ${{ steps.rollout.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          bundle = json.loads(Path('var/kubernetes/release-bundle.json').read_text())
+          selected = bundle['selection']
+          vertex = selected['vertex']
+          rag = selected['rag']
+          app = selected['application']
+          lines = [
+              '## Production release',
+              f"- Source SHA: `{bundle['source_sha']}`",
+              f"- Hostname: `https://{selected['target']['hostname']}/`",
+              f"- Rollout: `{os.environ['ROLLOUT_RESULT']}`; HTTPS verification: `{os.environ['VERIFY_RESULT']}`",
+              f"- Release lock SHA-256: `{bundle['lock_sha256']}`",
+              f"- Classifier schema SHA-256: `{bundle['schema_sha256']}`",
+              f"- Vertex endpoint: `{vertex['endpoint']}`; model: `{vertex['registered_model_id']}@{vertex['model_version']}`; deployed ID: `{vertex['deployed_model_id']}`",
+              f"- RAG build: `{rag['index_build_id']}`; manifest: `{rag['manifest_uri']}#{rag['manifest_generation']}`",
+              f"- RAG snapshot: `{rag['snapshot_uri']}#{rag['snapshot_generation']}`; SHA-256: `{rag['snapshot_sha256']}`",
+              f"- Desk models: `{app['desk_analyst_model']}`, `{app['desk_reviewer_model']}`, `{app['desk_critic_model']}`, `{app['desk_chair_model']}`; RAG generation model: `{app['rag_generation_model']}`",
+              '',
+              '| Service | Immutable image |',
+              '| --- | --- |',
+          ]
+          lines.extend(f'| {name} | `{ref}` |' for name, ref in sorted(bundle['images'].items()))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('\n'.join(lines) + '\n')
+          PY
