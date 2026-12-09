@@ -14,7 +14,7 @@ import yaml
 from release_inputs import BUNDLE_PATH, LOCK_PATH, ROOT, SERVICES, git_sha, load_bundle, load_reviewed, validate_images
 
 
-def atomic_write(path, content):
+def atomic_write(path, content, mode=0o600):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=f".{path.name}.", delete=False) as handle:
@@ -23,6 +23,7 @@ def atomic_write(path, content):
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
+            os.fchmod(handle.fileno(), mode)
         except BaseException:
             temp.unlink(missing_ok=True)
             raise
@@ -52,7 +53,8 @@ def create(args):
         "selection": lock,
         "images": images,
     }
-    atomic_write(args.output, json.dumps(bundle, indent=2, sort_keys=True) + "\n")
+    # GitHub's artifact uploader runs as the host user, not the toolchain container's root user.
+    atomic_write(args.output, json.dumps(bundle, indent=2, sort_keys=True) + "\n", mode=0o644)
     load_bundle(args.output, args.lock)
     print(f"Release bundle created: {args.output}")
 

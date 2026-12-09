@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -70,6 +71,7 @@ class ReleaseInputTests(unittest.TestCase):
         for image in images:
             complete.extend(["--image", image])
         subprocess.run(complete, check=True, capture_output=True, text=True)
+        self.assertEqual(stat.S_IMODE(bundle.stat().st_mode), 0o644)
         load_bundle(bundle, self.lock)
         overlay = self.directory / "gke-generated/kustomization.yaml"
         digest_list = self.directory / "digests.txt"
