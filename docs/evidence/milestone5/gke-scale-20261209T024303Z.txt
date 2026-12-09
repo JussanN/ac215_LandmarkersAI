@@ -1,0 +1,34 @@
+Initial one Ready resolver pod
+2026-12-09T02:43:03Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   1/1     1            1           33h
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-85bd997756-2x648   1/1     Running   0          33h   10.120.2.12   gke-landmarkers-default-pool-403f1d6a-jvpd   <none>           <none>
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers scale deployment/property-resolver --replicas=2
+deployment.apps/property-resolver scaled
+Waiting for deployment "property-resolver" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "property-resolver" rollout to finish: 1 of 2 updated replicas are available...
+deployment "property-resolver" successfully rolled out
+pod/property-resolver-85bd997756-2x648 condition met
+pod/property-resolver-85bd997756-hwlrn condition met
+2026-12-09T02:43:33Z
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE
+property-resolver   2/2     2            2           33h
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-85bd997756-2x648   1/1     Running   0          33h   10.120.2.12   gke-landmarkers-default-pool-403f1d6a-jvpd   <none>           <none>
+property-resolver-85bd997756-hwlrn   1/1     Running   0          29s   10.120.1.10   gke-landmarkers-default-pool-403f1d6a-wwz2   <none>           <none>
+
+The scale script exited with status 1 at its private GKE verification step:
+GKE verification failed: Release bundle was built from a different Git SHA
+The script did not reach its scale-down step. The following commands were then run manually to return to the starting replica count:
+
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers scale deployment/property-resolver --replicas=1
+deployment.apps/property-resolver scaled
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers rollout status deployment/property-resolver --timeout=300s
+deployment "property-resolver" successfully rolled out
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers get deployment/property-resolver -o wide
+NAME                READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS          IMAGES                                                                                                                                                 SELECTOR
+property-resolver   1/1     1            1           33h   property-resolver   us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/property-resolver@sha256:0a1d5aa2802559a36daedbad6f4b36185bf43080cbc895f25c0130a36e3dad3c   app=property-resolver
+kubectl --context gke_apcomp-215-508000_us-central1-a_landmarkers -n landmarkers get pods -l app=property-resolver -o wide
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE                                         NOMINATED NODE   READINESS GATES
+property-resolver-85bd997756-2x648   1/1     Running   0          33h   10.120.2.12   gke-landmarkers-default-pool-403f1d6a-jvpd   <none>           <none>

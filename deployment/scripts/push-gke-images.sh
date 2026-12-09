@@ -8,19 +8,30 @@ uv run --project deployment --locked python deployment/scripts/check-release.py
 source deployment/scripts/gke-target.sh
 project=$gke_project
 registry="$gke_region-docker.pkg.dev/$project/$gke_registry"
-tag="stage4-$(date -u +%Y%m%dT%H%M%SZ)"
-docker compose build research-desk orchestrator property_resolver rag_service
-gcloud auth configure-docker "$gke_region-docker.pkg.dev" --quiet
 services=(research-desk orchestrator property-resolver rag-service)
-sources=(landmarkers-ms4-research-desk:latest landmarkers-ms4-orchestrator:latest landmarkers-ms4-property_resolver:latest landmarkers-ms4-rag_service:latest)
+dockerfiles=(services/research_desk/Dockerfile services/orchestrator/Dockerfile services/property_resolver/Dockerfile services/rag_service/Dockerfile)
+contexts=(services/research_desk . . .)
+tags=()
+for service in "${services[@]}"; do
+  tags+=("$(python3 deployment/scripts/image_inputs.py "$service")")
+done
+gcloud auth configure-docker "$gke_region-docker.pkg.dev" --quiet
 image_args=()
 for i in "${!services[@]}"; do
-  target="$registry/${services[$i]}:$tag"
-  docker tag "${sources[$i]}" "$target"
-  docker push "$target"
-  digest=$(gcloud artifacts docker images describe "$target" --project "$project" --format='value(image_summary.digest)')
+  service=${services[$i]}
+  tag=${tags[$i]}
+  target="$registry/$service:$tag"
+  digest=$(gcloud artifacts docker images describe "$target" --project "$project" --format='value(image_summary.digest)' 2>/dev/null) || digest=
+  if [[ "$digest" != sha256:* ]]; then
+    echo "Building changed image: $service ($tag)"
+    docker build --platform linux/amd64 -f "${dockerfiles[$i]}" -t "$target" "${contexts[$i]}"
+    docker push "$target"
+    digest=$(gcloud artifacts docker images describe "$target" --project "$project" --format='value(image_summary.digest)')
+  else
+    echo "Reusing unchanged image: $service ($tag)"
+  fi
   [[ "$digest" == sha256:* ]] || { echo "No immutable digest for $target" >&2; exit 1; }
-  image_args+=(--image "${services[$i]}=$registry/${services[$i]}@$digest")
+  image_args+=(--image "$service=$registry/$service@$digest")
 done
 uv run --project deployment --locked python deployment/scripts/release-bundle.py create "${image_args[@]}"
 uv run --project deployment --locked python deployment/scripts/release-bundle.py render

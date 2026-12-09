@@ -25,10 +25,12 @@ RUN uv pip install black flake8 pytest pytest-cov httpx requests pandas
 
 COPY data/ ./data/
 
-# Copy services tree and create symlink for backward-compatible imports
-COPY services/ ./services/
+# Copy only this service; other services do not affect the Resolver image.
+COPY services/__init__.py ./services/
+COPY services/property_resolver/ ./services/property_resolver/
 RUN ln -s /app/services/property_resolver /app/property_resolver
-COPY tests/ ./tests/
+COPY tests/__init__.py ./tests/
+COPY tests/property_resolver/ ./tests/property_resolver/
 COPY pytest.ini ./
 
 # Run as a non-root user
