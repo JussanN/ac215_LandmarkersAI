@@ -14,18 +14,20 @@ Commit `1b3a5a7` started the CI → publish → deploy path on a push to `main`,
 
 The release workflow now requires both reusable App CI and Model CI to succeed before it publishes images. App CI runs Property Resolver, RAG, Orchestrator, and Research Desk tests in their production images and retains the existing pull request API integration suites. Model CI runs the model serving suite in its image plus the ingestion, preparation, and modeling unit suites. The former `services/ui` placeholder image is retired and excluded from the active serving image claim; the Research Desk is the public UI.
 
-Local line coverage reports (executable statements and missed lines) are:
+The five production-image unit and API integration suites passed locally in Linux containers. Line coverage reports (executable statements and missed lines) are:
 
 | Scope | Statements | Missed | Coverage | Suite result |
 | --- | ---: | ---: | ---: | --- |
 | [Property Resolver](property-resolver-coverage.json) | 160 | 32 | 80.00% | 21 passed |
 | [Orchestrator](orchestrator-coverage.json) | 213 | 62 | 70.89% | 12 passed |
-| [Research Desk](research-desk-coverage.json) | 821 | 71 | 91.35% | 56 passed |
+| [Research Desk](research-desk-coverage.json) | 824 | 71 | 91.38% | 56 passed, 43 subtests |
 | [Model serving](model-serving-coverage.json) | 138 | 3 | 97.83% | 47 passed |
-| [RAG local diagnostic](rag-coverage-local-incomplete.json) | 247 | 68 | 72.47% | Incomplete; 65 passed and 17 failed |
+| [RAG](rag-coverage.json) | 247 | 30 | 87.85% | 86 passed, 22 subtests |
 
-The RAG diagnostic is **not** a passing coverage measurement. Its local environment lacks the pinned `pypdf`/Chroma dependencies and cannot sync the pinned ONNX Runtime on this Intel macOS host; several HTTP tests also cannot bind a loopback port in the sandbox. The Linux image CI run must establish the RAG result. The other four reports came from passing suites; model HTTP integration tests were rerun with local loopback permission.
+The [earlier host-only RAG diagnostic](rag-coverage-local-incomplete.json) is **not** a passing coverage measurement. Its local environment lacked the pinned `pypdf`/Chroma dependencies and could not sync ONNX Runtime on this Intel macOS host. The Linux RAG image supplied the passing result above.
 
-Largest remaining missed areas are Orchestrator `execute_pipeline` (17 missed lines), `classifier_inputs` (10), and `resolve_property` (8); Property Resolver `resolve` (8), GeoSearch `_property` (8), and `_parse_search` (7); Research Desk `apply_fallback` (20) and `_snippet` (11); model serving has three missed lines (including `do_POST` line 88). The incomplete RAG diagnostic shows `do_POST` (19), `do_GET` (13), and `retrieve_context` (9). The JSON reports contain the exact missed line numbers. RAG `src/agent.py` is an older standalone example outside the serving scope; `services/ui` is a retired placeholder frontend.
+Largest remaining missed areas are Orchestrator `execute_pipeline` (17 missed lines), `classifier_inputs` (10), and `resolve_property` (8); Property Resolver `resolve` (8), GeoSearch `_property` (8), and `_parse_search` (7); Research Desk `apply_fallback` (20) and `_snippet` (11); RAG `retrieve_context` (9) and HTTP response error paths in `do_GET`/`do_POST`; model serving has three missed lines (including `do_POST` line 88). The JSON reports contain the exact missed line numbers. RAG `src/agent.py` is an older standalone example outside the serving scope; `services/ui` is a retired placeholder frontend.
 
-The ingestion, preparation, and modeling unit suites passed locally with 2, 9, and 33 tests respectively. A pull request CI run and its image, API integration, and coverage results still need to be recorded here before Step 3 can be marked complete.
+The ingestion and preparation unit suites passed locally with 2 and 9 tests. All 33 modeling unit tests also passed in the model image after mounting their shared `data/` and `artifacts/` inputs. The feature branch is [`feature/finish-ci-coverage`](https://github.com/JussanN/ac215_LandmarkersAI/tree/feature/finish-ci-coverage).
+
+The first [GitHub Actions run](https://github.com/JussanN/ac215_LandmarkersAI/actions/runs/48426811783) failed: App CI's lint job found missing final newlines in coverage JSON and Black formatting changes in the Orchestrator API tests; Model CI's modeling test step could not import `data`. The corrected files pass `pre-commit run --all-files` locally, and the full modeling suite passes in its image with the shared `data/` and `artifacts/` mounts. A passing pull request run and its image, API integration, and coverage results still need to be recorded before Step 3 can be marked complete.

@@ -61,20 +61,14 @@ class TestOrchestratorAPI:
             "services.orchestrator.app.execute_pipeline",
             side_effect=HTTPException(status_code=404, detail="Address not found"),
         ):
-            response = client.post(
-                "/analyze", json={"address": "Unknown address", "proposed_work": "Replace windows"}
-            )
+            response = client.post("/analyze", json={"address": "Unknown address", "proposed_work": "Replace windows"})
 
         assert response.status_code == 404
         assert response.json() == {"detail": "Address not found"}
 
     def test_analyze_converts_unhandled_pipeline_error_to_http_500(self):
-        with patch(
-            "services.orchestrator.app.execute_pipeline", side_effect=RuntimeError("Model unavailable")
-        ):
-            response = client.post(
-                "/analyze", json={"address": "17 King Street", "proposed_work": "Replace windows"}
-            )
+        with patch("services.orchestrator.app.execute_pipeline", side_effect=RuntimeError("Model unavailable")):
+            response = client.post("/analyze", json={"address": "17 King Street", "proposed_work": "Replace windows"})
 
         assert response.status_code == 500
         assert response.json() == {"detail": "Model unavailable"}
