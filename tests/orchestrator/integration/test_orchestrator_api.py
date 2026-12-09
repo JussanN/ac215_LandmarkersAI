@@ -1,6 +1,7 @@
 """Integration tests for Orchestrator FastAPI endpoints using TestClient."""
 
 from unittest.mock import patch
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from services.orchestrator.app import app
 
@@ -54,3 +55,26 @@ class TestOrchestratorAPI:
         assert data["prediction"]["predicted_pathway"] == "STAFF"
         assert "Comprehensive Compliance Summary" in data["report"]
         mock_pipe.assert_called_once()
+
+    def test_analyze_preserves_typed_dependency_error(self):
+        with patch(
+            "services.orchestrator.app.execute_pipeline",
+            side_effect=HTTPException(status_code=404, detail="Address not found"),
+        ):
+            response = client.post(
+                "/analyze", json={"address": "Unknown address", "proposed_work": "Replace windows"}
+            )
+
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Address not found"}
+
+    def test_analyze_converts_unhandled_pipeline_error_to_http_500(self):
+        with patch(
+            "services.orchestrator.app.execute_pipeline", side_effect=RuntimeError("Model unavailable")
+        ):
+            response = client.post(
+                "/analyze", json={"address": "17 King Street", "proposed_work": "Replace windows"}
+            )
+
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Model unavailable"}

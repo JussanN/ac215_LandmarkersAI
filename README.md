@@ -58,7 +58,7 @@ The repository uses `pytest`, `pytest-cov`, `uv`, Docker, and GitHub Actions.
 Instructions to run all tests locally can be found [here](tests/README.md)
 
 
-Unit and integration tests use mocks where appropriate. System tests validate running service processes and HTTP behavior. The CI configuration enforces a minimum 50% coverage threshold for each configured backend application scope.
+Unit and integration tests use mocks where appropriate. System tests validate running service processes and HTTP behavior. The CI configuration enforces a minimum 70% coverage threshold for each configured backend application scope.
 
 For more detail, see the component documentation:
 
