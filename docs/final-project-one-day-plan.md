@@ -4,7 +4,7 @@
 
 - Kubernetes manifests and scripts exist for kind and GKE. A prior GKE scaling log exists at `docs/evidence/milestone5/gke-scale-20261203T033445Z.txt`.
 - PR CI builds the four app images and runs their backend/API tests. Model-serving tests run in a separate workflow. The current coverage gate is **50%**, not the required 70%.
-- App CD can publish digest-pinned images and deploy to GKE. The local workflow now enters that path on every main push; publication and a GitHub run are still pending.
+- App CD now enters CI → publish → deploy on every main push. Commit `1b3a5a7` reached the GKE deploy job, which failed at Kubernetes authentication before applying workloads. A toolchain credential fix is local and awaiting a new run.
 - The Vertex pipeline prepares data, trains, and writes evaluation metrics. Retraining is manual; model deployment has no metric gate and creates a new endpoint rather than updating the app's pinned model.
 
 ## Execute in this order
@@ -15,17 +15,17 @@
 
 The new run and manual scale-down are recorded in `docs/evidence/milestone5/gke-scale-20261209T024303Z.txt`. The script stopped after reaching two replicas because its release bundle had a different Git SHA. The earlier complete 1 → 2 → 1 run is in `docs/evidence/milestone5/gke-scale-20261203T033445Z.txt`. Both are indexed in `docs/evidence/milestone5/README.md`; no further scaling run is needed for this step.
 
-### 2. Make main merges deploy — local change complete; GitHub run pending
+### 2. Make main merges deploy — trigger complete; rollout pending
 
-1. Done: removed the `/deploy-app` message conditions from `.github/workflows/deploy-app.yaml` and updated `deployment/README.md`. The workflow YAML parses, `git diff --check` passes, and the SHA, OIDC, release-bundle, rollout, and HTTPS gates remain.
-2. Pending: publish these uncommitted changes through a PR, merge to main, and record the resulting **Deploy app** Actions run URL plus deployed SHA in `docs/evidence/milestone5/README.md`. The repository contains other pre-existing uncommitted edits, including edits in these two files; do not present the local change as a deployed release.
+1. Done: commit `1b3a5a7` removed the `/deploy-app` message gate, and the main push entered the GKE deploy job.
+2. Pending: publish the `gke-gcloud-auth-plugin` credential fix, let the new main run finish, and record its **Deploy app** Actions URL plus deployed SHA in `docs/evidence/milestone5/README.md`. Do not present the failed `1b3a5a7` run as a deployed release.
 
 ### 3. Finish CI and measure coverage (about 3 hours)
 
-1. Wire the existing Model CI workflow into the app release gate and add `data/ingestion/tests`, `data/preparation/tests`, and `modeling/tests` to CI. Run the unit suite in each active image and list any retired image excluded from the claim. Keep the existing PR API integration suites.
+1. **TODO: Make Model CI a required release gate.** Add a reusable Model CI job to `deploy-app.yaml` and make release publication depend on its success, so a failing model-serving suite blocks GKE deployment. Add `data/ingestion/tests`, `data/preparation/tests`, and `modeling/tests` to CI. Run the unit suite in each active image and list any retired image excluded from the claim. Keep the existing PR API integration suites.
 2. Run coverage for Property Resolver, RAG, Orchestrator, Research Desk, model serving, and other API/backend Python modules. Save `term-missing` or JSON reports with covered/missed line counts in `docs/evidence/milestone5/`.
 3. Add tests for the largest missed functions, especially API error paths. Once the measured scopes pass, change each `--cov-fail-under=50` to `70`, update CI's displayed targets, and update `README.md`. Record modules/functions still lacking tests and their missed lines in `docs/evidence/milestone5/README.md`.
-4. Record the PR's unit, API integration, and coverage Actions run URL in `docs/evidence/milestone5/README.md`, with measured percentages and remaining uncovered functions.
+4. Make all Step 3 workflow and test edits before triggering another long CI run. Record that one PR run's unit, model, API integration, and coverage results in `docs/evidence/milestone5/README.md`, with measured percentages and remaining uncovered functions.
 
 ### 4. Add the smallest safe ML automation (about 2–3 hours)
 

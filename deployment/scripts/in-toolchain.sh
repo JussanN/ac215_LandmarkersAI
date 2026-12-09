@@ -34,4 +34,7 @@ else
   args+=(-v "${HOME}/.kube:/root/.kube")
 fi
 if [[ -n ${RUNNER_TEMP:-} ]]; then args+=(-e RUNNER_TEMP=/tmp); fi
+if [[ -n ${GOOGLE_APPLICATION_CREDENTIALS:-} ]]; then
+  exec docker run "${args[@]}" "$image" bash deployment/scripts/use-oidc.sh "$@"
+fi
 exec docker run "${args[@]}" "$image" "$@"
