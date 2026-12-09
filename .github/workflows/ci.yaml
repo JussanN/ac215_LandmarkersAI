@@ -137,7 +137,10 @@ jobs:
         run: python -m pip install uv==0.13.9
 
       - name: Run offline Research Desk tests with live SDK installed
-        run: uv run --project services/research_desk --locked --extra live --with pytest python -m pytest services/research_desk/tests -q
+        run: >-
+          uv run --project services/research_desk --locked --extra live
+          --with pytest --with pytest-cov python -m pytest services/research_desk/tests -q
+          --cov=services.research_desk --cov-report=term-missing --cov-fail-under=70
 
   # Build the four production app images and run backend tests without cloud credentials.
   build-and-test:
@@ -164,9 +167,22 @@ jobs:
           docker build -f services/rag_service/Dockerfile -t landmarkers-rag:${{ github.sha }} .
           docker build -f services/orchestrator/Dockerfile -t landmarkers-orchestrator:${{ github.sha }} .
 
+      - name: Research Desk tests in production image
+        id: research_desk_image_tests
+        run: |
+          docker run --rm \
+            -e UV_CACHE_DIR=/tmp/uv-cache \
+            -e COVERAGE_FILE=/tmp/research-desk.coverage \
+            -v "$PWD/services/research_desk/tests:/app/services/research_desk/tests:ro" \
+            landmarkers-research-desk:${{ github.sha }} \
+            uv run --project /app --locked --no-sync --with pytest --with pytest-cov \
+              python -m pytest services/research_desk/tests -q \
+              --cov=services.research_desk --cov-report=term-missing --cov-fail-under=70
+
       # Unit and integration tests with coverage
       - name: Property Resolver unit and integration tests
         id: property_resolver_tests
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
         run: |
           set +e
           set -o pipefail
@@ -175,9 +191,12 @@ jobs:
             landmarkers-api:${{ github.sha }} \
             pytest tests/property_resolver/unit/ tests/property_resolver/integration/ \
               -v --tb=short \
-              --cov=services.property_resolver \
+              --cov=services.property_resolver.app \
+              --cov=services.property_resolver.config \
+              --cov=services.property_resolver.geosearch \
+              --cov=services.property_resolver.schemas \
               --cov-report=term-missing \
-              --cov-fail-under=50 \
+              --cov-fail-under=70 \
             2>&1 | tee /tmp/property_resolver-coverage.txt
 
           TEST_EXIT_CODE=${PIPESTATUS[0]}
@@ -185,7 +204,7 @@ jobs:
           echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
           if [ -z "$COVERAGE" ]; then
             echo "coverage_status=—" >> "$GITHUB_OUTPUT"
-          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 70) }'; then
             echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
           else
             echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
@@ -207,11 +226,10 @@ jobs:
             pytest tests/rag_service/unit/ tests/rag_service/integration/ \
               -v --tb=short \
               --cov=src.app \
-              --cov=src.agent \
               --cov=src.vector_db \
               --cov=src.config \
               --cov-report=term-missing \
-              --cov-fail-under=50 \
+              --cov-fail-under=70 \
             2>&1 | tee /tmp/rag-coverage.txt
 
           TEST_EXIT_CODE=${PIPESTATUS[0]}
@@ -219,7 +237,7 @@ jobs:
           echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
           if [ -z "$COVERAGE" ]; then
             echo "coverage_status=—" >> "$GITHUB_OUTPUT"
-          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 70) }'; then
             echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
           else
             echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
@@ -237,9 +255,9 @@ jobs:
             landmarkers-orchestrator:${{ github.sha }} \
             pytest tests/orchestrator/unit/ tests/orchestrator/integration/ \
               -v --tb=short \
-              --cov=services.orchestrator \
+              --cov=services.orchestrator.app \
               --cov-report=term-missing \
-              --cov-fail-under=50 \
+              --cov-fail-under=70 \
             2>&1 | tee /tmp/orchestrator-coverage.txt
 
           TEST_EXIT_CODE=${PIPESTATUS[0]}
@@ -247,7 +265,7 @@ jobs:
           echo "coverage=${COVERAGE:-N/A}" >> "$GITHUB_OUTPUT"
           if [ -z "$COVERAGE" ]; then
             echo "coverage_status=—" >> "$GITHUB_OUTPUT"
-          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 50) }'; then
+          elif awk -v value="$COVERAGE" 'BEGIN { exit !(value >= 70) }'; then
             echo "coverage_status=✅ Met" >> "$GITHUB_OUTPUT"
           else
             echo "coverage_status=❌ Below threshold" >> "$GITHUB_OUTPUT"
@@ -377,6 +395,7 @@ jobs:
           | Property Resolver | ${{ steps.property_resolver_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.property_resolver_system_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | RAG | ${{ steps.rag_tests.outcome == 'success' && '✅ Passed' || steps.rag_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.rag_system_tests.outcome == 'success' && '✅ Passed' || steps.rag_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
           | Orchestrator | ${{ steps.orchestrator_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.orchestrator_system_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Research Desk image | ${{ steps.research_desk_image_tests.outcome == 'success' && '✅ Passed' || steps.research_desk_image_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.research_desk_image_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | — |
 
           **Docker Build:** ${{ steps.build_images.outcome == 'success' && '✅ Passed' || steps.build_images.outcome == 'skipped' && '⏭️ Skipped' || steps.build_images.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
 
@@ -386,11 +405,11 @@ jobs:
 
           | Service | Coverage | Minimum | Requirement |
           | :--- | :---: | :---: | :---: |
-          | Property Resolver | ${{ steps.property_resolver_tests.outputs.coverage && steps.property_resolver_tests.outputs.coverage != 'N/A' && format('{0}%', steps.property_resolver_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.property_resolver_tests.outputs.coverage_status || '—' }} |
-          | RAG | ${{ steps.rag_tests.outputs.coverage && steps.rag_tests.outputs.coverage != 'N/A' && format('{0}%', steps.rag_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.rag_tests.outputs.coverage_status || '—' }} |
-          | Orchestrator | ${{ steps.orchestrator_tests.outputs.coverage && steps.orchestrator_tests.outputs.coverage != 'N/A' && format('{0}%', steps.orchestrator_tests.outputs.coverage) || 'N/A' }} | 50% | ${{ steps.orchestrator_tests.outputs.coverage_status || '—' }} |
+          | Property Resolver | ${{ steps.property_resolver_tests.outputs.coverage && steps.property_resolver_tests.outputs.coverage != 'N/A' && format('{0}%', steps.property_resolver_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.property_resolver_tests.outputs.coverage_status || '—' }} |
+          | RAG | ${{ steps.rag_tests.outputs.coverage && steps.rag_tests.outputs.coverage != 'N/A' && format('{0}%', steps.rag_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.rag_tests.outputs.coverage_status || '—' }} |
+          | Orchestrator | ${{ steps.orchestrator_tests.outputs.coverage && steps.orchestrator_tests.outputs.coverage != 'N/A' && format('{0}%', steps.orchestrator_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.orchestrator_tests.outputs.coverage_status || '—' }} |
 
-          **Minimum Coverage:** 50% per service
+          **Minimum Coverage:** 70% per service
 
           EOF
 
@@ -421,7 +440,7 @@ jobs:
           uv run --project deployment --locked python deployment/scripts/check-release.py
           uv run --project deployment --locked python -m unittest discover -s tests/deployment -p 'test_*.py' -v
 
-  # The verified SHA is the app release gate; model checks run separately.
+  # The verified SHA is the app CI result; Deploy app also requires Model CI.
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest

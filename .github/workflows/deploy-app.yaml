@@ -20,15 +20,21 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yaml
 
+  model-ci:
+    name: Model CI for release commit
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/model-ci.yaml
+
   release-source:
     name: Verify release source
-    needs: ci
+    needs: [ci, model-ci]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require current main commit and successful CI
         env:
           CI_RESULT: ${{ needs.ci.result }}
+          MODEL_CI_RESULT: ${{ needs.model-ci.result }}
           VERIFIED_SHA: ${{ needs.ci.outputs.verified_sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -38,6 +44,10 @@ jobs:
           fi
           if [[ "$CI_RESULT" != success || -z "$VERIFIED_SHA" || "$VERIFIED_SHA" != "$GITHUB_SHA" ]]; then
             echo '::error::App CI did not verify this release commit.'
+            exit 1
+          fi
+          if [[ "$MODEL_CI_RESULT" != success ]]; then
+            echo '::error::Model CI did not verify this release commit.'
             exit 1
           fi
           current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')

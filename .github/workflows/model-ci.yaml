@@ -1,4 +1,4 @@
-# Model deployment checks are independent of the four-image GKE app release gate.
+# Model deployment and data/modeling checks also gate the GKE app release.
 # This workflow builds and tests the image locally; it never publishes a model or image.
 name: Model CI
 
@@ -24,6 +24,24 @@ permissions:
   contents: read
 
 jobs:
+  data-and-training-tests:
+    name: Data and Training Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.9
+      - name: Ingestion unit tests
+        run: uv run --project data/ingestion --locked python -m pytest data/ingestion/tests -q
+      - name: Preparation unit tests
+        run: uv run --project data/preparation --locked python -m pytest data/preparation/tests -q
+
   model-image-and-tests:
     name: Model Image and Tests
     runs-on: ubuntu-latest
@@ -60,7 +78,16 @@ jobs:
               tests/model-deploy/unit tests/model-deploy/integration -q \
               --cov=model-deploy \
               --cov-report=term-missing \
-              --cov-fail-under=50
+              --cov-fail-under=70
+
+      - name: Modeling unit tests in model image
+        run: |
+          docker run --rm \
+            -v "$PWD/data:/app/data:ro" \
+            -v "$PWD/artifacts:/app/artifacts:ro" \
+            -v "$PWD/modeling/tests:/app/modeling/tests:ro" \
+            landmarkers-model-deploy:${{ github.sha }} \
+            uv run --project modeling --locked python -m pytest modeling/tests -q
 
       - name: Model deployment container system test
         env:
