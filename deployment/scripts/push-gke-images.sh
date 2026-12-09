@@ -2,6 +2,8 @@
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
+# Bundle creation records the checkout SHA; fail before building or pushing if Git cannot read it.
+git rev-parse --verify HEAD >/dev/null
 uv run --project deployment --locked python deployment/scripts/check-release.py
 source deployment/scripts/gke-target.sh
 project=$gke_project
