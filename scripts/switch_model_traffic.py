@@ -129,7 +129,9 @@ def main() -> None:
     parser.add_argument("--request", type=Path, default=Path("model-deploy/request.json"))
     args = parser.parse_args()
     if args.mode == "promote":
-        if not all((args.gate_result, args.deployment_record, args.rollback_record, args.endpoint_check, args.image_uri)):
+        if not all(
+            (args.gate_result, args.deployment_record, args.rollback_record, args.endpoint_check, args.image_uri)
+        ):
             parser.error("Promotion requires gate, deployment, endpoint-check, and image inputs")
         print(json.dumps(promote(args), indent=2))
     elif args.mode == "rollback":

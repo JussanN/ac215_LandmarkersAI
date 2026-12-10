@@ -18,9 +18,7 @@ def inputs(tmp_path, monkeypatch, check_result=None):
     gate = tmp_path / "gate.json"
     deployment = tmp_path / "staged.json"
     gate.write_text(json.dumps({"status": "passed", "model_output_uri": "gs://bucket/models/run-1/"}))
-    deployment.write_text(
-        json.dumps({"endpoint": ENDPOINT, "deployed_model_id": "222", "traffic_percentage": 0})
-    )
+    deployment.write_text(json.dumps({"endpoint": ENDPOINT, "deployed_model_id": "222", "traffic_percentage": 0}))
     lock = {"project": "demo", "region": "us-central1", "vertex": {"endpoint": ENDPOINT, "deployed_model_id": "111"}}
     monkeypatch.setattr(traffic, "load_reviewed", lambda *_: (lock, b"", Path("schema.json")))
     endpoint = Mock()
