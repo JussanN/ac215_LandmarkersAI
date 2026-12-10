@@ -6,9 +6,9 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import unittest
 from unittest.mock import patch
 
+import pytest
 import yaml
 
 
@@ -40,7 +40,7 @@ def live_resources():
     return namespace, gateway, route
 
 
-class GkeLifecycleTests(unittest.TestCase):
+class TestGkeLifecycle:
     def test_normal_update_requires_existing_public_route(self):
         namespace, gateway, route = live_resources()
         with patch.object(live, "get_resource", side_effect=[namespace, gateway, route]):
@@ -48,18 +48,18 @@ class GkeLifecycleTests(unittest.TestCase):
         with patch.object(
             live, "get_resource", side_effect=[namespace, gateway, subprocess.CalledProcessError(1, "kubectl")]
         ):
-            with self.assertRaises(subprocess.CalledProcessError):
+            with pytest.raises(subprocess.CalledProcessError):
                 live.require_live()
         route["metadata"]["deletionTimestamp"] = "2026-12-05T00:00:00Z"
         with patch.object(live, "get_resource", side_effect=[namespace, gateway, route]):
-            with self.assertRaisesRegex(ValueError, "being deleted"):
+            with pytest.raises(ValueError, match="being deleted"):
                 live.require_live()
 
     def test_normal_update_rejects_wrong_public_target(self):
         namespace, gateway, route = live_resources()
         route["spec"]["hostnames"] = ["other.example"]
         with patch.object(live, "get_resource", side_effect=[namespace, gateway, route]):
-            with self.assertRaisesRegex(ValueError, "unexpected hostname"):
+            with pytest.raises(ValueError, match="unexpected hostname"):
                 live.require_live()
 
     def test_app_selection_excludes_namespace_gateway_and_route(self):
@@ -78,7 +78,7 @@ class GkeLifecycleTests(unittest.TestCase):
                 text=True,
             )
             kinds = {item["kind"] for item in yaml.safe_load_all(output.read_text())}
-            self.assertEqual(kinds, {"ConfigMap", "Deployment", "Service"})
+            assert kinds == {"ConfigMap", "Deployment", "Service"}
 
     def test_reopen_requires_explicit_confirmation_before_cloud_calls(self):
         result = subprocess.run(
@@ -87,8 +87,8 @@ class GkeLifecycleTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("--confirm-reopen landmarkersai.com", result.stderr)
+        assert result.returncode == 2
+        assert "--confirm-reopen landmarkersai.com" in result.stderr
 
     def test_public_reopen_manifest_renders_without_release_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -107,10 +107,10 @@ class GkeLifecycleTests(unittest.TestCase):
                 text=True,
             )
             documents = {item["kind"]: item for item in yaml.safe_load_all(output.read_text())}
-            self.assertEqual(set(documents), {"Gateway", "HTTPRoute", "HealthCheckPolicy", "GCPBackendPolicy"})
-            self.assertEqual(documents["Gateway"]["spec"]["addresses"][0]["value"], "landmarkers-gke-ip")
-            self.assertEqual(documents["HTTPRoute"]["spec"]["hostnames"], ["landmarkersai.com"])
-            self.assertNotIn("RELEASE_INJECTED", output.read_text())
+            assert set(documents) == {"Gateway", "HTTPRoute", "HealthCheckPolicy", "GCPBackendPolicy"}
+            assert documents["Gateway"]["spec"]["addresses"][0]["value"] == "landmarkers-gke-ip"
+            assert documents["HTTPRoute"]["spec"]["hostnames"] == ["landmarkersai.com"]
+            assert "RELEASE_INJECTED" not in output.read_text()
 
     def test_default_undeploy_keeps_namespace_and_cluster(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -151,9 +151,9 @@ fi
                 text=True,
             )
             calls = log.read_text()
-            self.assertIn("delete httproute/landmarkers gateway/landmarkers", calls)
-            self.assertNotIn("delete namespace", calls)
-            self.assertNotIn("clusters delete", calls)
+            assert "delete httproute/landmarkers gateway/landmarkers" in calls
+            assert "delete namespace" not in calls
+            assert "clusters delete" not in calls
 
     def test_reopen_waits_for_public_https(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -203,9 +203,5 @@ printf '200'
                 capture_output=True,
                 text=True,
             )
-            self.assertEqual(count.read_text(), "2")
-            self.assertIn("Public Desk: https://landmarkersai.com/", result.stdout)
-
-
-if __name__ == "__main__":
-    unittest.main()
+            assert count.read_text() == "2"
+            assert "Public Desk: https://landmarkersai.com/" in result.stdout

@@ -3,8 +3,8 @@
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
-import unittest
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deployment/scripts"))
@@ -12,11 +12,10 @@ sys.path.insert(0, str(ROOT / "deployment/scripts"))
 from image_inputs import content_tag, tracked_inputs  # noqa: E402
 
 
-class ImageInputTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+class TestImageInputs:
+    @pytest.fixture(autouse=True)
+    def setup(self, tmp_path):
+        self.root = tmp_path
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.name", "Test"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=self.root, check=True)
@@ -51,13 +50,13 @@ class ImageInputTests(unittest.TestCase):
         services = ("research-desk", "orchestrator", "property-resolver", "rag-service")
         before = {service: self.tag(service) for service in services}
         self.write("services/research_desk/app.py", "print('v2')\n")
-        with self.assertRaisesRegex(ValueError, "Commit research-desk build inputs"):
+        with pytest.raises(ValueError, match="Commit research-desk build inputs"):
             self.tag("research-desk")
         self.commit()
         after = {service: self.tag(service) for service in before}
-        self.assertNotEqual(before["research-desk"], after["research-desk"])
+        assert before["research-desk"] != after["research-desk"]
         for service in ("orchestrator", "property-resolver", "rag-service"):
-            self.assertEqual(before[service], after[service])
+            assert before[service] == after[service]
 
     def test_shared_resolver_edit_rebuilds_only_its_dependents(self):
         services = ("research-desk", "orchestrator", "property-resolver", "rag-service")
@@ -65,11 +64,7 @@ class ImageInputTests(unittest.TestCase):
         self.write("services/property_resolver/app.py", "print('v2')\n")
         self.commit()
         after = {service: self.tag(service) for service in before}
-        self.assertEqual(before["research-desk"], after["research-desk"])
-        self.assertNotEqual(before["orchestrator"], after["orchestrator"])
-        self.assertNotEqual(before["property-resolver"], after["property-resolver"])
-        self.assertEqual(before["rag-service"], after["rag-service"])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert before["research-desk"] == after["research-desk"]
+        assert before["orchestrator"] != after["orchestrator"]
+        assert before["property-resolver"] != after["property-resolver"]
+        assert before["rag-service"] == after["rag-service"]

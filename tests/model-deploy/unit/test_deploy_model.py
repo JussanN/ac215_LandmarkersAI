@@ -4,6 +4,7 @@ These tests check the requests sent to Vertex AI; they do not create cloud resou
 """
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from unittest.mock import Mock
@@ -35,6 +36,7 @@ def vertex(monkeypatch, deploy_module):
     client = Mock()
     client.Model.upload.return_value = model
     client.Endpoint.create.return_value = endpoint
+    client.Endpoint.return_value = endpoint
     # Patch the script's reference so every call inside main() uses this client.
     monkeypatch.setattr(deploy_module, "aiplatform", client)
     return client, model, endpoint
@@ -204,3 +206,85 @@ class TestDeployMain:
         endpoint.wait.assert_called_once_with()
         model.deploy.assert_called_once()
         assert "The endpoint is ready" not in capsys.readouterr().out
+
+    @staticmethod
+    def set_existing_endpoint_args(monkeypatch, tmp_path, gate_status="passed", candidate_schema=None):
+        gate = tmp_path / "gate_result.json"
+        gate.write_text(json.dumps({"status": gate_status, "model_output_uri": "gs://models/runs/run-1/"}))
+        candidate = tmp_path / "candidate.json"
+        production = tmp_path / "production.json"
+        candidate.write_text(
+            json.dumps(candidate_schema if candidate_schema is not None else {"model_features": ["a"]})
+        )
+        production.write_text(json.dumps({"model_features": ["a"]}))
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "deploy_model.py",
+                "--project",
+                "test",
+                "--model-artifact-uri",
+                "gs://models/runs/run-1/model/",
+                "--serving-image-uri",
+                "registry/image:run-1",
+                "--existing-endpoint",
+                "projects/test/locations/us-central1/endpoints/456",
+                "--gate-result",
+                str(gate),
+                "--candidate-schema",
+                str(candidate),
+                "--production-schema",
+                str(production),
+            ],
+        )
+
+    def test_existing_endpoint_uses_passed_gate_without_creating_endpoint(
+        self, deploy_module, vertex, monkeypatch, tmp_path
+    ):
+        client, model, endpoint = vertex
+        self.set_existing_endpoint_args(monkeypatch, tmp_path)
+        deploy_module.main()
+        client.Endpoint.assert_called_once_with("projects/test/locations/us-central1/endpoints/456")
+        client.Endpoint.create.assert_not_called()
+        model.deploy.assert_called_once()
+        assert model.deploy.call_args.kwargs["endpoint"] is endpoint
+
+    @pytest.mark.parametrize(
+        ("gate_status", "candidate_schema"),
+        [("failed", None), ("passed", {"model_features": ["different"]})],
+    )
+    def test_existing_endpoint_rejects_failed_gate_or_schema_change_before_cloud_calls(
+        self, deploy_module, vertex, monkeypatch, tmp_path, gate_status, candidate_schema
+    ):
+        client, model, endpoint = vertex
+        self.set_existing_endpoint_args(monkeypatch, tmp_path, gate_status, candidate_schema)
+        with pytest.raises(SystemExit) as error:
+            deploy_module.main()
+        assert error.value.code == 2
+        client.init.assert_not_called()
+        client.Model.upload.assert_not_called()
+        client.Endpoint.create.assert_not_called()
+        model.deploy.assert_not_called()
+
+    def test_validate_only_makes_no_cloud_calls(self, deploy_module, vertex, monkeypatch, tmp_path):
+        client, model, endpoint = vertex
+        self.set_existing_endpoint_args(monkeypatch, tmp_path)
+        sys.argv.append("--validate-only")
+        deploy_module.main()
+        client.init.assert_not_called()
+        client.Model.upload.assert_not_called()
+        model.deploy.assert_not_called()
+
+    def test_staged_deployment_records_new_model_at_zero_traffic(self, deploy_module, vertex, monkeypatch, tmp_path):
+        client, model, endpoint = vertex
+        self.set_existing_endpoint_args(monkeypatch, tmp_path)
+        endpoint.list_models.side_effect = [
+            [type("Deployed", (), {"id": "111"})()],
+            [type("Deployed", (), {"id": "111"})(), type("Deployed", (), {"id": "222"})()],
+        ]
+        record = tmp_path / "staged.json"
+        sys.argv.extend(["--traffic-percentage", "0", "--deployment-record", str(record)])
+        deploy_module.main()
+        assert model.deploy.call_args.kwargs["traffic_percentage"] == 0
+        assert json.loads(record.read_text())["deployed_model_id"] == "222"

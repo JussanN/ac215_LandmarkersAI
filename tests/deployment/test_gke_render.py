@@ -4,14 +4,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "deployment/scripts"
 
 
-class RenderGuardTests(unittest.TestCase):
+class TestRenderGuard:
     def test_target_and_serving_mismatches_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             # Canonicalize macOS /var -> /private/var before Kustomize resolves paths.
@@ -64,7 +63,7 @@ class RenderGuardTests(unittest.TestCase):
                     capture_output=True,
                     text=True,
                 )
-                self.assertNotEqual(result.returncode, 0)
+                assert result.returncode != 0
 
             rejected("Gateway", lambda d: d["spec"]["addresses"][0].update(value="wrong-address"))
             rejected("HTTPRoute", lambda d: d["spec"].update(hostnames=["wrong.example"]))

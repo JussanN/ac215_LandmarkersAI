@@ -1,7 +1,9 @@
 """Vertex AI Pipeline definition for LandmarkersAI."""
 
 import argparse
+import json
 import os
+from pathlib import Path
 
 from google.cloud import aiplatform
 from kfp import compiler, dsl
@@ -97,6 +99,7 @@ def training_component(
     project: str,
     region: str,
     staging_bucket: str,
+    run_id: str,
 ):
     """Submit the manifest-driven packaged trainer to Vertex AI."""
 
@@ -127,6 +130,8 @@ def training_component(
             region,
             "--staging-bucket",
             staging_bucket,
+            "--run-id",
+            run_id,
         ],
     )
 
@@ -163,6 +168,7 @@ def training_pipeline(
     project: str,
     region: str,
     staging_bucket: str,
+    run_id: str = "manual",
 ):
     """Submit only the packaged LandmarkersAI trainer."""
     training_component(
@@ -173,6 +179,7 @@ def training_pipeline(
         project=project,
         region=region,
         staging_bucket=staging_bucket,
+        run_id=run_id,
     )
 
 
@@ -187,6 +194,7 @@ def landmarkers_pipeline(
     project: str,
     region: str,
     staging_bucket: str,
+    run_id: str,
 ):
     """Connect preparation, processing, and packaged training."""
 
@@ -210,6 +218,7 @@ def landmarkers_pipeline(
         project=project,
         region=region,
         staging_bucket=staging_bucket,
+        run_id=run_id,
     )
     training_task.after(processing_task)
 
@@ -250,6 +259,8 @@ def run_pipeline(
     trainer_version: str,
     model_output_uri: str,
     staging_bucket: str,
+    run_id: str,
+    run_record: str | None = None,
 ) -> None:
     """Submit the pipeline to the selected Vertex project and region."""
 
@@ -274,6 +285,7 @@ def run_pipeline(
             "project": project,
             "region": region,
             "staging_bucket": staging_bucket,
+            "run_id": run_id,
         },
         enable_caching=False,
     )
@@ -282,6 +294,26 @@ def run_pipeline(
         sync=True,
         service_account="ml-workflow@apcomp-215-508000.iam.gserviceaccount.com",
     )
+    print(f"Vertex pipeline run: {job.resource_name}")
+    if run_record:
+        destination = Path(run_record)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            json.dumps(
+                {
+                    "run_id": run_id,
+                    "pipeline_job": job.resource_name,
+                    "project": project,
+                    "region": region,
+                    "dataset_uri": dataset_uri,
+                    "model_output_uri": model_output_uri,
+                    "trainer_package_uri": trainer_package_uri,
+                    "trainer_version": trainer_version,
+                },
+                indent=2,
+            )
+            + "\n"
+        )
 
 
 def run_stage(
@@ -347,6 +379,8 @@ def main() -> None:
     )
     parser.add_argument("--trainer-package-uri")
     parser.add_argument("--trainer-version")
+    parser.add_argument("--run-id")
+    parser.add_argument("--run-record")
     parser.add_argument("--model-output-uri")
     parser.add_argument("--staging-bucket")
     parser.add_argument(
@@ -416,6 +450,7 @@ def main() -> None:
                 "project": args.project,
                 "region": args.region,
                 "staging_bucket": args.staging_bucket,
+                "run_id": args.run_id or "manual",
             },
         }[args.stage]
         run_stage(
@@ -438,6 +473,7 @@ def main() -> None:
         "trainer-version": args.trainer_version,
         "model-output-uri": args.model_output_uri,
         "staging-bucket": args.staging_bucket,
+        "run-id": args.run_id,
     }
 
     missing = [name for name, value in required_values.items() if not value]
@@ -457,6 +493,8 @@ def main() -> None:
         trainer_version=args.trainer_version,
         model_output_uri=args.model_output_uri,
         staging_bucket=args.staging_bucket,
+        run_id=args.run_id,
+        run_record=args.run_record,
     )
 
 

@@ -202,6 +202,14 @@ PYTHONPATH="$PWD:$PWD/services/rag_service" \
     -s tests/application -p 'test_*.py' -v
 ```
 
+### Deployment tests
+
+Run the offline release, GKE, and model promotion checks with pytest in the locked modeling environment:
+
+```bash
+uv run --project modeling --locked python -m pytest tests/deployment -q
+```
+
 ### Running Specific Test Types
 
 To run a specific test type, append `/unit/`, `/integration/`, or

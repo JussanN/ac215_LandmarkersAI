@@ -4,8 +4,9 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
-import unittest
 from unittest.mock import patch
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,12 +17,12 @@ verify_gke = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify_gke)
 
 
-class VerifyGkeTests(unittest.TestCase):
+class TestVerifyGke:
     def test_release_image_mismatch_is_rejected(self):
         images = {"research-desk": "registry/research-desk@sha256:expected"}
         deployment = {
             "spec": {"template": {"spec": {"containers": [{"image": "registry/research-desk@sha256:other"}]}}}
         }
         with patch.object(verify_gke, "kubectl", return_value=json.dumps(deployment)):
-            with self.assertRaisesRegex(AssertionError, "research-desk does not use the release image"):
+            with pytest.raises(AssertionError, match="research-desk does not use the release image"):
                 verify_gke.verify_release_images(images)

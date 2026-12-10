@@ -1,0 +1,281 @@
+name: ML retraining and evaluation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - data/**
+      - modeling/**
+      - ml-workflow/**
+      - model-deploy/**
+      - scripts/check_ml_promotion.py
+      - .github/workflows/ml-automation.yaml
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ml-retraining
+  cancel-in-progress: false
+
+jobs:
+  app-ci:
+    name: App CI before retraining
+    uses: ./.github/workflows/ci.yaml
+
+  model-ci:
+    name: Model CI before retraining
+    uses: ./.github/workflows/model-ci.yaml
+
+  train-and-gate:
+    name: Run Vertex pipeline and gate new model
+    needs: [app-ci, model-ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      run_id: ${{ steps.paths.outputs.run_id }}
+    env:
+      GCP_PROJECT: apcomp-215-508000
+      GCP_REGION: us-central1
+      GCS_DATA_BUCKET: gs://landmarkersai
+    steps:
+      - name: Checkout the triggering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify source and set run paths
+        id: paths
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          run_id="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "RUN_ID=$run_id" >> "$GITHUB_ENV"
+          echo "ML_EVIDENCE_DIR=docs/evidence/milestone5/ml-runs/$run_id" >> "$GITHUB_ENV"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Require ML automation identity
+        env:
+          ML_SERVICE_ACCOUNT: ${{ vars.GCP_ML_AUTOMATION_SERVICE_ACCOUNT }}
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          test -n "$ML_SERVICE_ACCOUNT" || { echo '::error::Set GCP_ML_AUTOMATION_SERVICE_ACCOUNT'; exit 1; }
+          test -n "$WIF_PROVIDER" || { echo '::error::Set GCP_WORKLOAD_IDENTITY_PROVIDER'; exit 1; }
+
+      - name: Authenticate to Google Cloud with OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_ML_AUTOMATION_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Install Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Activate CLI credential for Docker and GCS
+        run: gcloud auth login --cred-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Test the metric and lineage gate
+        run: uv run --project modeling --locked python -m pytest tests/deployment/test_ml_promotion_gate.py tests/deployment/test_ml_pipeline_run_record.py -q
+
+      - name: Prepare, process, train, and evaluate on Vertex
+        run: bash ml-workflow/run_pipeline.sh
+
+      - name: Download only this run's evidence
+        run: |
+          gcloud storage cp "${GCS_DATA_BUCKET}/datasets/model-training/runs/${RUN_ID}/dataset_manifest.json" "${ML_EVIDENCE_DIR}/dataset_manifest.json"
+          gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/run_metadata.json" "${ML_EVIDENCE_DIR}/run_metadata.json"
+          gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/evaluation_summary.json" "${ML_EVIDENCE_DIR}/evaluation_summary.json"
+          gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/feature_schema.json" "${ML_EVIDENCE_DIR}/feature_schema.json"
+
+      - name: Require a new model to meet performance thresholds
+        run: |
+          python scripts/check_ml_promotion.py \
+            --evaluation "${ML_EVIDENCE_DIR}/evaluation_summary.json" \
+            --metadata "${ML_EVIDENCE_DIR}/run_metadata.json" \
+            --dataset-manifest "${ML_EVIDENCE_DIR}/dataset_manifest.json" \
+            --run-record "${ML_EVIDENCE_DIR}/pipeline_run.json" \
+            --run-id "$RUN_ID" \
+            --output "${ML_EVIDENCE_DIR}/gate_result.json"
+
+      - name: Retain run lineage, metrics, and gate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-ml-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/evidence/milestone5/ml-runs/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Summarize automation status
+        if: always()
+        run: |
+          {
+            echo '## ML retraining and evaluation'
+            echo "- Trigger: $GITHUB_EVENT_NAME"
+            echo "- Source SHA: $GITHUB_SHA"
+            echo "- Run ID: $RUN_ID"
+            echo "- Dataset: ${GCS_DATA_BUCKET}/datasets/model-training/runs/${RUN_ID}/"
+            echo "- Model outputs: ${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/"
+            echo "- Evidence artifact: milestone5-ml-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            echo '- Production promotion: runs after a passing gate, subject to endpoint and pin checks.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Promote passing model and deploy pinned app
+    needs: train-and-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: write
+      contents: write
+      id-token: write
+    concurrency:
+      group: gcp-deploy
+      cancel-in-progress: false
+    env:
+      GCP_PROJECT: apcomp-215-508000
+      GCP_REGION: us-central1
+      GCS_DATA_BUCKET: gs://landmarkersai
+      RUN_ID: ${{ needs['train-and-gate'].outputs.run_id }}
+    steps:
+      - name: Checkout gated source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download gated run evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: milestone5-ml-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/evidence/milestone5/ml-runs/
+
+      - name: Verify main still selects this source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          current_main=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          test "$current_main" = "$GITHUB_SHA" || { echo '::error::main advanced before model promotion'; exit 1; }
+
+      - name: Authenticate model promotion identity
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_ML_AUTOMATION_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Install Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Activate CLI credential
+        run: gcloud auth login --cred-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet
+
+      - name: Set up Python and uv
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Recheck gate and set promotion paths
+        run: |
+          evidence="docs/evidence/milestone5/ml-runs/$RUN_ID"
+          mkdir -p "$evidence/prior-lock"
+          cp deployment/releases/production/release-lock.yaml deployment/releases/production/release-lock.sha256 deployment/releases/production/classifier-schema.json "$evidence/prior-lock/"
+          python scripts/check_ml_promotion.py \
+            --evaluation "$evidence/evaluation_summary.json" \
+            --metadata "$evidence/run_metadata.json" \
+            --dataset-manifest "$evidence/dataset_manifest.json" \
+            --run-record "$evidence/pipeline_run.json" \
+            --run-id "$RUN_ID" --output "$evidence/gate_result.json"
+          echo "ML_EVIDENCE_DIR=$evidence" >> "$GITHUB_ENV"
+          echo "GATE_RESULT=$evidence/gate_result.json" >> "$GITHUB_ENV"
+          echo "CANDIDATE_SCHEMA=$evidence/feature_schema.json" >> "$GITHUB_ENV"
+          echo "DEPLOYMENT_RECORD=$evidence/staged_deployment.json" >> "$GITHUB_ENV"
+          echo "MODEL_ARTIFACT_URI=${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/" >> "$GITHUB_ENV"
+          echo "SERVING_IMAGE_URI=${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/landmarkersai/pathway-serving:${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "EXISTING_ENDPOINT=$(uv run --project modeling --locked python -c 'from deployment.scripts.release_inputs import load_reviewed; print(load_reviewed()[0]["vertex"]["endpoint"])')" >> "$GITHUB_ENV"
+
+      - name: Stage model with no production traffic
+        env:
+          CONFIG_FILE: /dev/null
+          TRAFFIC_PERCENTAGE: '0'
+        run: bash model-deploy/run_deploy.sh
+
+      - name: Switch traffic and verify predict
+        run: |
+          uv run --project modeling --locked python scripts/switch_model_traffic.py promote \
+            --gate-result "$GATE_RESULT" \
+            --deployment-record "$DEPLOYMENT_RECORD" \
+            --rollback-record "$ML_EVIDENCE_DIR/rollback.json" \
+            --endpoint-check "$ML_EVIDENCE_DIR/endpoint_check.json" \
+            --image-uri "$SERVING_IMAGE_URI"
+
+      - name: Prepare and publish the verified production pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --project modeling --locked python scripts/propose_model_pin.py \
+            --gate-result "$GATE_RESULT" \
+            --endpoint-check "$ML_EVIDENCE_DIR/endpoint_check.json" \
+            --candidate-schema "$CANDIDATE_SCHEMA" \
+            --output-dir "$ML_EVIDENCE_DIR/proposed-production-pin"
+          cp "$ML_EVIDENCE_DIR/proposed-production-pin/release-lock.yaml" deployment/releases/production/release-lock.yaml
+          cp "$ML_EVIDENCE_DIR/proposed-production-pin/release-lock.sha256" deployment/releases/production/release-lock.sha256
+          uv run --project deployment --locked python deployment/scripts/check-release.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add deployment/releases/production/release-lock.yaml deployment/releases/production/release-lock.sha256
+          git commit -m "Pin gated ML model $RUN_ID"
+          gh auth setup-git
+          git push origin HEAD:main
+          echo "PIN_PUSHED=1" >> "$GITHUB_ENV"
+
+      - name: Trigger app CI and deployment for the new pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-app.yaml --ref main
+
+      - name: Restore previous traffic if promotion could not publish its pin
+        if: failure() && env.PIN_PUSHED != '1'
+        run: |
+          evidence="docs/evidence/milestone5/ml-runs/$RUN_ID"
+          if test -f "$evidence/rollback.json"; then
+            uv run --project modeling --locked python scripts/switch_model_traffic.py rollback \
+              --lock "$evidence/prior-lock/release-lock.yaml" \
+              --rollback-record "$evidence/rollback.json"
+          elif test -f "$evidence/staged_deployment.json"; then
+            uv run --project modeling --locked python scripts/switch_model_traffic.py cleanup \
+              --lock "$evidence/prior-lock/release-lock.yaml" \
+              --deployment-record "$evidence/staged_deployment.json"
+          fi
+
+      - name: Retain promotion and endpoint evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-ml-promotion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/evidence/milestone5/ml-runs/
+          if-no-files-found: warn
+          retention-days: 90

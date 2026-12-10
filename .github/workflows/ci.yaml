@@ -438,7 +438,7 @@ jobs:
       - name: Validate reviewed inputs and bundle behavior
         run: |
           uv run --project deployment --locked python deployment/scripts/check-release.py
-          uv run --project deployment --locked python -m unittest discover -s tests/deployment -p 'test_*.py' -v
+          uv run --project modeling --locked python -m pytest tests/deployment -q
 
   # The verified SHA is the app CI result; Deploy app also requires Model CI.
   test-summary:
