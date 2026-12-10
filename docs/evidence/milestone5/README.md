@@ -30,4 +30,32 @@ Largest remaining missed areas are Orchestrator `execute_pipeline` (17 missed li
 
 The ingestion and preparation unit suites passed locally with 2 and 9 tests. All 33 modeling unit tests also passed in the model image after mounting their shared `data/` and `artifacts/` inputs. The feature branch is [`feature/finish-ci-coverage`](https://github.com/JussanN/ac215_LandmarkersAI/tree/feature/finish-ci-coverage).
 
-The first [GitHub Actions run](https://github.com/JussanN/ac215_LandmarkersAI/actions/runs/48426811783) failed: App CI's lint job found missing final newlines in coverage JSON and Black formatting changes in the Orchestrator API tests; Model CI's modeling test step could not import `data`. The corrected files pass `pre-commit run --all-files` locally, and the full modeling suite passes in its image with the shared `data/` and `artifacts/` mounts. A passing pull request run and its image, API integration, and coverage results still need to be recorded before Step 3 can be marked complete.
+The first [GitHub Actions run](https://github.com/JussanN/ac215_LandmarkersAI/actions/runs/48426811783) failed: App CI's lint job found missing final newlines in coverage JSON and Black formatting changes in the Orchestrator API tests; Model CI's modeling test step could not import `data`. The corrected files pass `pre-commit run --all-files` locally, and the full modeling suite passes in its image with the shared `data/` and `artifacts/` mounts.
+
+[PR #22](https://github.com/JussanN/ac215_LandmarkersAI/pull/22) merged the corrections into `main` at commit `1e15c43` (confirmed from the Git remote). The project owner reports that the PR's GitHub Actions tests passed, covering the App CI unit and API integration suites and Model CI. The table above records the measured coverage of the same production-image scopes; each exceeds the 70% gate. This environment cannot read the private Actions logs, so the PR's exact run URL and CI-reported percentages remain unverified here.
+
+## Step 4: ML retraining automation
+
+The new `ml-automation.yaml` workflow is prepared for ML/data code pushes to
+`main`, daily runs for newly published data, and manual dispatch. It submits
+the preparation → processing → training/evaluation Vertex pipeline with
+run-specific GCS paths. The run record, dataset manifest, training metadata,
+metrics, schema, and pass/fail gate are retained in the Actions artifact named
+`milestone5-ml-<run>-<attempt>`. The gate requires validation PR-AUC ≥ 0.30,
+development-test PR-AUC ≥ 0.30, and development-test commission recall ≥ 0.55;
+the 2025 period is a development test rather than an untouched holdout.
+
+The workflow now includes automated model promotion after a passing gate:
+zero-traffic staging on the reviewed Vertex endpoint, a traffic switch,
+`/predict` verification, rollback on failed verification or pin publication,
+an updated production pin commit, and a dispatch of the existing **Deploy app**
+workflow. Local gate, pipeline-record, staged-deployment, traffic-switch,
+deployment-preflight, and release-pin tests pass (87 affected/modeling tests
+locally). On 2026-12-09, the OIDC bootstrap extended the existing provider to
+the ML workflow and created `landmarkers-github-ml@apcomp-215-508000.iam.gserviceaccount.com`
+with its required bindings. No GitHub retraining run, newly trained metrics,
+Vertex endpoint change, or production model pin has been observed for this
+step yet. Confirm the printed `GCP_ML_AUTOMATION_SERVICE_ACCOUNT` repository
+variable, merge the workflow to `main`, and capture the first real run's two
+Actions evidence artifacts and resulting **Deploy app** run before claiming
+live automatic deployment.

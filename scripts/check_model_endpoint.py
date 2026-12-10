@@ -141,6 +141,7 @@ def check(args):
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "endpoint": expected_endpoint,
         "deployed_model_id": deployed_id,
+        "traffic_percent": serving[deployed_id],
         "model": model_resource,
         "model_version_id": version_id,
         "image_uri": image,

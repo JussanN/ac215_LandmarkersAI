@@ -13,6 +13,64 @@ modify the existing orchestrator.
 - `model_server.py`: downloads the bundle from the GCS location provided by Vertex through `AIP_STORAGE_URI`, loads it with `PathwayPredictor`, and exposes `/health` and `/predict`.
 - `deploy_model.py`: registers the GCS model bundle in Vertex AI Model Registry, creates an endpoint, and deploys the serving container.
 
+## Gated promotion to the production endpoint
+
+The ML automation workflow automatically promotes a candidate after its
+run-specific metric gate passes. It stages the model at zero traffic, switches
+the existing endpoint to it, checks `/predict`, and restores the prior traffic
+on a failed prediction. It then publishes the verified release pin and
+dispatches **Deploy app** for the new `main` commit. The two Actions artifacts
+retain training and promotion evidence. A failed or missing gate stops before
+production traffic changes.
+
+The commands below provide a manual recovery path if the automatic job stops
+after training. Download its `milestone5-ml-<run>-<attempt>` artifact and
+inspect `gate_result.json` first.
+
+For a passing run, set `RUN_EVIDENCE` to the artifact's run directory and set
+`RUN_ID` to its directory name. Use a serving image tag equal to the source
+commit from `pipeline_run.json` (never `latest`). Set `MODEL_ARTIFACT_URI` to
+the gate result's `model_output_uri` plus `model/`, and `EXISTING_ENDPOINT` to
+the exact `vertex.endpoint` in
+`deployment/releases/production/release-lock.yaml`. Then run:
+
+```bash
+export GATE_RESULT="$RUN_EVIDENCE/gate_result.json"
+export CANDIDATE_SCHEMA="$RUN_EVIDENCE/feature_schema.json"
+export GCP_PROJECT=apcomp-215-508000
+export GCP_REGION=us-central1
+export MODEL_ARTIFACT_URI="<gate model_output_uri>/model/"
+export EXISTING_ENDPOINT="<reviewed vertex.endpoint>"
+export SERVING_IMAGE_URI="us-central1-docker.pkg.dev/apcomp-215-508000/landmarkersai/pathway-serving:<source-commit>"
+export CONFIG_FILE=/dev/null
+bash model-deploy/run_deploy.sh
+```
+
+The script checks the passing gate, model URI, and schema compatibility before
+any cloud write. The manual command above deploys directly to production
+traffic; use the automated workflow for staged deployment and rollback. After
+manual deployment, prove `/predict` serves the gated model:
+
+```bash
+python3 scripts/check_model_endpoint.py \
+  --project apcomp-215-508000 --region us-central1 \
+  --endpoint-id "${EXISTING_ENDPOINT##*/}" \
+  --output "$RUN_EVIDENCE/endpoint_check.json"
+python3 scripts/propose_model_pin.py \
+  --gate-result "$GATE_RESULT" \
+  --endpoint-check "$RUN_EVIDENCE/endpoint_check.json" \
+  --candidate-schema "$CANDIDATE_SCHEMA" \
+  --output-dir "$RUN_EVIDENCE/proposed-production-pin"
+```
+
+The pin generator checks the endpoint, 100% traffic, gated model artifact,
+image tag, and prediction result. It creates a candidate lock, checksum, and
+schema without editing production. For manual recovery, review and copy the
+lock and checksum to `deployment/releases/production/`, commit the pin, and
+merge it into `main`. The existing **Deploy app** workflow then publishes and
+deploys the app with that pin. Keep the gate and endpoint-check JSON as release
+evidence.
+
 ## Prerequisites
 
 Install and authenticate the Google Cloud CLI, Docker, and `uv`.

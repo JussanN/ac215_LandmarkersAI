@@ -84,6 +84,7 @@ def test_success_records_served_model_image_and_artifact(tmp_path, capsys):
     evidence = json.loads(output.read_text())
     assert evidence["endpoint"] == ENDPOINT
     assert evidence["deployed_model_id"] == "789"
+    assert evidence["traffic_percent"] == 100
     assert evidence["image_uri"] == "us-central1-docker.pkg.dev/demo/repo/serving:v2"
     assert evidence["model_artifact_uri"] == "gs://demo-bucket/models/v2/"
     assert evidence["prediction_count"] == 1

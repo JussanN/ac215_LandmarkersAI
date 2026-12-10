@@ -13,6 +13,47 @@ The combined pipeline has three stages:
 3. Submit the packaged trainer, which trains locally in its Vertex worker and
    uploads the model bundle, evaluation outputs, and run metadata.
 
+### Automated retraining and gate
+
+`.github/workflows/ml-automation.yaml` runs on ML/data code pushes to `main`,
+daily at 09:17 UTC to pick up new published data, and by manual dispatch. Each
+run uses a unique `github-<run number>-<attempt>` ID for the trainer archive,
+dataset, model bundle, and pipeline evidence. Its pipeline job record links the
+source commit, dataset manifest, and model output. The run's metrics and gate
+result are retained as a GitHub Actions artifact under
+`docs/evidence/milestone5/ml-runs/<run ID>/`.
+
+Run `bash deployment/scripts/setup-github-oidc.sh` as a project administrator,
+then set the printed repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and
+`GCP_ML_AUTOMATION_SERVICE_ACCOUNT`. The bootstrap extends the main-only OIDC
+provider to this workflow and grants its separate identity Vertex, bucket,
+registry, and training-worker impersonation permissions. The Vertex training
+worker also needs its existing GCS and Secret Manager access. The workflow
+uses GitHub OIDC; no key is stored in the repository. GitHub Actions must
+allow the workflow's `contents: write` and `actions: write` permissions so it
+can publish the verified pin and dispatch the existing app release workflow.
+If `main` rejects GitHub Actions pushes, the pin push fails and traffic
+returns to the prior model. An authorized GitHub App token or an explicit
+branch rule for this workflow is needed for fully automatic pin publication.
+
+`scripts/check_ml_promotion.py` requires validation PR-AUC >= 0.30,
+development-test PR-AUC >= 0.30, and development-test commission recall >=
+0.55. The checked-in prototype measured 0.367, 0.359, and 0.620. The 2025
+sample is a development test, not an untouched holdout. Missing, nonfinite,
+or lower metrics fail the job. The gate also checks the run ID, trainer
+version, dataset manifest hash and commit, and model output URI. A passing
+gate starts a second job. It stages the candidate on the existing Vertex
+endpoint with zero traffic, switches to it, checks `/predict` against that
+run's artifact and image, and restores the prior traffic if verification
+fails. On success, it commits the updated release lock and checksum to `main`
+and dispatches the existing **Deploy app** workflow, which runs App and Model
+CI before the GKE rollout. If the pin cannot be pushed, the workflow restores
+the prior traffic. If the app release fails after the pin is pushed, the live
+model and pin still match; inspect and rerun **Deploy app** from that commit.
+The new model deployment does not need an API restart because the app calls a
+stable Vertex endpoint. See `model-deploy/README.md` for the manual recovery
+commands and evidence files.
+
 Preparation, processing, and job submission run in the orchestration image.
 The model-training worker runs from the published `trainer.tar.gz` archive and
 does not require this repository checkout. The orchestration image is stored in
@@ -39,13 +80,7 @@ export GCP_PROJECT="apcomp-215-508000"
 export GCP_REGION="us-central1"
 export GCS_DATA_BUCKET="gs://landmarkersai"
 export GCS_PIPELINE_ROOT="gs://landmarkersai/pipeline-root/"
-export TRAINER_PACKAGE_URI="gs://landmarkersai/models/trainer/trainer.tar.gz"
-export DATASET_URI="gs://landmarkersai/datasets/model-training/"
-export MODEL_OUTPUT_URI="gs://landmarkersai/models/"
-
-# Dataset versioning is provided by the committed DVC pointers and the
-# manifest hashes, not by adding a timestamp to the GCS path.
-
+# run_pipeline.sh derives run-specific trainer, dataset, and model URIs.
 ```
 
 The packaged trainer retrieves the W&B API key from Secret Manager. Create the
@@ -117,6 +152,7 @@ The resulting pipeline graph is:
 
 ```text
 Data preparation → Data processing → Packaged Vertex training
+```
 
 The generated stage templates are `preparation.yaml`, `processing.yaml`, and
 `training.yaml`. The combined template is `pipeline.yaml`.
@@ -155,7 +191,6 @@ uv run --project modeling --locked python ml-workflow/pipeline.py run-stage \
   --trainer-version current \
   --model-output-uri "${GCS_DATA_BUCKET}/models/" \
   --staging-bucket "$GCS_DATA_BUCKET"
-```
 ```
 
 ### Inspect Pipeline Artifacts
