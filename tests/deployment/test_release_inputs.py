@@ -7,8 +7,8 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
-import unittest
+
+import pytest
 
 import yaml
 
@@ -20,11 +20,10 @@ sys.path.insert(0, str(SCRIPTS))
 from release_inputs import LOCK_PATH, SERVICES, load_bundle, load_reviewed  # noqa: E402
 
 
-class ReleaseInputTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.directory = Path(self.temp.name)
+class TestReleaseInputs:
+    @pytest.fixture(autouse=True)
+    def setup(self, tmp_path):
+        self.directory = tmp_path
         self.lock = self.directory / "release-lock.yaml"
         self.schema = self.directory / "classifier-schema.json"
         shutil.copyfile(LOCK_PATH, self.lock)
@@ -34,16 +33,16 @@ class ReleaseInputTests(unittest.TestCase):
     def test_reviewed_inputs_reject_missing_or_changed_schema(self):
         load_reviewed(self.lock)
         self.schema.write_bytes(self.schema.read_bytes() + b"\n")
-        with self.assertRaisesRegex(ValueError, "schema differs"):
+        with pytest.raises(ValueError, match="schema differs"):
             load_reviewed(self.lock)
         self.schema.unlink()
-        with self.assertRaises(FileNotFoundError):
+        with pytest.raises(FileNotFoundError):
             load_reviewed(self.lock)
 
     def test_reviewed_inputs_reject_changed_serving_pin(self):
         text = self.lock.read_text().replace("777032014174879744", "777032014174879745")
         self.lock.write_text(text)
-        with self.assertRaisesRegex(ValueError, "release lock differs"):
+        with pytest.raises(ValueError, match="release lock differs"):
             load_reviewed(self.lock)
 
     def test_bundle_requires_all_images_and_detects_tampering(self):
@@ -65,13 +64,13 @@ class ReleaseInputTests(unittest.TestCase):
         for image in images[:3]:
             incomplete_command.extend(["--image", image])
         incomplete = subprocess.run(incomplete_command, capture_output=True, text=True)
-        self.assertNotEqual(incomplete.returncode, 0)
-        self.assertFalse(bundle.exists())
+        assert incomplete.returncode != 0
+        assert not (bundle.exists())
         complete = command[:]
         for image in images:
             complete.extend(["--image", image])
         subprocess.run(complete, check=True, capture_output=True, text=True)
-        self.assertEqual(stat.S_IMODE(bundle.stat().st_mode), 0o644)
+        assert stat.S_IMODE(bundle.stat().st_mode) == 0o644
         load_bundle(bundle, self.lock)
         overlay = self.directory / "gke-generated/kustomization.yaml"
         digest_list = self.directory / "digests.txt"
@@ -93,12 +92,12 @@ class ReleaseInputTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertEqual(len(yaml.safe_load(overlay.read_text())["images"]), 4)
-        self.assertEqual(len(digest_list.read_text().splitlines()), 4)
+        assert len(yaml.safe_load(overlay.read_text())["images"]) == 4
+        assert len(digest_list.read_text().splitlines()) == 4
         data = json.loads(bundle.read_text())
         data["selection"]["rag"]["snapshot_generation"] = "1"
         bundle.write_text(json.dumps(data))
-        with self.assertRaisesRegex(ValueError, "serving identifiers"):
+        with pytest.raises(ValueError, match="serving identifiers"):
             load_bundle(bundle, self.lock)
 
     def test_deploy_stops_before_cloud_tools_when_bundle_is_missing(self):
@@ -118,10 +117,6 @@ class ReleaseInputTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Release bundle failed", result.stderr)
-        self.assertFalse(marker.exists())
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert result.returncode != 0
+        assert "Release bundle failed" in result.stderr
+        assert not (marker.exists())

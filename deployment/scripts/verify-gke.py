@@ -14,7 +14,7 @@ from urllib.request import Request, HTTPCookieProcessor, ProxyHandler, build_ope
 
 ROOT = Path(__file__).resolve().parents[2]
 # Use the pinned deployment environment even if a system Python has PyYAML installed.
-if (
+if __name__ == "__main__" and (
     Path(sys.prefix).resolve() != (ROOT / "deployment/.venv").resolve()
     and os.environ.get("LANDMARKERS_DEPLOYMENT_PYTHON") != "1"
 ):
