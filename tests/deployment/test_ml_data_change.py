@@ -44,8 +44,7 @@ def test_monthly_gate_counts_only_new_trainable_labeled_permits(monkeypatch):
     marker = Marker()
     as_of = date(2026, 12, 11)  # train < April, validate April-June, test July-September
     records = [
-        eligible_record(f"LP-{number}", "2025-06-01", "COMMISSION" if number < 10 else "STAFF")
-        for number in range(500)
+        eligible_record(f"LP-{number}", "2025-06-01", "COMMISSION" if number < 10 else "STAFF") for number in range(500)
     ]
     records.append(eligible_record("LP-FUTURE", "2026-08-01", "COMMISSION"))
 

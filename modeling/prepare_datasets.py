@@ -67,11 +67,15 @@ def prepare_datasets(
 
     config = load_dataset_preparation_config(config_path)
     outputs = {split: output_dir / filename for split, filename in config.output_filenames.items()}
-    splits = rolling_splits(as_of_date) if as_of_date else SplitDates(
-        train_start=config.train_start,
-        validation_start=config.validation_start,
-        test_start=config.test_start,
-        test_end=config.test_end,
+    splits = (
+        rolling_splits(as_of_date)
+        if as_of_date
+        else SplitDates(
+            train_start=config.train_start,
+            validation_start=config.validation_start,
+            test_start=config.test_start,
+            test_end=config.test_end,
+        )
     )
     summary = build_model_datasets(
         prepared_permits,
