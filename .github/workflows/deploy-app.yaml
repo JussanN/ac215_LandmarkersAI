@@ -19,11 +19,15 @@ jobs:
     name: App CI for release commit
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yaml
+    with:
+      suppress_summary: true
 
   model-ci:
     name: Model CI for release commit
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/model-ci.yaml
+    with:
+      suppress_summary: true
 
   release-source:
     name: Verify release source
@@ -31,6 +35,81 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      - name: Summarize release checks
+        env:
+          APP_CI: ${{ needs.ci.result }}
+          MODEL_CI: ${{ needs.model-ci.result }}
+          APP_CONTRACTS: ${{ needs.ci.outputs.app_contracts_result }}
+          BACKEND: ${{ needs.ci.outputs.backend_result }}
+          DESK_BACKEND: ${{ needs.ci.outputs.desk_backend_result }}
+          DESK_FRONTEND: ${{ needs.ci.outputs.desk_frontend_result }}
+          DESK_IMAGE: ${{ needs.ci.outputs.desk_image_result }}
+          RELEASE_INPUTS: ${{ needs.ci.outputs.release_inputs_result }}
+          LINT: ${{ needs.ci.outputs.lint_result }}
+          DATA_TESTS: ${{ needs.model-ci.outputs.data_result }}
+          ML_PIPELINE: ${{ needs.model-ci.outputs.pipeline_result }}
+          MODEL_DEPLOY: ${{ needs.model-ci.outputs.model_result }}
+          RESOLVER_COVERAGE: ${{ needs.ci.outputs.resolver_coverage }}
+          RAG_COVERAGE: ${{ needs.ci.outputs.rag_coverage }}
+          ORCHESTRATOR_COVERAGE: ${{ needs.ci.outputs.orchestrator_coverage }}
+          DESK_BACKEND_COVERAGE: ${{ needs.ci.outputs.desk_backend_coverage }}
+          DESK_FRONTEND_COVERAGE: ${{ needs.ci.outputs.desk_frontend_coverage }}
+          INGESTION_COVERAGE: ${{ needs.model-ci.outputs.ingestion_coverage }}
+          PREPARATION_COVERAGE: ${{ needs.model-ci.outputs.preparation_coverage }}
+          MODELING_COVERAGE: ${{ needs.model-ci.outputs.modeling_coverage }}
+          ML_WORKFLOW_COVERAGE: ${{ needs.model-ci.outputs.workflow_coverage }}
+          MODEL_DEPLOY_COVERAGE: ${{ needs.model-ci.outputs.deployment_coverage }}
+        run: |
+          result() {
+            case "$1" in
+              success) echo '✅ Passed' ;;
+              failure) echo '❌ Failed' ;;
+              skipped) echo '⏭️ Skipped' ;;
+              cancelled) echo '⚪ Cancelled' ;;
+              *) echo '—' ;;
+            esac
+          }
+          coverage() {
+            case "$1" in
+              ''|N/A) echo 'N/A' ;;
+              *%) echo "$1" ;;
+              *) echo "$1%" ;;
+            esac
+          }
+          {
+            echo '## LandmarkersAI release checks'
+            echo
+            echo '| Check | Result |'
+            echo '| :--- | :---: |'
+            echo "| App CI overall | $(result "$APP_CI") |"
+            echo "| Model CI overall | $(result "$MODEL_CI") |"
+            echo "| App contracts | $(result "$APP_CONTRACTS") |"
+            echo "| Backend service tests and Docker images | $(result "$BACKEND") |"
+            echo "| Research Desk backend | $(result "$DESK_BACKEND") |"
+            echo "| Research Desk frontend | $(result "$DESK_FRONTEND") |"
+            echo "| Research Desk production image | $(result "$DESK_IMAGE") |"
+            echo "| Data ingestion and preparation | $(result "$DATA_TESTS") |"
+            echo "| Modeling and ML workflow | $(result "$ML_PIPELINE") |"
+            echo "| Model deployment image and tests | $(result "$MODEL_DEPLOY") |"
+            echo "| Release inputs | $(result "$RELEASE_INPUTS") |"
+            echo "| Lint and format | $(result "$LINT") |"
+            echo
+            echo '### Line coverage (70% minimum per area)'
+            echo
+            echo '| Area | Coverage |'
+            echo '| :--- | ---: |'
+            echo "| Property Resolver | $(coverage "$RESOLVER_COVERAGE") |"
+            echo "| RAG | $(coverage "$RAG_COVERAGE") |"
+            echo "| Orchestrator | $(coverage "$ORCHESTRATOR_COVERAGE") |"
+            echo "| Research Desk backend | $(coverage "$DESK_BACKEND_COVERAGE") |"
+            echo "| Research Desk frontend | $(coverage "$DESK_FRONTEND_COVERAGE") |"
+            echo "| Data ingestion | $(coverage "$INGESTION_COVERAGE") |"
+            echo "| Data preparation | $(coverage "$PREPARATION_COVERAGE") |"
+            echo "| Modeling | $(coverage "$MODELING_COVERAGE") |"
+            echo "| ML workflow | $(coverage "$ML_WORKFLOW_COVERAGE") |"
+            echo "| Model deployment | $(coverage "$MODEL_DEPLOY_COVERAGE") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Require current main commit and successful CI
         env:
           CI_RESULT: ${{ needs.ci.result }}

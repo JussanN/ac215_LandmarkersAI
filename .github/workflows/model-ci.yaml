@@ -19,6 +19,28 @@ on:
       - develop
   workflow_dispatch:
   workflow_call:
+    inputs:
+      suppress_summary:
+        description: Release workflow provides the combined test summary
+        type: boolean
+        default: false
+    outputs:
+      data_result:
+        value: ${{ jobs['model-summary'].outputs.data_result }}
+      pipeline_result:
+        value: ${{ jobs['model-summary'].outputs.pipeline_result }}
+      model_result:
+        value: ${{ jobs['model-summary'].outputs.model_result }}
+      ingestion_coverage:
+        value: ${{ jobs['model-summary'].outputs.ingestion_coverage }}
+      preparation_coverage:
+        value: ${{ jobs['model-summary'].outputs.preparation_coverage }}
+      modeling_coverage:
+        value: ${{ jobs['model-summary'].outputs.modeling_coverage }}
+      workflow_coverage:
+        value: ${{ jobs['model-summary'].outputs.workflow_coverage }}
+      deployment_coverage:
+        value: ${{ jobs['model-summary'].outputs.deployment_coverage }}
 
 permissions:
   contents: read
@@ -169,13 +191,24 @@ jobs:
     runs-on: ubuntu-latest
     needs: [data-and-training-tests, pipeline-coverage, model-image-and-tests]
     if: always()
+    outputs:
+      data_result: ${{ needs.data-and-training-tests.result }}
+      pipeline_result: ${{ needs.pipeline-coverage.result }}
+      model_result: ${{ needs.model-image-and-tests.result }}
+      ingestion_coverage: ${{ needs.pipeline-coverage.outputs.ingestion_coverage }}
+      preparation_coverage: ${{ needs.pipeline-coverage.outputs.preparation_coverage }}
+      modeling_coverage: ${{ needs.pipeline-coverage.outputs.modeling_coverage }}
+      workflow_coverage: ${{ needs.pipeline-coverage.outputs.workflow_coverage }}
+      deployment_coverage: ${{ needs.model-image-and-tests.outputs.deployment_coverage }}
     steps:
       - name: Summarize model checks
         env:
+          SUPPRESS_SUMMARY: ${{ inputs.suppress_summary }}
           DATA_RESULT: ${{ needs.data-and-training-tests.result }}
           PIPELINE_RESULT: ${{ needs.pipeline-coverage.result }}
           MODEL_RESULT: ${{ needs.model-image-and-tests.result }}
         run: |
+          if [ "$SUPPRESS_SUMMARY" != true ]; then
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
           ## 🧪 LandmarkersAI Model CI
 
@@ -199,6 +232,7 @@ jobs:
 
           App contracts, backend services, Research Desk backend and frontend, release inputs, and linting run in the separate **App CI** workflow. A release requires both workflows to pass.
           EOF
+          fi
 
           test "$DATA_RESULT" = success
           test "$PIPELINE_RESULT" = success
