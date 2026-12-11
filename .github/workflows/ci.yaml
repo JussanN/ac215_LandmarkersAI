@@ -18,10 +18,39 @@ on:
       - develop
   workflow_dispatch:
   workflow_call:
+    inputs:
+      suppress_summary:
+        description: Release workflow provides the combined test summary
+        type: boolean
+        default: false
     outputs:
       verified_sha:
         description: Commit SHA that passed every CI job
         value: ${{ jobs['test-summary'].outputs.verified_sha }}
+      app_contracts_result:
+        value: ${{ jobs['test-summary'].outputs.app_contracts_result }}
+      backend_result:
+        value: ${{ jobs['test-summary'].outputs.backend_result }}
+      desk_backend_result:
+        value: ${{ jobs['test-summary'].outputs.desk_backend_result }}
+      desk_frontend_result:
+        value: ${{ jobs['test-summary'].outputs.desk_frontend_result }}
+      desk_image_result:
+        value: ${{ jobs['test-summary'].outputs.desk_image_result }}
+      release_inputs_result:
+        value: ${{ jobs['test-summary'].outputs.release_inputs_result }}
+      lint_result:
+        value: ${{ jobs['test-summary'].outputs.lint_result }}
+      resolver_coverage:
+        value: ${{ jobs['test-summary'].outputs.resolver_coverage }}
+      rag_coverage:
+        value: ${{ jobs['test-summary'].outputs.rag_coverage }}
+      orchestrator_coverage:
+        value: ${{ jobs['test-summary'].outputs.orchestrator_coverage }}
+      desk_backend_coverage:
+        value: ${{ jobs['test-summary'].outputs.desk_backend_coverage }}
+      desk_frontend_coverage:
+        value: ${{ jobs['test-summary'].outputs.desk_frontend_coverage }}
 
 permissions:
   contents: read
@@ -106,17 +135,6 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/services/rag_service
         run: uv run --project services/orchestrator --locked python -m unittest discover -s tests/application -p 'test_*.py' -v
-
-      - name: Summarize application tests
-        if: always()
-        run: |
-          cat << EOF >> "$GITHUB_STEP_SUMMARY"
-          ## 🧪 Application Tests
-
-          | Suite | Result |
-          | :--- | :---: |
-          | Cross-service contracts and Compose wiring | ${{ steps.application_tests.outcome == 'success' && '✅ Passed' || steps.application_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.application_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          EOF
 
   # Research Desk is the public GKE service, so its tests are part of the app release gate.
   research-desk-tests:
@@ -440,35 +458,6 @@ jobs:
           docker rm -f property-resolver-server orchestrator-server || true
 
 
-      - name: Generate detailed test summary
-        if: always()
-        run: |
-          cat << EOF >> "$GITHUB_STEP_SUMMARY"
-          ## 🧪 LandmarkersAI Automated Tests
-
-          | Service | Unit & Integration | System |
-          | :--- | :---: | :---: |
-          | Property Resolver | ${{ steps.property_resolver_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.property_resolver_system_tests.outcome == 'success' && '✅ Passed' || steps.property_resolver_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.property_resolver_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | RAG | ${{ steps.rag_tests.outcome == 'success' && '✅ Passed' || steps.rag_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.rag_system_tests.outcome == 'success' && '✅ Passed' || steps.rag_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.rag_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | Orchestrator | ${{ steps.orchestrator_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | ${{ steps.orchestrator_system_tests.outcome == 'success' && '✅ Passed' || steps.orchestrator_system_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.orchestrator_system_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | Research Desk image | ${{ steps.research_desk_image_tests.outcome == 'success' && '✅ Passed' || steps.research_desk_image_tests.outcome == 'skipped' && '⏭️ Skipped' || steps.research_desk_image_tests.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} | — |
-
-          **Docker Build:** ${{ steps.build_images.outcome == 'success' && '✅ Passed' || steps.build_images.outcome == 'skipped' && '⏭️ Skipped' || steps.build_images.outcome == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }}
-
-          **Vertex post-deployment check:** Run separately after deployment; it is not part of pull request CI.
-
-          ## 📊 Application Code Coverage
-
-          | Service | Coverage | Minimum | Requirement |
-          | :--- | :---: | :---: | :---: |
-          | Property Resolver | ${{ steps.property_resolver_tests.outputs.coverage && steps.property_resolver_tests.outputs.coverage != 'N/A' && format('{0}%', steps.property_resolver_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.property_resolver_tests.outputs.coverage_status || '—' }} |
-          | RAG | ${{ steps.rag_tests.outputs.coverage && steps.rag_tests.outputs.coverage != 'N/A' && format('{0}%', steps.rag_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.rag_tests.outputs.coverage_status || '—' }} |
-          | Orchestrator | ${{ steps.orchestrator_tests.outputs.coverage && steps.orchestrator_tests.outputs.coverage != 'N/A' && format('{0}%', steps.orchestrator_tests.outputs.coverage) || 'N/A' }} | 70% | ${{ steps.orchestrator_tests.outputs.coverage_status || '—' }} |
-
-          **Minimum Coverage:** 70% per service
-
-          EOF
-
   # Review the source lock/schema and exercise bundle generation without cloud credentials.
   release-inputs:
     name: Offline Release Inputs
@@ -504,9 +493,22 @@ jobs:
     if: always()
     outputs:
       verified_sha: ${{ steps.report_sha.outputs.sha }}
+      app_contracts_result: ${{ needs.application-tests.result }}
+      backend_result: ${{ needs.build-and-test.result }}
+      desk_backend_result: ${{ needs.research-desk-tests.outputs.backend_result }}
+      desk_frontend_result: ${{ needs.research-desk-tests.outputs.frontend_result }}
+      desk_image_result: ${{ needs.build-and-test.outputs.image_result }}
+      release_inputs_result: ${{ needs.release-inputs.result }}
+      lint_result: ${{ needs.lint-and-format.result }}
+      resolver_coverage: ${{ needs.build-and-test.outputs.resolver_coverage }}
+      rag_coverage: ${{ needs.build-and-test.outputs.rag_coverage }}
+      orchestrator_coverage: ${{ needs.build-and-test.outputs.orchestrator_coverage }}
+      desk_backend_coverage: ${{ needs.research-desk-tests.outputs.backend_coverage }}
+      desk_frontend_coverage: ${{ needs.research-desk-tests.outputs.frontend_coverage }}
     steps:
       - name: Check test results
         env:
+          SUPPRESS_SUMMARY: ${{ inputs.suppress_summary }}
           LINT_RESULT: ${{ needs.lint-and-format.result }}
           APPLICATION_RESULT: ${{ needs.application-tests.result }}
           DESK_RESULT: ${{ needs.research-desk-tests.result }}
@@ -528,6 +530,7 @@ jobs:
             STATUS="failure"
           fi
 
+          if [ "$SUPPRESS_SUMMARY" != true ]; then
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
           ## 🧪 LandmarkersAI App CI
 
@@ -555,6 +558,7 @@ jobs:
 
           Data science pipeline and model deployment checks run in the separate **Model CI** workflow. A release requires both workflows to pass.
           EOF
+          fi
 
           if [ "$STATUS" != "success" ]; then
             echo "❌ Pipeline failed due to failed checks!"
