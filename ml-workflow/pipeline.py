@@ -60,6 +60,7 @@ def data_processing_component(
     dataset_uri: str,
     prepared_dataset: Output[Dataset],
     dataset_uri_output: OutputPath(str),
+    as_of_date: str = "",
 ):
     """Build temporal splits, validate the manifest, and publish the dataset."""
 
@@ -86,6 +87,8 @@ def data_processing_component(
             prepared_dataset.path,
             "--dataset-uri-output",
             dataset_uri_output,
+            "--as-of-date",
+            as_of_date,
         ],
     )
 
@@ -150,12 +153,14 @@ def processing_pipeline(
     prepared_permits_uri: str,
     prepared_buildings_uri: str,
     dataset_uri: str,
+    as_of_date: str = "",
 ):
     """Run only temporal dataset processing and publication."""
     data_processing_component(
         prepared_permits_uri=prepared_permits_uri,
         prepared_buildings_uri=prepared_buildings_uri,
         dataset_uri=dataset_uri,
+        as_of_date=as_of_date,
     )
 
 
@@ -195,6 +200,7 @@ def landmarkers_pipeline(
     region: str,
     staging_bucket: str,
     run_id: str,
+    as_of_date: str = "",
 ):
     """Connect preparation, processing, and packaged training."""
 
@@ -207,6 +213,7 @@ def landmarkers_pipeline(
         prepared_permits_uri=preparation_task.outputs["prepared_permits_uri"],
         prepared_buildings_uri=preparation_task.outputs["prepared_buildings_uri"],
         dataset_uri=dataset_uri,
+        as_of_date=as_of_date,
     )
     processing_task.after(preparation_task)
 
@@ -261,6 +268,7 @@ def run_pipeline(
     staging_bucket: str,
     run_id: str,
     run_record: str | None = None,
+    as_of_date: str = "",
 ) -> None:
     """Submit the pipeline to the selected Vertex project and region."""
 
@@ -286,6 +294,7 @@ def run_pipeline(
             "region": region,
             "staging_bucket": staging_bucket,
             "run_id": run_id,
+            "as_of_date": as_of_date,
         },
         enable_caching=False,
     )
@@ -380,6 +389,7 @@ def main() -> None:
     parser.add_argument("--trainer-package-uri")
     parser.add_argument("--trainer-version")
     parser.add_argument("--run-id")
+    parser.add_argument("--as-of-date", default="")
     parser.add_argument("--run-record")
     parser.add_argument("--model-output-uri")
     parser.add_argument("--staging-bucket")
@@ -441,6 +451,7 @@ def main() -> None:
                 "prepared_permits_uri": args.prepared_permits_uri,
                 "prepared_buildings_uri": args.prepared_buildings_uri,
                 "dataset_uri": args.dataset_uri,
+                "as_of_date": args.as_of_date,
             },
             "training": {
                 "dataset_uri": args.dataset_uri,
@@ -495,6 +506,7 @@ def main() -> None:
         staging_bucket=args.staging_bucket,
         run_id=args.run_id,
         run_record=args.run_record,
+        as_of_date=args.as_of_date,
     )
 
 

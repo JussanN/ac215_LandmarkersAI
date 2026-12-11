@@ -1,15 +1,8 @@
 name: ML retraining and evaluation
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - data/**
-      - modeling/**
-      - ml-workflow/**
-      - model-deploy/**
-      - scripts/check_ml_promotion.py
-      - .github/workflows/ml-automation.yaml
+  schedule:
+    - cron: '0 9 1 * *'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +21,7 @@ jobs:
       changed: ${{ steps.data.outputs.changed }}
       permits: ${{ steps.data.outputs.permits }}
       buildings: ${{ steps.data.outputs.buildings }}
+      as_of: ${{ steps.data.outputs.as_of }}
     steps:
       - name: Require main and check out the source
         uses: actions/checkout@v4
@@ -49,12 +43,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install lightweight GCS client
-        run: python -m pip install google-cloud-storage==3.17.1
-      - name: Compare NYC LPC source versions
+      - name: Install uv
+        run: python -m pip install uv==0.13.9
+      - name: Count newly eligible LPC permits
         id: data
         run: >-
-          python scripts/ml_data_change.py probe
+          uv run --project modeling --locked python -m scripts.ml_data_change probe
           --state-uri gs://landmarkersai/ml-automation/last-processed-source.json
 
   app-ci:
@@ -80,6 +74,7 @@ jobs:
       GCP_PROJECT: apcomp-215-508000
       GCP_REGION: us-central1
       GCS_DATA_BUCKET: gs://landmarkersai
+      RETRAIN_AS_OF_DATE: ${{ needs['data-check'].outputs.as_of }}
     steps:
       - name: Checkout the triggering commit
         uses: actions/checkout@v4
@@ -142,17 +137,6 @@ jobs:
           gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/evaluation_summary.json" "${ML_EVIDENCE_DIR}/evaluation_summary.json"
           gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/feature_schema.json" "${ML_EVIDENCE_DIR}/feature_schema.json"
 
-      - name: Record the source version processed by Vertex
-        env:
-          PERMIT_VERSION: ${{ needs['data-check'].outputs.permits }}
-          BUILDING_VERSION: ${{ needs['data-check'].outputs.buildings }}
-        run: >-
-          python scripts/ml_data_change.py record
-          --state-uri gs://landmarkersai/ml-automation/last-processed-source.json
-          --permits "$PERMIT_VERSION"
-          --buildings "$BUILDING_VERSION"
-          --run-id "$RUN_ID"
-
       - name: Require a new model to meet performance thresholds
         run: |
           python scripts/check_ml_promotion.py \
@@ -188,7 +172,7 @@ jobs:
 
   promote:
     name: Promote passing model and deploy pinned app
-    needs: train-and-gate
+    needs: [data-check, train-and-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -203,6 +187,7 @@ jobs:
       GCP_REGION: us-central1
       GCS_DATA_BUCKET: gs://landmarkersai
       RUN_ID: ${{ needs['train-and-gate'].outputs.run_id }}
+      RETRAIN_AS_OF_DATE: ${{ needs['data-check'].outputs.as_of }}
     steps:
       - name: Checkout gated source
         uses: actions/checkout@v4
@@ -305,6 +290,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-app.yaml --ref main
+
+      - name: Record successfully promoted training data
+        env:
+          PERMIT_VERSION: ${{ needs['data-check'].outputs.permits }}
+          BUILDING_VERSION: ${{ needs['data-check'].outputs.buildings }}
+        run: >-
+          uv run --project modeling --locked python -m scripts.ml_data_change record
+          --state-uri gs://landmarkersai/ml-automation/last-processed-source.json
+          --permits "$PERMIT_VERSION"
+          --buildings "$BUILDING_VERSION"
+          --as-of-date "$RETRAIN_AS_OF_DATE"
+          --run-id "$RUN_ID"
 
       - name: Restore previous traffic if promotion could not publish its pin
         if: failure() && env.PIN_PUSHED != '1'

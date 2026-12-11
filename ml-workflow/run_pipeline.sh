@@ -114,6 +114,7 @@ uv run --project modeling --locked \
   --trainer-package-uri "${TRAINER_PACKAGE_URI}" \
   --trainer-version "${TRAINER_VERSION}" \
   --run-id "${RUN_ID}" \
+  --as-of-date "${RETRAIN_AS_OF_DATE:-}" \
   --model-output-uri "${MODEL_OUTPUT_URI}" \
   --staging-bucket "${GCS_DATA_BUCKET}" \
   --run-record "${ML_EVIDENCE_DIR}/pipeline_run.json"

@@ -2,6 +2,7 @@
 
 import io
 import json
+from datetime import date
 
 import pytest
 from google.api_core.exceptions import NotFound
@@ -24,29 +25,55 @@ class Marker:
         self.uploads.append(options)
 
 
-def test_unchanged_data_skips_vertex_and_changed_data_enables_it():
+def eligible_record(docket, received, review_type="STAFF"):
+    return {
+        "docket": docket,
+        "received_date_parsed": received,
+        "issue_date_parsed": received,
+        "review_type": review_type,
+        "regulation_type": "Certificate of No Effect",
+        "assigned_labels": "WINDOWS_DOORS",
+        "borough_status": "VALID",
+        "block_status": "VALID",
+    }
+
+
+def test_monthly_gate_counts_only_new_trainable_labeled_permits(monkeypatch):
+    monkeypatch.setattr(ml_data_change, "prepared_permit", lambda record: record)
     original = {"permits": 100, "buildings": 200}
     marker = Marker()
+    as_of = date(2026, 12, 11)  # train < April, validate April-June, test July-September
+    records = [
+        eligible_record(f"LP-{number}", "2025-06-01", "COMMISSION" if number < 10 else "STAFF")
+        for number in range(500)
+    ]
+    records.append(eligible_record("LP-FUTURE", "2026-08-01", "COMMISSION"))
 
-    changed, reason = ml_data_change.probe(marker, original)
-    assert changed is False
-    assert "baseline" in reason
-    assert marker.data["sources"] == original
-    assert marker.uploads[0]["if_generation_match"] == 0
+    ready, reason, permits, commission = ml_data_change.probe(marker, original, records, as_of)
+    assert ready is True
+    assert (permits, commission) == (500, 10)
+    assert "retraining enabled" in reason
+    assert marker.data is None
 
-    changed, reason = ml_data_change.probe(marker, original)
-    assert changed is False
-    assert "unchanged" in reason
-    assert len(marker.uploads) == 1
+    ready, _, permits, commission = ml_data_change.probe(marker, original, records[:-2], as_of)
+    assert ready is False
+    assert (permits, commission) == (499, 10)
 
-    changed, reason = ml_data_change.probe(marker, {"permits": 101, "buildings": 200})
-    assert changed is True
-    assert "changed" in reason
-    assert len(marker.uploads) == 1
+    records[9]["review_type"] = "STAFF"
+    ready, _, permits, commission = ml_data_change.probe(marker, original, records, as_of)
+    assert ready is False
+    assert (permits, commission) == (500, 9)
 
-    ml_data_change.write_marker(marker, {"permits": 101, "buildings": 200}, "run-123")
+    ml_data_change.write_marker(marker, original, "run-123", date(2026, 4, 1))
     assert marker.data["run_id"] == "run-123"
-    assert ml_data_change.probe(marker, {"permits": 101, "buildings": 200})[0] is False
+    assert marker.data["train_end"] == "2026-04-01"
+    assert ml_data_change.probe(marker, original, records, as_of)[0] is False
+
+
+def test_2026_training_data_becomes_eligible_in_later_window(monkeypatch):
+    monkeypatch.setattr(ml_data_change, "prepared_permit", lambda record: record)
+    records = [eligible_record("LP-2026", "2026-02-01")]
+    assert ml_data_change.count_new_eligible(records, date(2024, 1, 1), date(2026, 12, 11)) == (1, 0)
 
 
 def test_missing_or_mismatched_socrata_metadata_fails_closed():
@@ -71,4 +98,4 @@ def test_missing_or_mismatched_socrata_metadata_fails_closed():
 def test_corrupt_marker_stops_before_training():
     marker = Marker({"sources": {"permits": 100}})
     with pytest.raises(ValueError, match="Expected permit and building"):
-        ml_data_change.probe(marker, {"permits": 100, "buildings": 200})
+        ml_data_change.probe(marker, {"permits": 100, "buildings": 200}, [], date(2026, 12, 11))

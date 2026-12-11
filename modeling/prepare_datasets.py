@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import json
 import os
 import re
@@ -16,6 +17,7 @@ from data.preparation.modeling_policy import SplitDates
 
 from .dataset_manifest import sha256_file
 from .dataset_preparation_config import DEFAULT_CONFIG, load_dataset_preparation_config
+from .retraining_schedule import rolling_splits
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +59,7 @@ def prepare_datasets(
     *,
     config_path: Path = DEFAULT_CONFIG,
     prepared_permits: Path = PREPARED,
+    as_of_date: date | None = None,
 ) -> Path:
     """Write deterministic dataset CSVs and their manifest to an output directory."""
     output_dir = Path(output_dir)
@@ -64,7 +67,7 @@ def prepare_datasets(
 
     config = load_dataset_preparation_config(config_path)
     outputs = {split: output_dir / filename for split, filename in config.output_filenames.items()}
-    splits = SplitDates(
+    splits = rolling_splits(as_of_date) if as_of_date else SplitDates(
         train_start=config.train_start,
         validation_start=config.validation_start,
         test_start=config.test_start,
@@ -86,7 +89,15 @@ def prepare_datasets(
         },
         "dataset_preparation": {
             "config_path": relative_to_root(config_path),
-            "resolved_config": config.to_dict(),
+            "resolved_config": {
+                **config.to_dict(),
+                "splits": {
+                    "train_start": splits.train_start.isoformat(),
+                    "validation_start": splits.validation_start.isoformat(),
+                    "test_start": splits.test_start.isoformat(),
+                    "test_end": splits.test_end.isoformat(),
+                },
+            },
             "builder": "data.preparation.build_model_dataset.build_model_datasets",
         },
         "outputs": {},
@@ -110,13 +121,14 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--as-of-date", type=date.fromisoformat)
     return parser.parse_args()
 
 
 def main() -> None:
     """Prepare datasets from the currently checked-out prepared DVC input."""
     args = arguments()
-    manifest = prepare_datasets(args.output_dir, config_path=args.config)
+    manifest = prepare_datasets(args.output_dir, config_path=args.config, as_of_date=args.as_of_date)
     print(f"Dataset manifest: {manifest}")
 
 

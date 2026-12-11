@@ -1,6 +1,7 @@
 """Tests for deterministic dataset preparation and manifests."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -66,3 +67,33 @@ def test_git_commit_falls_back_when_git_is_unavailable(monkeypatch):
 
     monkeypatch.delenv("GIT_COMMIT")
     assert git_commit() == "UNKNOWN"
+
+
+def test_monthly_manifest_trains_on_recent_labeled_permits(tmp_path: Path):
+    prepared = tmp_path / "prepared_permits.csv"
+    write_prepared_permits(prepared)
+    frame = pd.read_csv(prepared)
+    dates = [
+        ("LP-2026-TRAIN", "2026-02-01"),
+        ("LP-2026-VALID", "2026-05-01"),
+        ("LP-2026-TEST", "2026-08-01"),
+    ]
+    for docket, received in dates:
+        row = frame.iloc[0].copy()
+        row["docket"] = docket
+        row["received_date_parsed"] = received
+        row["issue_date_parsed"] = received
+        frame.loc[len(frame)] = row
+    frame.to_csv(prepared, index=False)
+
+    manifest_path = prepare_datasets(tmp_path / "rolling", prepared_permits=prepared, as_of_date=date(2026, 12, 11))
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest["dataset_preparation"]["resolved_config"]["splits"] == {
+        "train_start": "2019-01-01",
+        "validation_start": "2026-04-01",
+        "test_start": "2026-07-01",
+        "test_end": "2026-10-01",
+    }
+    assert "LP-2026-TRAIN" in pd.read_csv(tmp_path / "rolling/train.csv")["audit_docket"].tolist()
+    assert "LP-2026-VALID" in pd.read_csv(tmp_path / "rolling/validation.csv")["audit_docket"].tolist()
+    assert "LP-2026-TEST" in pd.read_csv(tmp_path / "rolling/test.csv")["audit_docket"].tolist()
