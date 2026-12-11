@@ -50,6 +50,9 @@ export PIPELINE_ROOT="$GCS_PIPELINE_ROOT"
 # Preparation inputs and output prefix.
 export GIT_COMMIT="$SOURCE_COMMIT"
 
+echo "Checking ML identity can read the training bucket..."
+gcloud storage buckets describe "$GCS_DATA_BUCKET" --format='value(name)' >/dev/null
+
 echo "Running local modeling tests..."
 
 uv run --project modeling --locked \

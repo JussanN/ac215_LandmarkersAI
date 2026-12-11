@@ -92,8 +92,9 @@ def prepare_data(
     prepared_prefix = prepared_output_uri.rstrip("/")
     upload_file(f"{prepared_prefix}/lpc_permits.csv", permits)
     upload_file(f"{prepared_prefix}/lpc_buildings.csv", buildings)
-    prepared_permits_output.write_text(f"{prepared_prefix}/lpc_permits.csv\n")
-    prepared_buildings_output.write_text(f"{prepared_prefix}/lpc_buildings.csv\n")
+    # KFP passes OutputPath(str) contents literally to the next component.
+    prepared_permits_output.write_text(f"{prepared_prefix}/lpc_permits.csv")
+    prepared_buildings_output.write_text(f"{prepared_prefix}/lpc_buildings.csv")
 
 
 def process_data(
@@ -131,7 +132,7 @@ def process_data(
 
     load_dataset_manifest(output_dir / "dataset_manifest.json")
     upload_directory(output_dir, dataset_uri)
-    dataset_uri_output.write_text(dataset_uri.rstrip("/") + "/\n")
+    dataset_uri_output.write_text(dataset_uri.rstrip("/") + "/")
     print(f"Published immutable training dataset: {dataset_uri}")
 
 

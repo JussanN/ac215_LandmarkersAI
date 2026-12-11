@@ -108,7 +108,7 @@ def download_object(uri: str, destination: Path) -> None:
 
 def dataset_object_uri(dataset_uri: str, object_name: str) -> str:
     """Join a dataset prefix and object name without introducing double slashes."""
-    return f"{dataset_uri.rstrip('/')}/{object_name.lstrip('/')}"
+    return f"{dataset_uri.strip().rstrip('/')}/{object_name.lstrip('/')}"
 
 
 def upload_directory(directory: Path, prefix_uri: str) -> None:
