@@ -24,7 +24,7 @@ repos:
         args: ['--maxkb=2500']
       - id: check-json
         name: Check JSON syntax
-        exclude: ^(artifacts/.*|proposal_examples/.*)$
+        exclude: ^artifacts/.*$
       - id: check-merge-conflict
         name: Check for merge conflicts
       - id: detect-private-key

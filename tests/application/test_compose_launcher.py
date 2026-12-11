@@ -84,7 +84,7 @@ class ComposeLauncherTests(unittest.TestCase):
         fixture.write_text("{}", encoding="utf-8")
         response = self.launch("up", "-d", LANDMARKERS_ADC_FILE=fixture.name, M4_ADC_FILE="unused")
         self.assertEqual(response.returncode, 0, response.stderr)
-        self.assertEqual((self.work / "mount").read_text(), str(fixture))
+        self.assertEqual((self.work / "mount").read_text(), str(fixture.resolve()))
         self.assertEqual(self.docker_args()[-3:], ["up", "--build", "--wait"])
         self.assertEqual(
             (self.work / "python.args").read_text().splitlines(), ["scripts/ms4-desk/classifier_schema.py", "--refresh"]

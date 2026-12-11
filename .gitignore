@@ -30,6 +30,9 @@ __pycache__/
 /deployment/k8s/gke-generated/
 # Ignore pytest's cached local test state.
 .pytest_cache/
+# Ignore generated Python coverage databases.
+.coverage
+.coverage.*
 # Keep development virtual environments out of source control.
 .venv/
 
