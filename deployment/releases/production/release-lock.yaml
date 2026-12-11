@@ -14,8 +14,8 @@ target:
   certificate_map: landmarkersai-com-map
   hostname: landmarkersai.com
 vertex:
-  endpoint: projects/apcomp-215-508000/locations/us-central1/endpoints/5100498651566833664
-  deployed_model_id: "777032014174879744"
+  endpoint: projects/apcomp-215-508000/locations/us-central1/endpoints/4739999575144660992
+  deployed_model_id: "5716988224191070208"
   traffic_percent: 100
   registered_model_id: "4633984663994499072"
   model_version: "1"
