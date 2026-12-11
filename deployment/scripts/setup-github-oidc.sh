@@ -93,6 +93,8 @@ gcloud artifacts repositories add-iam-policy-binding "$gke_registry" \
   --condition=None --quiet >/dev/null
 gcloud storage buckets add-iam-policy-binding "gs://$gke_bucket" \
   --member="$ml_member" --role=roles/storage.objectAdmin --quiet >/dev/null
+gcloud storage buckets add-iam-policy-binding "gs://$gke_bucket" \
+  --member="$ml_member" --role=roles/storage.bucketViewer --quiet >/dev/null
 gcloud projects add-iam-policy-binding "$gke_project" \
   --member="$ml_member" --role=roles/aiplatform.user --condition=None --quiet >/dev/null
 gcloud iam service-accounts add-iam-policy-binding "ml-workflow@$gke_project.iam.gserviceaccount.com" \
