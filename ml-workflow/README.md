@@ -15,22 +15,32 @@ The combined pipeline has three stages:
 
 ### Automated retraining and gate
 
-`.github/workflows/ml-automation.yaml` runs on ML/data code pushes to `main`
-and by manual dispatch from `main`; there is no daily schedule. A lightweight
-check reads the NYC LPC permit and building datasets' `rowsUpdatedAt` values
-and compares them with `gs://landmarkersai/ml-automation/last-processed-source.json`.
-On the first run, it records the current versions as a baseline and skips
-training. An unchanged snapshot also skips the workflow's App CI, Model CI,
-and Vertex jobs; a missing or invalid source response fails before training.
-After a changed snapshot completes the Vertex pipeline and downloads its run
-evidence, the marker records the versions processed. Code-only changes do not
-retrain the model. With no schedule, dispatch the workflow from `main` when
-new NYC source data is expected. Each training run uses a unique
+`.github/workflows/ml-automation.yaml` checks on the first day of each month
+and by manual dispatch from `main`. It downloads the current NYC LPC permits,
+applies the same labeling and eligibility rules as dataset preparation, and
+counts eligible training permits received since the last promoted model's
+training cutoff. At least 500 new permits, including 10 Commission cases, are
+required. A missing or legacy marker uses the current model's 2024-01-01
+training cutoff, so the first run can train on eligible later records. An
+insufficient batch skips App CI, Model CI, and Vertex. A missing or invalid
+source response fails before training. The marker advances only after model
+promotion and dispatch of the app deployment workflow, allowing failed
+training or promotion to be retried. Each training run uses a unique
 `github-<run number>-<attempt>` ID for the trainer archive,
 dataset, model bundle, and pipeline evidence. Its pipeline job record links the
 source commit, dataset manifest, and model output. The run's metrics and gate
 result are retained as a GitHub Actions artifact under
 `docs/evidence/milestone5/ml-runs/<run ID>/`.
+
+The monthly pipeline trains on permits received before the two most recently
+completed calendar quarters. It uses the earlier of those quarters for
+validation and the later for development testing. A permit must have an
+approved label and a decision before its split cutoff. For example, a run in
+December 2026 trains on eligible permits received before April 2026,
+validates on April–June, and evaluates on July–September. The checked-in
+static split configuration remains available for reproducing the original
+prototype; the automation writes its resolved rolling dates into each run's
+dataset manifest.
 
 Run `bash deployment/scripts/setup-github-oidc.sh` as a project administrator,
 then set the printed repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and

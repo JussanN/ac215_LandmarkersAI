@@ -103,6 +103,7 @@ def process_data(
     dataset_uri: str,
     output_dir: Path,
     dataset_uri_output: Path,
+    as_of_date: str = "",
 ) -> None:
     """Create, validate, and publish one immutable temporal dataset version."""
     dataset_uri_output.parent.mkdir(parents=True, exist_ok=True)
@@ -113,8 +114,11 @@ def process_data(
     download_gcs_file(prepared_buildings_uri, prepared_dir / "lpc_buildings.csv")
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    command = [sys.executable, "-m", "modeling.prepare_datasets", "--output-dir", str(output_dir)]
+    if as_of_date:
+        command.extend(["--as-of-date", as_of_date])
     run_command(
-        [sys.executable, "-m", "modeling.prepare_datasets", "--output-dir", str(output_dir)],
+        command,
         repository_root,
     )
     modeling_dir = repository_root / "data" / "datasets" / "modeling"
@@ -359,6 +363,7 @@ def main() -> None:
     process_parser.add_argument("--dataset-uri", required=True)
     process_parser.add_argument("--output-dir", required=True, type=Path)
     process_parser.add_argument("--dataset-uri-output", required=True, type=Path)
+    process_parser.add_argument("--as-of-date", default="")
 
     train_parser = subcommands.add_parser("train")
     train_parser.add_argument(
@@ -412,6 +417,7 @@ def main() -> None:
             dataset_uri=args.dataset_uri,
             output_dir=args.output_dir,
             dataset_uri_output=args.dataset_uri_output,
+            as_of_date=args.as_of_date,
         )
 
     elif args.command == "preprocess":
