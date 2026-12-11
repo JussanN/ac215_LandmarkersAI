@@ -85,6 +85,7 @@ jobs:
           docker run --rm \
             -v "$PWD/data:/app/data:ro" \
             -v "$PWD/artifacts:/app/artifacts:ro" \
+            -v "$PWD/ml-workflow:/app/ml-workflow:ro" \
             -v "$PWD/modeling/tests:/app/modeling/tests:ro" \
             landmarkers-model-deploy:${{ github.sha }} \
             uv run --project modeling --locked python -m pytest modeling/tests -q
