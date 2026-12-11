@@ -64,8 +64,12 @@ jobs:
       - name: Validate frontend ESLint
         if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
         run: |
-          npx --yes eslint@8 services/ui/app.js \
-            --config services/ui/.eslintrc.json
+          npx --yes eslint@8 \
+            services/research_desk/ui/common.js \
+            services/research_desk/ui/main.js \
+            services/research_desk/ui/chat.js \
+            services/research_desk/ui/precedents.js \
+            --config services/research_desk/.eslintrc.json
 
       - name: Show any formatter changes and fail
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
@@ -118,6 +122,11 @@ jobs:
   research-desk-tests:
     name: Research Desk Tests
     runs-on: ubuntu-latest
+    outputs:
+      backend_result: ${{ steps.desk_backend.outcome }}
+      frontend_result: ${{ steps.desk_frontend.outcome }}
+      backend_coverage: ${{ steps.desk_coverage.outputs.backend }}
+      frontend_coverage: ${{ steps.desk_coverage.outputs.frontend }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -137,15 +146,62 @@ jobs:
         run: python -m pip install uv==0.13.9
 
       - name: Run offline Research Desk tests with live SDK installed
+        id: desk_backend
         run: >-
           uv run --project services/research_desk --locked --extra live
           --with pytest --with pytest-cov python -m pytest services/research_desk/tests -q
-          --cov=services.research_desk --cov-report=term-missing --cov-fail-under=70
+          --cov=services.research_desk --cov-report=term-missing
+          --cov-report=json:docs/evidence/milestone5/research-desk-backend-coverage-ci.json
+          --cov-fail-under=70
+
+      - name: Set up Node.js for active frontend coverage
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test and measure Research Desk JavaScript
+        id: desk_frontend
+        run: |
+          npm ci --prefix services/research_desk
+          npm run test:ui --prefix services/research_desk
+          cp services/research_desk/coverage/coverage-summary.json docs/evidence/milestone5/frontend-coverage-ci.json
+
+      - name: Retain frontend coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-frontend-coverage
+          path: docs/evidence/milestone5/frontend-coverage-ci.json
+          if-no-files-found: warn
+
+      - name: Record Research Desk coverage
+        id: desk_coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          reports = {
+              'backend': (Path('docs/evidence/milestone5/research-desk-backend-coverage-ci.json'), lambda report: report['totals']['percent_covered']),
+              'frontend': (Path('docs/evidence/milestone5/frontend-coverage-ci.json'), lambda report: report['total']['lines']['pct']),
+          }
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for name, (path, percentage) in reports.items():
+                  value = f'{percentage(json.loads(path.read_text())):.2f}%' if path.exists() else 'N/A'
+                  print(f'{name}={value}', file=output)
+          PY
 
   # Build the four production app images and run backend tests without cloud credentials.
   build-and-test:
     name: App Images and Backend Tests
     runs-on: ubuntu-latest
+    outputs:
+      image_result: ${{ steps.research_desk_image_tests.outcome }}
+      resolver_coverage: ${{ steps.property_resolver_tests.outputs.coverage }}
+      rag_coverage: ${{ steps.rag_tests.outputs.coverage }}
+      orchestrator_coverage: ${{ steps.orchestrator_tests.outputs.coverage }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -473,17 +529,31 @@ jobs:
           fi
 
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
-          ## 🧪 LandmarkersAI CI Pipeline Summary
+          ## 🧪 LandmarkersAI App CI
 
-          | Category | Status |
-          | :--- | :---: |
-          | **Lint and Format** | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || needs.lint-and-format.result == 'skipped' && '⏭️ Skipped' || needs.lint-and-format.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | **Application Tests** | ${{ needs.application-tests.result == 'success' && '✅ Passed' || needs.application-tests.result == 'skipped' && '⏭️ Skipped' || needs.application-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | **Research Desk Tests** | ${{ needs.research-desk-tests.result == 'success' && '✅ Passed' || needs.research-desk-tests.result == 'skipped' && '⏭️ Skipped' || needs.research-desk-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | **App Images and Backend Tests** | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
-          | **Offline Release Inputs** | ${{ needs.release-inputs.result == 'success' && '✅ Passed' || needs.release-inputs.result == 'skipped' && '⏭️ Skipped' || needs.release-inputs.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Area | Tests and checks | Result |
+          | :--- | :--- | :---: |
+          | App contracts | Cross-service contracts and Compose wiring | ${{ needs.application-tests.result == 'success' && '✅ Passed' || needs.application-tests.result == 'skipped' && '⏭️ Skipped' || needs.application-tests.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Backend services | Property Resolver, RAG, and Orchestrator unit, integration, and system tests | ${{ needs.build-and-test.result == 'success' && '✅ Passed' || needs.build-and-test.result == 'skipped' && '⏭️ Skipped' || needs.build-and-test.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Research Desk backend | Python tests | ${{ needs.research-desk-tests.outputs.backend_result == 'success' && '✅ Passed' || needs.research-desk-tests.outputs.backend_result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+          | Research Desk frontend | JavaScript flow tests | ${{ needs.research-desk-tests.outputs.frontend_result == 'success' && '✅ Passed' || needs.research-desk-tests.outputs.frontend_result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+          | Research Desk image | Production image tests | ${{ needs.build-and-test.outputs.image_result == 'success' && '✅ Passed' || needs.build-and-test.outputs.image_result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+          | Release inputs | Offline release validation | ${{ needs.release-inputs.result == 'success' && '✅ Passed' || needs.release-inputs.result == 'skipped' && '⏭️ Skipped' || needs.release-inputs.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
+          | Lint and format | Python and frontend checks | ${{ needs.lint-and-format.result == 'success' && '✅ Passed' || needs.lint-and-format.result == 'skipped' && '⏭️ Skipped' || needs.lint-and-format.result == 'cancelled' && '⚪ Cancelled' || '❌ Failed' }} |
 
-          **Overall Status:** $([ "$STATUS" = "success" ] && echo "✅ All Checks Passed" || echo "❌ Some Checks Failed")
+          ### Coverage in this run
+
+          | Area | Line coverage | Minimum |
+          | :--- | ---: | ---: |
+          | Property Resolver | ${{ needs.build-and-test.outputs.resolver_coverage && needs.build-and-test.outputs.resolver_coverage != 'N/A' && format('{0}%', needs.build-and-test.outputs.resolver_coverage) || 'N/A' }} | 70% |
+          | RAG | ${{ needs.build-and-test.outputs.rag_coverage && needs.build-and-test.outputs.rag_coverage != 'N/A' && format('{0}%', needs.build-and-test.outputs.rag_coverage) || 'N/A' }} | 70% |
+          | Orchestrator | ${{ needs.build-and-test.outputs.orchestrator_coverage && needs.build-and-test.outputs.orchestrator_coverage != 'N/A' && format('{0}%', needs.build-and-test.outputs.orchestrator_coverage) || 'N/A' }} | 70% |
+          | Research Desk backend | ${{ needs.research-desk-tests.outputs.backend_coverage || 'N/A' }} | 70% |
+          | Research Desk frontend | ${{ needs.research-desk-tests.outputs.frontend_coverage || 'N/A' }} | 70% |
+
+          **App CI status:** $([ "$STATUS" = "success" ] && echo "✅ Passed" || echo "❌ Failed")
+
+          Data science pipeline and model deployment checks run in the separate **Model CI** workflow. A release requires both workflows to pass.
           EOF
 
           if [ "$STATUS" != "success" ]; then

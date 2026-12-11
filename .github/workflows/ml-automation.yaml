@@ -10,8 +10,6 @@ on:
       - model-deploy/**
       - scripts/check_ml_promotion.py
       - .github/workflows/ml-automation.yaml
-  schedule:
-    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,17 +21,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  data-check:
+    name: Check LPC source data before retraining
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.data.outputs.changed }}
+      permits: ${{ steps.data.outputs.permits }}
+      buildings: ${{ steps.data.outputs.buildings }}
+    steps:
+      - name: Require main and check out the source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify main source
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Authenticate read and write access to the data marker
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_ML_AUTOMATION_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install lightweight GCS client
+        run: python -m pip install google-cloud-storage==3.17.1
+      - name: Compare NYC LPC source versions
+        id: data
+        run: >-
+          python scripts/ml_data_change.py probe
+          --state-uri gs://landmarkersai/ml-automation/last-processed-source.json
+
   app-ci:
     name: App CI before retraining
+    needs: data-check
+    if: needs['data-check'].outputs.changed == 'true'
     uses: ./.github/workflows/ci.yaml
 
   model-ci:
     name: Model CI before retraining
+    needs: data-check
+    if: needs['data-check'].outputs.changed == 'true'
     uses: ./.github/workflows/model-ci.yaml
 
   train-and-gate:
     name: Run Vertex pipeline and gate new model
-    needs: [app-ci, model-ci]
+    needs: [data-check, app-ci, model-ci]
     runs-on: ubuntu-latest
     timeout-minutes: 240
     outputs:
@@ -103,6 +141,17 @@ jobs:
           gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/run_metadata.json" "${ML_EVIDENCE_DIR}/run_metadata.json"
           gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/evaluation_summary.json" "${ML_EVIDENCE_DIR}/evaluation_summary.json"
           gcloud storage cp "${GCS_DATA_BUCKET}/models/runs/${RUN_ID}/model/feature_schema.json" "${ML_EVIDENCE_DIR}/feature_schema.json"
+
+      - name: Record the source version processed by Vertex
+        env:
+          PERMIT_VERSION: ${{ needs['data-check'].outputs.permits }}
+          BUILDING_VERSION: ${{ needs['data-check'].outputs.buildings }}
+        run: >-
+          python scripts/ml_data_change.py record
+          --state-uri gs://landmarkersai/ml-automation/last-processed-source.json
+          --permits "$PERMIT_VERSION"
+          --buildings "$BUILDING_VERSION"
+          --run-id "$RUN_ID"
 
       - name: Require a new model to meet performance thresholds
         run: |

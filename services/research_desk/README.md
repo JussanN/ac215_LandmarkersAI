@@ -4,7 +4,7 @@ The Research Desk serves the proposal form and linked chat. Its Python API sends
 
 ## Start and stop the UI
 
-Run these commands from the **repository root** in WSL, Linux, or Windows Git Bash. First-time setup requires Docker with Compose v2, Python 3, the Google Cloud CLI, and an authorized Google account with application default credentials. [Team setup and troubleshooting](../../docs/milestone4/research-desk/TEAM_RUN.md)
+Run these commands from the **repository root** in WSL, Linux, or Windows Git Bash. First-time setup requires Docker with Compose v2, Python 3.12, the Google Cloud CLI, and an authorized Google account with application default credentials. See the root [setup and recovery guide](../../README.md).
 
 ```bash
 bash scripts/m4-compose.sh up -d

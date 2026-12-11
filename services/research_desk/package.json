@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "test:ui": "c8 --all --include='ui/common.js' --include='ui/main.js' --include='ui/chat.js' --include='ui/precedents.js' --reporter=text --reporter=json-summary --check-coverage --lines=70 node --test ui-tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "c8": "^10.1.3",
+    "jsdom": "^26.1.0"
+  }
+}

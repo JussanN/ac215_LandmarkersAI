@@ -27,6 +27,9 @@ jobs:
   data-and-training-tests:
     name: Data and Training Unit Tests
     runs-on: ubuntu-latest
+    outputs:
+      ingestion_result: ${{ steps.ingestion_tests.outcome }}
+      preparation_result: ${{ steps.preparation_tests.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,13 +41,73 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install uv==0.13.9
       - name: Ingestion unit tests
+        id: ingestion_tests
         run: uv run --project data/ingestion --locked python -m pytest data/ingestion/tests -q
       - name: Preparation unit tests
+        id: preparation_tests
         run: uv run --project data/preparation --locked python -m pytest data/preparation/tests -q
+
+  pipeline-coverage:
+    name: Data Science Pipeline Coverage
+    runs-on: ubuntu-latest
+    outputs:
+      ingestion_coverage: ${{ steps.pipeline_values.outputs.ingestion }}
+      preparation_coverage: ${{ steps.pipeline_values.outputs.preparation }}
+      modeling_coverage: ${{ steps.pipeline_values.outputs.modeling }}
+      workflow_coverage: ${{ steps.pipeline_values.outputs.ml_workflow }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.9
+      - name: Measure four Python scopes and require 70% each
+        run: |
+          uv run --project modeling --locked python -m pytest -q \
+            data/ingestion/tests data/preparation/tests modeling/tests ml-workflow/tests tests/coverage \
+            --cov=data/ingestion --cov=data/preparation --cov=modeling --cov=ml-workflow \
+            --cov-config=.coveragerc.pipeline \
+            --cov-report=json:docs/evidence/milestone5/pipeline-coverage-raw-ci.json \
+            --cov-report=term-missing
+          python scripts/check_pipeline_coverage.py \
+            --coverage docs/evidence/milestone5/pipeline-coverage-raw-ci.json \
+            --output docs/evidence/milestone5/pipeline-coverage-ci.json
+      - name: Retain pipeline coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-pipeline-coverage
+          path: docs/evidence/milestone5/pipeline-coverage-*-ci.json
+          if-no-files-found: warn
+      - name: Record pipeline coverage
+        id: pipeline_values
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path('docs/evidence/milestone5/pipeline-coverage-ci.json')
+          scopes = json.loads(path.read_text())['scopes'] if path.exists() else {}
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for name in ('ingestion', 'preparation', 'modeling', 'ml_workflow'):
+                  value = f"{scopes[name]['line_coverage_percent']:.2f}%" if name in scopes else 'N/A'
+                  print(f'{name}={value}', file=output)
+          PY
 
   model-image-and-tests:
     name: Model Image and Tests
     runs-on: ubuntu-latest
+    outputs:
+      deployment_coverage: ${{ steps.model_deploy_tests.outputs.coverage }}
+      deployment_result: ${{ steps.model_deploy_tests.outcome }}
+      image_modeling_result: ${{ steps.image_modeling_tests.outcome }}
+      system_result: ${{ steps.model_system_tests.outcome }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -67,6 +130,7 @@ jobs:
         run: docker build -f model-deploy/Dockerfile -t landmarkers-model-deploy:${{ github.sha }} .
 
       - name: Model deployment unit and integration tests
+        id: model_deploy_tests
         run: |
           docker run --rm \
             -v "$PWD/tests/model-deploy:/app/tests/model-deploy:ro" \
@@ -78,9 +142,13 @@ jobs:
               tests/model-deploy/unit tests/model-deploy/integration -q \
               --cov=model-deploy \
               --cov-report=term-missing \
-              --cov-fail-under=70
+              --cov-fail-under=70 \
+            2>&1 | tee /tmp/model-deploy-coverage.txt
+          coverage=$(awk '/^TOTAL[[:space:]]/ { value=$NF } END { print value }' /tmp/model-deploy-coverage.txt)
+          echo "coverage=${coverage:-N/A}" >> "$GITHUB_OUTPUT"
 
       - name: Modeling unit tests in model image
+        id: image_modeling_tests
         run: |
           docker run --rm \
             -v "$PWD/data:/app/data:ro" \
@@ -91,6 +159,47 @@ jobs:
             uv run --project modeling --locked python -m pytest modeling/tests -q
 
       - name: Model deployment container system test
+        id: model_system_tests
         env:
           MODEL_DEPLOY_IMAGE: landmarkers-model-deploy:${{ github.sha }}
         run: python -m unittest discover -s tests/model-deploy/system -p 'test_*.py' -v
+
+  model-summary:
+    name: Model CI Summary
+    runs-on: ubuntu-latest
+    needs: [data-and-training-tests, pipeline-coverage, model-image-and-tests]
+    if: always()
+    steps:
+      - name: Summarize model checks
+        env:
+          DATA_RESULT: ${{ needs.data-and-training-tests.result }}
+          PIPELINE_RESULT: ${{ needs.pipeline-coverage.result }}
+          MODEL_RESULT: ${{ needs.model-image-and-tests.result }}
+        run: |
+          cat << EOF >> "$GITHUB_STEP_SUMMARY"
+          ## 🧪 LandmarkersAI Model CI
+
+          | Area | Tests and checks | Result |
+          | :--- | :--- | :---: |
+          | Data and training | Ingestion and preparation unit tests | ${{ needs.data-and-training-tests.result == 'success' && '✅ Passed' || needs.data-and-training-tests.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+          | Data science pipeline | Ingestion, preparation, modeling, and ML workflow tests; independent coverage gates | ${{ needs.pipeline-coverage.result == 'success' && '✅ Passed' || needs.pipeline-coverage.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+          | Model deployment | Image build, deployment unit and integration tests, modeling tests in the image, and container system test | ${{ needs.model-image-and-tests.result == 'success' && '✅ Passed' || needs.model-image-and-tests.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |
+
+          ### Coverage in this run
+
+          | Area | Line coverage | Minimum |
+          | :--- | ---: | ---: |
+          | Ingestion | ${{ needs.pipeline-coverage.outputs.ingestion_coverage || 'N/A' }} | 70% |
+          | Preparation | ${{ needs.pipeline-coverage.outputs.preparation_coverage || 'N/A' }} | 70% |
+          | Modeling | ${{ needs.pipeline-coverage.outputs.modeling_coverage || 'N/A' }} | 70% |
+          | ML workflow | ${{ needs.pipeline-coverage.outputs.workflow_coverage || 'N/A' }} | 70% |
+          | Model deployment | ${{ needs.model-image-and-tests.outputs.deployment_coverage || 'N/A' }} | 70% |
+
+          **Model CI status:** $([ "$DATA_RESULT" = success ] && [ "$PIPELINE_RESULT" = success ] && [ "$MODEL_RESULT" = success ] && echo '✅ Passed' || echo '❌ Failed')
+
+          App contracts, backend services, Research Desk backend and frontend, release inputs, and linting run in the separate **App CI** workflow. A release requires both workflows to pass.
+          EOF
+
+          test "$DATA_RESULT" = success
+          test "$PIPELINE_RESULT" = success
+          test "$MODEL_RESULT" = success

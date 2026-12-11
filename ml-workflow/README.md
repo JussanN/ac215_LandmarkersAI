@@ -15,9 +15,18 @@ The combined pipeline has three stages:
 
 ### Automated retraining and gate
 
-`.github/workflows/ml-automation.yaml` runs on ML/data code pushes to `main`,
-daily at 09:17 UTC to pick up new published data, and by manual dispatch. Each
-run uses a unique `github-<run number>-<attempt>` ID for the trainer archive,
+`.github/workflows/ml-automation.yaml` runs on ML/data code pushes to `main`
+and by manual dispatch from `main`; there is no daily schedule. A lightweight
+check reads the NYC LPC permit and building datasets' `rowsUpdatedAt` values
+and compares them with `gs://landmarkersai/ml-automation/last-processed-source.json`.
+On the first run, it records the current versions as a baseline and skips
+training. An unchanged snapshot also skips the workflow's App CI, Model CI,
+and Vertex jobs; a missing or invalid source response fails before training.
+After a changed snapshot completes the Vertex pipeline and downloads its run
+evidence, the marker records the versions processed. Code-only changes do not
+retrain the model. With no schedule, dispatch the workflow from `main` when
+new NYC source data is expected. Each training run uses a unique
+`github-<run number>-<attempt>` ID for the trainer archive,
 dataset, model bundle, and pipeline evidence. Its pipeline job record links the
 source commit, dataset manifest, and model output. The run's metrics and gate
 result are retained as a GitHub Actions artifact under

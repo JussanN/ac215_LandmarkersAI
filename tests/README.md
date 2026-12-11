@@ -304,8 +304,8 @@ uv run --project services/rag_service pytest \
 ```
 
 The RAG coverage configuration targets the selected application
-modules used by the centralized test suite. `src/agent.py` is an older
-standalone example script and is outside the serving coverage scope.
+modules used by the centralized test suite. The old standalone
+`src/agent.py` example was removed during final cleanup.
 
 ### Research Desk
 
@@ -346,13 +346,13 @@ the following checks:
 
 - Docker image builds for all backend services.
 - Python linting and formatting checks using pre-commit.
-- Frontend linting using ESLint.
+- Active Research Desk frontend linting using ESLint, plus its JavaScript flow tests and c8 line-coverage gate.
 - Unit and integration test execution for each backend service.
 - Cross-service application contracts and Compose wiring tests.
 - System test execution against running services.
 - Application code coverage measurement and enforcement for Property
   Resolver, Orchestrator, RAG Service, Research Desk, and Model Deployment.
-- Ingestion and preparation unit tests and modeling unit tests in Model CI.
+- Ingestion and preparation unit tests, independent ingestion/preparation/modeling/ML workflow coverage gates, and modeling unit tests in Model CI.
 - Consolidated test results and coverage reporting.
 
 ### CI Execution Strategy
@@ -374,57 +374,19 @@ coverage cause the CI pipeline to fail.
 
 ### CI Test Results
 
-The CI pipeline is configured in `.github/workflows/ci.yaml`, which
-defines the GitHub Actions workflow for automated builds, linting,
-formatting, testing, and code coverage validation.
+The GitHub Actions **Summary** page has separate App CI and Model CI reports.
+App CI displays cross-service contracts, the four app images, backend and
+system tests, Research Desk backend and frontend tests, coverage, release
+inputs, and linting. Model CI displays data and training tests, the four
+independent pipeline coverage gates, and model image and system tests. A
+minimum 70% line-coverage gate applies to each measured scope. Both workflows
+must pass before the app release publishes images. A passing CI run verifies
+local image behavior; only a post-deployment check verifies a particular
+Vertex deployment.
 
-The GitHub Actions **Summary** page provides a consolidated report
-containing:
-
-- Docker build status.
-- Unit and integration test results for each backend service.
-- Application test results.
-- System test results for each backend service.
-- Application code coverage percentages for Property Resolver,
-  Orchestrator, RAG Service, and Model Deployment.
-- Coverage threshold compliance.
-- Overall CI pipeline status.
-
-A minimum coverage threshold of 70% is enforced for Property Resolver,
-Orchestrator, RAG Service, Research Desk, and Model Deployment over their configured
-application code scopes.
-
-Property Resolver, RAG Service, Orchestrator, and Research Desk image
-builds and tests share the **Build and Test** job and its results table.
-Model Deployment builds and tests in the **Model CI** workflow. Both
-workflows must pass before the app release can publish images.
-A passing CI run verifies local image behavior; only a passing
-post-deployment check verifies a particular Vertex deployment.
-
-To view detailed test results, navigate to the **Actions** tab in
-the GitHub repository, select a **CI Pipeline** workflow run, and
-click on the **Build and Test** job. Expand the individual steps
-to inspect the unit, integration, and system test results for the
-Property Resolver, RAG Service, Orchestrator, and Model Deployment, including
-individual test cases, execution logs, error messages, code coverage
-reports, and uncovered line numbers. Cross-service test results are in
-the **Application Tests** job.
-
-The Docker image builds, unit tests, integration tests, and system
-tests are consolidated into a single **Build and Test** job to avoid
-intermediate Docker image artifact storage and associated GitHub
-Actions storage quota limitations.
-
-To view detailed test results, navigate to the **Actions** tab in
-the GitHub repository, select a **CI Pipeline** workflow run, and
-click on the **Build and Test** job. Expand the individual steps
-to inspect the unit, integration, and system test results for the
-Property Resolver, RAG Service, and Orchestrator, including
-individual test cases, execution logs, error messages, code coverage
-reports, and uncovered line numbers. Additional test results can
-be inspected under the **Model Deployment Tests** and
-**Application Tests** jobs.
-
-Contributors should run their respective service tests locally before
-pushing changes to GitHub to identify issues early and avoid
-unnecessary CI failures.
+In **Actions**, open **CI Pipeline → Test Summary** for App CI and **Model CI →
+Model CI Summary** for the pipeline and model. Detailed logs are in **App
+Images and Backend Tests**, **Research Desk Tests**, **Application Tests**,
+and **Model Image and Tests**. The frontend and pipeline coverage JSON reports
+are retained as run artifacts. The four app images are built and tested in
+one job, avoiding intermediate image artifact storage.
