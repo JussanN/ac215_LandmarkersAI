@@ -42,6 +42,38 @@ jobs:
       - name: Preparation unit tests
         run: uv run --project data/preparation --locked python -m pytest data/preparation/tests -q
 
+  pipeline-coverage:
+    name: Data Science Pipeline Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.9
+      - name: Measure four Python scopes and require 70% each
+        run: |
+          uv run --project modeling --locked python -m pytest -q \
+            data/ingestion/tests data/preparation/tests modeling/tests ml-workflow/tests tests/coverage \
+            --cov=data/ingestion --cov=data/preparation --cov=modeling --cov=ml-workflow \
+            --cov-config=.coveragerc.pipeline \
+            --cov-report=json:docs/evidence/milestone5/pipeline-coverage-raw-ci.json \
+            --cov-report=term-missing
+          python scripts/check_pipeline_coverage.py \
+            --coverage docs/evidence/milestone5/pipeline-coverage-raw-ci.json \
+            --output docs/evidence/milestone5/pipeline-coverage-ci.json
+      - name: Retain pipeline coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-pipeline-coverage
+          path: docs/evidence/milestone5/pipeline-coverage-*-ci.json
+          if-no-files-found: warn
+
   model-image-and-tests:
     name: Model Image and Tests
     runs-on: ubuntu-latest

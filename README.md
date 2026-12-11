@@ -66,6 +66,23 @@ For more detail, see the component documentation:
 - [Research Desk](services/research_desk/README.md)
 
 
+### Active frontend and data-science coverage
+
+The active frontend scope is `services/research_desk/ui/{common,main,chat,precedents}.js`. It excludes the retired `services/ui/`, the browser-only diagnostic `door-check.js`, the historical example page `precedent-example.js`, HTML/CSS, generated files, and dependencies. Run `npm ci --prefix services/research_desk` and `npm run test:ui --prefix services/research_desk`. The Node test runner uses jsdom and c8 and requires at least 70% line coverage.
+
+The four Python scopes are `data/ingestion/`, `data/preparation/`, `modeling/`, and `ml-workflow/`. Only test files, package initializers, generated files, and external dependencies are excluded. Run:
+
+```bash
+uv run --project modeling --locked python -m pytest -q data/ingestion/tests data/preparation/tests modeling/tests ml-workflow/tests tests/coverage \
+  --cov=data/ingestion --cov=data/preparation --cov=modeling --cov=ml-workflow \
+  --cov-config=.coveragerc.pipeline --cov-report=json:docs/evidence/milestone5/pipeline-coverage-raw.json
+python scripts/check_pipeline_coverage.py \
+  --coverage docs/evidence/milestone5/pipeline-coverage-raw.json \
+  --output docs/evidence/milestone5/pipeline-coverage.json
+```
+
+The Python gate requires 70% independently in each scope. See [Milestone 5 coverage evidence](docs/evidence/milestone5/README.md) for measured lines and remaining gaps.
+
 ### Evidence
 
 See [Milestone 4 evidence](docs/milestone4_deck.pdf) for User Flow, Solution Architecture, Technical Architecture and API contracts.

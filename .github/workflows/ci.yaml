@@ -142,6 +142,25 @@ jobs:
           --with pytest --with pytest-cov python -m pytest services/research_desk/tests -q
           --cov=services.research_desk --cov-report=term-missing --cov-fail-under=70
 
+      - name: Set up Node.js for active frontend coverage
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test and measure Research Desk JavaScript
+        run: |
+          npm ci --prefix services/research_desk
+          npm run test:ui --prefix services/research_desk
+          cp services/research_desk/coverage/coverage-summary.json docs/evidence/milestone5/frontend-coverage-ci.json
+
+      - name: Retain frontend coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone5-frontend-coverage
+          path: docs/evidence/milestone5/frontend-coverage-ci.json
+          if-no-files-found: warn
+
   # Build the four production app images and run backend tests without cloud credentials.
   build-and-test:
     name: App Images and Backend Tests

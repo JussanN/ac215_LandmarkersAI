@@ -89,3 +89,8 @@ model-deploy/config.env
 
 # Short-lived Google GitHub Actions workload identity credential configurations.
 gha-creds-*.json
+
+# Research Desk JavaScript test dependencies and generated coverage.
+/services/research_desk/node_modules/
+/services/research_desk/coverage/
+/services/research_desk/.nyc_output/

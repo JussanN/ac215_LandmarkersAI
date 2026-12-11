@@ -1,0 +1,133 @@
+{
+  "minimum_line_coverage_percent": 70,
+  "scopes": {
+    "ingestion": {
+      "covered_lines": 117,
+      "missed_lines": 20,
+      "line_coverage_percent": 85.4,
+      "largest_missed_functions": [
+        {
+          "file": "data/ingestion/ingest_lpc_rules.py",
+          "function": "download_rules",
+          "missed_lines": 12
+        },
+        {
+          "file": "data/ingestion/ingest_lpc_rules.py",
+          "function": "main",
+          "missed_lines": 3
+        },
+        {
+          "file": "data/ingestion/run_ingestion.py",
+          "function": "main",
+          "missed_lines": 2
+        },
+        {
+          "file": "data/ingestion/socrata_client.py",
+          "function": "fetch_dataset",
+          "missed_lines": 1
+        }
+      ],
+      "passes": true
+    },
+    "preparation": {
+      "covered_lines": 333,
+      "missed_lines": 71,
+      "line_coverage_percent": 82.43,
+      "largest_missed_functions": [
+        {
+          "file": "data/preparation/modeling_policy.py",
+          "function": "eligibility",
+          "missed_lines": 8
+        },
+        {
+          "file": "data/preparation/build_model_dataset.py",
+          "function": "arguments",
+          "missed_lines": 7
+        },
+        {
+          "file": "data/preparation/build_model_dataset.py",
+          "function": "main",
+          "missed_lines": 7
+        },
+        {
+          "file": "data/preparation/build_model_dataset.py",
+          "function": "build_model_datasets",
+          "missed_lines": 6
+        },
+        {
+          "file": "data/preparation/config.py",
+          "function": "normalization_cohort",
+          "missed_lines": 5
+        }
+      ],
+      "passes": true
+    },
+    "modeling": {
+      "covered_lines": 1001,
+      "missed_lines": 313,
+      "line_coverage_percent": 76.18,
+      "largest_missed_functions": [
+        {
+          "file": "modeling/feature_selection.py",
+          "function": "run",
+          "missed_lines": 48
+        },
+        {
+          "file": "modeling/package/trainer/task.py",
+          "function": "run_cloud_training",
+          "missed_lines": 20
+        },
+        {
+          "file": "modeling/cli.py",
+          "function": "main",
+          "missed_lines": 19
+        },
+        {
+          "file": "modeling/package/trainer/task.py",
+          "function": "configure_wandb",
+          "missed_lines": 18
+        },
+        {
+          "file": "modeling/train_pathway_model.py",
+          "function": "regulatory_change_analysis",
+          "missed_lines": 16
+        }
+      ],
+      "passes": true
+    },
+    "ml_workflow": {
+      "covered_lines": 205,
+      "missed_lines": 67,
+      "line_coverage_percent": 75.37,
+      "largest_missed_functions": [
+        {
+          "file": "ml-workflow/pipeline.py",
+          "function": "main",
+          "missed_lines": 42
+        },
+        {
+          "file": "ml-workflow/component_runner.py",
+          "function": "download_gcs_file",
+          "missed_lines": 9
+        },
+        {
+          "file": "ml-workflow/component_runner.py",
+          "function": "upload_directory",
+          "missed_lines": 6
+        },
+        {
+          "file": "ml-workflow/component_runner.py",
+          "function": "main",
+          "missed_lines": 4
+        },
+        {
+          "file": "ml-workflow/component_runner.py",
+          "function": "get_repository_root",
+          "missed_lines": 1
+        }
+      ],
+      "passes": true
+    }
+  },
+  "passes": true
+}

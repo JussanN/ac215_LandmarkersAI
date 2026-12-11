@@ -60,6 +60,23 @@ variable, merge the workflow to `main`, and capture the first real run's two
 Actions evidence artifacts and resulting **Deploy app** run before claiming
 live automatic deployment.
 
+## Step 5: Active frontend and data-science pipeline coverage
+
+The active Research Desk JavaScript is measured with Node, jsdom, and c8. Three offline tests cover proposal submission, result and precedent rendering, chat, and API failures. The [frontend report](frontend-coverage.json) measures **932 covered / 179 missed lines (83.88%)** across `common.js`, `main.js`, `chat.js`, and `precedents.js`. The 70% line gate passes locally. The two uncovered frontend functions are in `main.js`; remaining branches include popup/drawer handling, expired chat continuation, and session-cookie retry.
+
+The Python report uses `pytest-cov` with test files and package initializers omitted. The [raw file and function report](pipeline-coverage-raw.json) and [independent-scope gate summary](pipeline-coverage.json) record **65 passing tests** and these line counts:
+
+| Active Python scope | Covered | Missed | Coverage | 70% gate |
+| --- | ---: | ---: | ---: | --- |
+| `data/ingestion/` | 117 | 20 | 85.40% | Pass |
+| `data/preparation/` | 333 | 71 | 82.43% | Pass |
+| `modeling/` | 1,001 | 313 | 76.18% | Pass |
+| `ml-workflow/` | 205 | 67 | 75.37% | Pass |
+
+Largest remaining Python gaps are the rules-PDF download success path, dataset-builder CLI paths, full feature-selection orchestration, packaged trainer cloud I/O, and the Vertex pipeline CLI. The summary JSON lists the largest missed functions in each scope. These tests use small local fixtures and mocked cloud boundaries; they do not assert production model quality or replace the separate Step 4 promotion gate.
+
+Scope exclusions: the retired `services/ui/` frontend; the Research Desk's browser-only `door-check.js` diagnostic and `precedent-example.js` historical example; HTML/CSS, generated coverage data, dependencies, test files, and package initializers. The Python scope includes all other `.py` modules under the four named directories. App CI now gates the frontend, and Model CI gates all four Python scopes separately. The reports above are **local measurements**; a passing GitHub Actions run link is still pending for this branch and must be added before claiming CI-verified Step 5 coverage.
+
 ## Vertex endpoint recovery
 
 On 2026-12-10, the Deploy app HTTPS verification reached the public analysis route,
