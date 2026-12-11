@@ -59,3 +59,20 @@ step yet. Confirm the printed `GCP_ML_AUTOMATION_SERVICE_ACCOUNT` repository
 variable, merge the workflow to `main`, and capture the first real run's two
 Actions evidence artifacts and resulting **Deploy app** run before claiming
 live automatic deployment.
+
+## Vertex endpoint recovery
+
+On 2026-12-10, the Deploy app HTTPS verification reached the public analysis route,
+but the orchestrator logged a 404 for the reviewed Vertex endpoint
+`5100498651566833664`. A direct Vertex lookup confirmed that endpoint was gone.
+The registered model version 1, its GCS bundle, serving image, and reviewed
+feature schema remained available; the model schema SHA-256 still matched the
+production lock.
+
+The existing model version was redeployed to endpoint `4739999575144660992`
+as deployed model `5716988224191070208`, with one available replica and 100%
+traffic. The [prediction check](vertex-recovery-20261210.json) passed, and a
+synthetic prediction from the running GKE orchestrator pod also succeeded using
+its workload identity. The reviewed lock and checksum were updated locally.
+The public app still needs a release from the updated `main` pin before its
+production verification can pass.

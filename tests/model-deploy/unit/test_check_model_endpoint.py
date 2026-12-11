@@ -91,6 +91,20 @@ def test_success_records_served_model_image_and_artifact(tmp_path, capsys):
     assert json.loads(captured.out) == evidence
 
 
+def test_accepts_canonical_numeric_project_resource_names(tmp_path, capsys):
+    endpoint, prediction, model = fixtures()
+    endpoint["name"] = endpoint["name"].replace("projects/demo/", "projects/123456789/")
+    endpoint["deployedModels"][0]["model"] = endpoint["deployedModels"][0]["model"].replace(
+        "projects/demo/", "projects/123456789/"
+    )
+    model["name"] = model["name"].replace("projects/demo/", "projects/123456789/") + "@2"
+
+    status, _, output, captured = run_check(tmp_path, capsys, (endpoint, prediction, model))
+
+    assert status == 0, captured.err
+    assert json.loads(output.read_text())["endpoint"] == ENDPOINT
+
+
 def test_no_traffic_fails_before_prediction(tmp_path, capsys):
     endpoint, prediction, model = fixtures()
     endpoint["trafficSplit"] = {"789": 0}

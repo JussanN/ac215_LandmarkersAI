@@ -279,6 +279,7 @@ class TestDeployMain:
     def test_staged_deployment_records_new_model_at_zero_traffic(self, deploy_module, vertex, monkeypatch, tmp_path):
         client, model, endpoint = vertex
         self.set_existing_endpoint_args(monkeypatch, tmp_path)
+        endpoint.resource_name = "projects/123456789/locations/us-central1/endpoints/456"
         endpoint.list_models.side_effect = [
             [type("Deployed", (), {"id": "111"})()],
             [type("Deployed", (), {"id": "111"})(), type("Deployed", (), {"id": "222"})()],
@@ -287,4 +288,6 @@ class TestDeployMain:
         sys.argv.extend(["--traffic-percentage", "0", "--deployment-record", str(record)])
         deploy_module.main()
         assert model.deploy.call_args.kwargs["traffic_percentage"] == 0
-        assert json.loads(record.read_text())["deployed_model_id"] == "222"
+        saved = json.loads(record.read_text())
+        assert saved["deployed_model_id"] == "222"
+        assert saved["endpoint"] == "projects/test/locations/us-central1/endpoints/456"

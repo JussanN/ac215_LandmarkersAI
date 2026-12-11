@@ -125,7 +125,7 @@ def main() -> None:
         args.deployment_record.write_text(
             json.dumps(
                 {
-                    "endpoint": endpoint.resource_name,
+                    "endpoint": args.existing_endpoint,
                     "deployed_model_id": new_models[0].id,
                     "registered_model": model.resource_name,
                     "traffic_percentage": args.traffic_percentage,

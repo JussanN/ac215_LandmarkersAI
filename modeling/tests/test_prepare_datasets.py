@@ -61,4 +61,8 @@ def test_git_commit_falls_back_when_git_is_unavailable(monkeypatch):
 
     monkeypatch.setattr("modeling.prepare_datasets.subprocess.run", missing_git)
 
+    monkeypatch.setenv("GIT_COMMIT", "a" * 40)
+    assert git_commit() == "a" * 40
+
+    monkeypatch.delenv("GIT_COMMIT")
     assert git_commit() == "UNKNOWN"

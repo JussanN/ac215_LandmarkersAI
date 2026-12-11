@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -95,7 +96,11 @@ def check(args):
     expected_endpoint = f"projects/{args.project}/locations/{args.region}/endpoints/{args.endpoint_id}"
     common = (f"--project={args.project}", f"--region={args.region}")
     endpoint = gcloud_json("endpoints", "describe", args.endpoint_id, *common)
-    if endpoint.get("name") != expected_endpoint:
+    endpoint_name = endpoint.get("name")
+    if not isinstance(endpoint_name, str) or not re.fullmatch(
+        rf"projects/[^/]+/locations/{re.escape(args.region)}/endpoints/{re.escape(args.endpoint_id)}",
+        endpoint_name,
+    ):
         raise CheckError(f"endpoint identity does not match {expected_endpoint}")
     deployments = endpoint.get("deployedModels")
     split = endpoint.get("trafficSplit")
@@ -115,7 +120,7 @@ def check(args):
         raise CheckError("prediction did not identify a deployed model receiving traffic")
     deployment = deployment_by_id[deployed_id]
     model_resource = nonempty_string(deployment.get("model"), "deployed model resource")
-    expected_prefix = f"projects/{args.project}/locations/{args.region}/models/"
+    expected_prefix = endpoint_name.rsplit("/endpoints/", 1)[0] + "/models/"
     if not model_resource.startswith(expected_prefix):
         raise CheckError(f"deployed model resource is outside {args.project}/{args.region}")
     model_id = model_resource.removeprefix(expected_prefix).split("@")[0]
@@ -128,7 +133,8 @@ def check(args):
         raise CheckError("prediction model version does not match the deployed version")
     model_arg = f"{model_id}@{version_id}"
     model = gcloud_json("models", "describe", model_arg, *common)
-    if model.get("name") != f"{expected_prefix}{model_id}":
+    model_name = model.get("name")
+    if not isinstance(model_name, str) or model_name.split("@", 1)[0] != f"{expected_prefix}{model_id}":
         raise CheckError("model registry response does not match the deployed model")
     if str(model.get("versionId")) != version_id:
         raise CheckError("model registry version does not match the deployed version")

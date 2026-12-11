@@ -40,8 +40,9 @@ class TestReleaseInputs:
             load_reviewed(self.lock)
 
     def test_reviewed_inputs_reject_changed_serving_pin(self):
-        text = self.lock.read_text().replace("777032014174879744", "777032014174879745")
-        self.lock.write_text(text)
+        lock = yaml.safe_load(self.lock.read_text())
+        lock["vertex"]["deployed_model_id"] = str(int(lock["vertex"]["deployed_model_id"]) + 1)
+        self.lock.write_text(yaml.safe_dump(lock))
         with pytest.raises(ValueError, match="release lock differs"):
             load_reviewed(self.lock)
 

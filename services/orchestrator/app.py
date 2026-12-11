@@ -140,7 +140,7 @@ ENDPOINT_NAME = os.environ.get(
     # Allow the deployment to be selected by resource name.
     "ENDPOINT_NAME",
     # Default to the team's existing us-central1 prediction endpoint.
-    "projects/apcomp-215-508000/locations/us-central1/endpoints/5100498651566833664",
+    "projects/apcomp-215-508000/locations/us-central1/endpoints/4739999575144660992",
     # Finish resolving the classifier endpoint resource.
 )
 
